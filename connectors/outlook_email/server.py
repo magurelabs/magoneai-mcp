@@ -862,6 +862,7 @@ async def gather_attachments(
     attachment_urls: Optional[List[str]],
     attachment_filename: Optional[str],
     attachments: Optional[List[Dict[str, Any]]],
+    skipped: Optional[List[Dict[str, str]]] = None,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], Optional[str]]:
     """Merge attachment_urls (fetched here) and attachments (pre-fetched
     base64, e.g. from the platform's file_id resolver) into one Graph-ready
@@ -869,6 +870,10 @@ async def gather_attachments(
 
     The budget is charged as bytes arrive, not tallied at the end, so an
     over-limit batch aborts before the rest of it is resident.
+
+    *skipped*: pass a list to send without a URL attachment that cannot be fetched; each
+    one is recorded there ({"name", "reason"}) for the caller to report. Omitted, a failed
+    URL fails the whole call, as before. Size-budget errors always fail it.
 
     Returns (inline_attachments, large_attachments, attachments_info, error).
     On error the first three are empty and the caller should return it as-is.
@@ -883,8 +888,9 @@ async def gather_attachments(
 
     if attachment_urls:
         try:
+            extra = {} if skipped is None else {"skipped": skipped}
             url_inline, url_large, url_info = await download_attachments(
-                attachment_urls, attachment_filename, budget
+                attachment_urls, attachment_filename, budget, **extra
             )
         except AttachmentBudgetExceeded as e:
             return [], [], [], str(e)
@@ -910,6 +916,15 @@ async def gather_attachments(
             large.append(large_attachment)
 
     return inline, large, info, None
+
+def skipped_note(skipped: Optional[List[Dict[str, str]]]) -> str:
+    """Suffix for a send's message when attachments were left out, so a reader of the
+    message alone never assumes every file went."""
+    if not skipped:
+        return ""
+    names = ", ".join(item["name"] for item in skipped)
+    return f"; {len(skipped)} attachment(s) could NOT be fetched and were left out: {names}"
+
 
 def _attachment_label(item: Any, position: int) -> str:
     """Name an attachment for error messages, by filename when it has a usable
@@ -1188,8 +1203,10 @@ def _strip_html(html: str) -> str:
     text = _SCRIPT_STYLE_RE.sub(" ", html)
     # 2. Convert <br>, </p>, </div>, </li> to newlines before stripping tags
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"</p>", "\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"</div>", "\n", text, flags=re.IGNORECASE)
+    # A paragraph ends with a blank line; a run of nested closing divs is ONE
+    # line break, so Outlook's div-per-line markup does not balloon into gaps.
+    text = re.sub(r"</p>", "\n\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"(?:</div>\s*)+", "\n", text, flags=re.IGNORECASE)
     text = re.sub(r"</li>", "\n", text, flags=re.IGNORECASE)
     # 3. Strip remaining HTML tags
     text = _HTML_TAG_RE.sub(" ", text)
@@ -1201,9 +1218,9 @@ def _strip_html(html: str) -> str:
     text = _QUOTE_MARKER_RE.sub("", text)
     # 7. Collapse horizontal whitespace
     text = _WHITESPACE_RE.sub(" ", text)
-    # 8. Normalize line breaks
+    # 8. Trim each line but keep the empty ones: they are the paragraph gaps
     lines = [line.strip() for line in text.split("\n")]
-    text = "\n".join(line for line in lines if line)
+    text = "\n".join(lines)
     # 9. Collapse 3+ newlines to 2
     text = _NEWLINE_RE.sub("\n\n", text)
     return text.strip()
@@ -2027,7 +2044,7 @@ async def download_attachment(credentials: Dict[str, str],
 # Evidence: POST /me/messages/{email_id}/forward
 @server.tool(
     name='forward_email',
-    description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (plain text above the forwarded content). For a full forward like Outlook's: `body` (REPLACES the forwarded content with your own, so put the quoted thread in it), `is_html`, `subject`, `cc`, `bcc`, `attachments` / `attachment_urls` (files to attach; the original message's own files are kept unless you pass `attachments` or `attachment_urls`, which replace them (set `keep_original_attachments` true to keep them as well)), and `mailbox` (send as that shared mailbox via app-only auth; it must be in this connection's allowed_mailboxes). With none of those, behaves exactly as a plain forward. No recipient is added beyond `to`, `cc` and `bcc`. Returns `attachments` listing what was actually attached.",
+    description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (plain text above the forwarded content). For a full forward like Outlook's: `body` (REPLACES the forwarded content with your own, so put the quoted thread in it), `is_html`, `subject`, `cc`, `bcc`, `attachments` / `attachment_urls` (files to attach; the original message's own files are kept unless you pass `attachments` or `attachment_urls`, which replace them (set `keep_original_attachments` true to keep them as well). `skip_failed_attachments` (true) leaves out an attachment_urls file that cannot be fetched instead of failing the send, and lists it under `attachments_skipped`), and `mailbox` (send as that shared mailbox via app-only auth; it must be in this connection's allowed_mailboxes). With none of those, behaves exactly as a plain forward. No recipient is added beyond `to`, `cc` and `bcc`. Returns `attachments` listing what was actually attached.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
@@ -2099,6 +2116,18 @@ async def download_attachment(credentials: Dict[str, str],
                                                                  'either, the originals are '
                                                                  'always kept)',
                                                   'default': False},
+                    'skip_failed_attachments': {'type': 'boolean',
+                                                'description': 'When true, an '
+                                                               'attachment_urls file that '
+                                                               'cannot be fetched is left '
+                                                               'out and the email still '
+                                                               'goes; the result lists '
+                                                               'it under '
+                                                               'attachments_skipped. '
+                                                               'Default false: one failed '
+                                                               'file fails the whole '
+                                                               'call.',
+                                                'default': False},
                     'mailbox': {'type': 'string',
                                 'description': 'Send as this shared mailbox (app-only); '
                                                'empty uses the signed-in account'}},
@@ -2116,6 +2145,7 @@ async def forward_email(credentials: Dict[str, str],
     attachment_urls: Optional[List[str]] = None,
     attachment_filename: Optional[str] = None,
     keep_original_attachments: bool = False,
+    skip_failed_attachments: bool = False,
     mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Forward an email to specified recipients, optionally as a fully edited draft."""
@@ -2178,8 +2208,9 @@ async def forward_email(credentials: Dict[str, str],
                 "success": False,
                 "error": "comment cannot be combined with body/cc/bcc/subject/attachments/mailbox; put the note at the top of body",
             }
+        skipped: Optional[List[Dict[str, str]]] = [] if skip_failed_attachments else None
         inline, large, info, err = await gather_attachments(
-            attachment_urls, attachment_filename, attachments
+            attachment_urls, attachment_filename, attachments, skipped
         )
         if err:
             return {"success": False, "error": err}
@@ -2199,9 +2230,10 @@ async def forward_email(credentials: Dict[str, str],
             "success": True,
             "email_id": email_id,
             "forwarded_to": to,
-            "message": f"Email forwarded with {len(info)} attachment(s)",
+            "message": f"Email forwarded with {len(info)} attachment(s)" + skipped_note(skipped),
             "message_id": forwarded["id"],
             "attachments": info,
+            **({"attachments_skipped": skipped} if skipped else {}),
         }
     except Exception as e:
         logger.exception("forward_email_error", error=str(e))
@@ -3786,7 +3818,7 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
 # Evidence: POST {base}/messages/{email_id}/createReply(All), PATCH the draft, POST its attachments, then POST {base}/messages/{draft_id}/send (via reply_via_draft()); base /me or /users/{mailbox}
 @server.tool(
     name='reply_email',
-    description="Reply to an email, keeping the thread. Pass `email_id` (from list_emails or search_emails) and `body` (reply content). Optional: `reply_all` (true to reply to all recipients), `cc` (comma-separated extra CC recipients), `bcc` (comma-separated extra BCC recipients), `to` (comma-separated; REPLACES the default recipient - the original sender - so the reply goes only to these addresses, still on the same thread; it overrides `reply_all`), `is_html` (true for HTML body), `attachments` (same three forms as send_email: a platform file_id/storage-key string, {\"file_id\": ...}, or a pre-fetched {filename, content_base64, content_type} - never encode content_base64 yourself), `attachment_urls`, and `mailbox` (see its own description). Returns `attachments` listing what was actually attached; if that list is absent or empty, nothing was attached and you must not claim otherwise.",
+    description="Reply to an email, keeping the thread. Pass `email_id` (from list_emails or search_emails) and `body` (reply content). Optional: `reply_all` (true to reply to all recipients), `cc` (comma-separated extra CC recipients), `bcc` (comma-separated extra BCC recipients), `to` (comma-separated; REPLACES the default recipient - the original sender - so the reply goes only to these addresses, still on the same thread; it overrides `reply_all`), `is_html` (true for HTML body), `attachments` (same three forms as send_email: a platform file_id/storage-key string, {\"file_id\": ...}, or a pre-fetched {filename, content_base64, content_type} - never encode content_base64 yourself), `attachment_urls`, `skip_failed_attachments` (true leaves out an attachment_urls file that cannot be fetched instead of failing the send, and lists it under `attachments_skipped`), `subject` (replaces the default 'RE: <original>' while staying on the thread) and `mailbox` (see its own description). Returns `attachments` listing what was actually attached; if that list is absent or empty, nothing was attached and you must not claim otherwise.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
@@ -3811,6 +3843,9 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                     'to': {'type': 'string',
                            'description': 'Replaces the default To (the original sender) with these comma-separated addresses; the reply stays on the same thread. Empty keeps the normal reply-to-sender behaviour. Ignores reply_all.',
                            'default': ''},
+                    'subject': {'type': 'string',
+                                'description': "Overrides the reply subject (defaults to 'RE: <original>'). Empty keeps that default. The reply stays on the same thread.",
+                                'default': ''},
                     'is_html': {'type': 'boolean',
                                 'description': 'Body is HTML',
                                 'default': False},
@@ -3858,6 +3893,18 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                     'attachment_filename': {'type': 'string',
                                             'description': 'Custom filename for the first '
                                                            "URL's downloaded file"},
+                    'skip_failed_attachments': {'type': 'boolean',
+                                                'description': 'When true, an '
+                                                               'attachment_urls file that '
+                                                               'cannot be fetched is left '
+                                                               'out and the email still '
+                                                               'goes; the result lists '
+                                                               'it under '
+                                                               'attachments_skipped. '
+                                                               'Default false: one failed '
+                                                               'file fails the whole '
+                                                               'call.',
+                                                'default': False},
                     'mailbox': {'type': 'string',
                                 'description': 'Shared mailbox address to reply from via '
                                                'app-only auth, instead of /me - for both '
@@ -3872,6 +3919,11 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                                                                       'nothing was.',
                                                        'items': {'type': 'object'},
                                                        'type': 'array'},
+                                       'attachments_skipped': {'description': 'Files left out because they could not be fetched '
+                                                                              '(only with skip_failed_attachments); each has a '
+                                                                              'name and a reason',
+                                                               'items': {'type': 'object'},
+                                                               'type': 'array'},
                                        'email_id': {'description': 'ID of the email replied to', 'type': 'string'},
                                        'message': {'type': 'string'},
                                        'message_id': {'description': 'Immutable id of the sent reply',
@@ -3886,10 +3938,12 @@ async def reply_email(credentials: Dict[str, str],
     cc: str = "",
     bcc: str = "",
     to: str = "",
+    subject: str = "",
     is_html: bool = False,
     attachments: Optional[List[Dict[str, Any]]] = None,
     attachment_urls: Optional[List[str]] = None,
     attachment_filename: Optional[str] = None,
+    skip_failed_attachments: bool = False,
     mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Reply or reply-all to an email, optionally adding extra CC/BCC recipients."""
@@ -3933,12 +3987,17 @@ async def reply_email(credentials: Dict[str, str],
                 return {"success": False, "error": err}
             reply_all = False
 
+        # `subject` overrides the auto "RE: <original>". Graph only lets a createReply
+        # draft carry it, and every reply is a draft now, so it goes in the patch.
+        subject_override = (subject or "").strip()
+
         inline: List[Dict[str, Any]] = []
         large: List[Dict[str, Any]] = []
         info: List[Dict[str, Any]] = []
+        skipped: Optional[List[Dict[str, str]]] = [] if skip_failed_attachments else None
         if attachments or attachment_urls:
             inline, large, info, err = await gather_attachments(
-                attachment_urls, attachment_filename, attachments
+                attachment_urls, attachment_filename, attachments, skipped
             )
             if err:
                 return {"success": False, "error": err}
@@ -3949,6 +4008,8 @@ async def reply_email(credentials: Dict[str, str],
         patch: Dict[str, Any] = dict(message)
         if to_recipients:
             patch["toRecipients"] = to_recipients
+        if subject_override:
+            patch["subject"] = subject_override
         reply = await reply_via_draft(
             _GRAPH_SCOPE_OWNER,
             credentials,
@@ -3970,8 +4031,10 @@ async def reply_email(credentials: Dict[str, str],
             "message_id": reply["id"],
         }
         if info:
-            result["message"] = f"Reply sent with {len(info)} attachment(s)"
+            result["message"] = f"Reply sent with {len(info)} attachment(s)" + skipped_note(skipped)
             result["attachments"] = info
+        if skipped:
+            result["attachments_skipped"] = skipped
         return result
     except Exception as e:
         logger.exception("reply_email_error", error=str(e))
