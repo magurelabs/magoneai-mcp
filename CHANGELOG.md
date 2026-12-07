@@ -245,6 +245,9 @@ ahead of the first release.
   delegated `send_email` from a user with Send As but no Full Access sends from
   the user's own mailbox with `from` set. `watch_mailbox` and the subscription
   tools refuse a delegated connection.
+- `outlook_email`: `set_category_color` sets the color Outlook shows for a
+  category, creating the entry in the mailbox's Master Category List when it is
+  missing, so a tag applied with `set_email_categories` renders colored.
 - One Dockerfile that builds any connector as a non-root image, labelled with
   its MCP server name.
 - CI gates, each runnable locally: golden tool schemas, boundary, tool
