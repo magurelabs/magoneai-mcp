@@ -5376,7 +5376,7 @@
         },
         "keep_original_attachments": {
           "default": false,
-          "description": "Keep the files Graph copies from the original message (default false when any override above is used)",
+          "description": "Keep the files Graph copies from the original message even when `attachments` or `attachment_urls` is given (default false: your files replace them; without either, the originals are always kept)",
           "type": "boolean"
         },
         "mailbox": {
