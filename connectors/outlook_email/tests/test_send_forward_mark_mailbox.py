@@ -34,6 +34,10 @@ LARGE = {
 
 def router(request: httpx.Request) -> httpx.Response:
     path = request.url.path
+    if path.endswith("/createUploadSession"):
+        return httpx.Response(200, json={"uploadUrl": "https://upload.example.com/s/1"})
+    if request.url.host == "upload.example.com":
+        return httpx.Response(201)
     if path.endswith(("/createForward", "/createReply")) or path.endswith("/messages"):
         return httpx.Response(201, json={"id": "draft-1"})
     if path.endswith("/attachments") and request.method == "GET":
@@ -99,16 +103,20 @@ async def test_an_empty_send_mailbox_is_the_same_as_none(monkeypatch):
     assert all(r.url.path.startswith("/v1.0/me/") for r in graph)
 
 
-async def test_a_large_attachment_is_refused_from_a_shared_mailbox(monkeypatch):
+async def test_a_large_attachment_is_uploaded_into_the_shared_mailbox_draft(monkeypatch):
     graph = install(monkeypatch, router)
 
     result = await call(
         "send_email", {**SEND, "mailbox": "shared@example.com", "attachments": [LARGE]}
     )
 
-    assert result.is_error is True
-    assert "shared mailbox" in payload(result)["error"]
-    assert graph == []
+    assert result.is_error is False, result.content[0].text
+    session = next(r for r in graph if r.url.path.endswith("/createUploadSession"))
+    assert session.url.path == f"{SHARED}/messages/draft-1/attachments/createUploadSession"
+    assert session.headers["authorization"] == "Bearer app-token"
+    upload = next(r for r in graph if r.url.host == "upload.example.com")
+    assert "authorization" not in upload.headers
+    assert graph[-1].url.path == f"{SHARED}/messages/draft-1/send"
 
 
 async def test_a_failed_shared_send_cleans_up_its_draft(monkeypatch):
@@ -193,6 +201,46 @@ async def test_a_full_forward_builds_a_draft_and_drops_the_original_files(monkey
     assert patch["ccRecipients"][0]["emailAddress"]["address"] == "c@example.com"
 
 
+async def test_a_forward_that_only_adds_recipients_keeps_the_original_files(monkeypatch):
+    graph = install(monkeypatch, router)
+
+    result = await call(
+        "forward_email",
+        {"email_id": "m-1", "to": "a@example.com", "cc": "c@example.com", "subject": "Fwd: x"},
+    )
+
+    assert result.is_error is False, result.content[0].text
+    assert not any(r.method == "DELETE" for r in graph)
+    assert not any(r.url.path.endswith("/attachments") for r in graph)
+
+
+async def test_replacing_the_files_leaves_inline_images_in_place(monkeypatch):
+    def with_inline(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET" and request.url.path.endswith("/attachments"):
+            assert request.url.params["$select"] == "id,isInline"
+            return httpx.Response(
+                200,
+                json={
+                    "value": [
+                        {"id": "pdf-att", "isInline": False},
+                        {"id": "img-att", "isInline": True},
+                    ]
+                },
+            )
+        return router(request)
+
+    graph = install(monkeypatch, with_inline)
+
+    result = await call(
+        "forward_email",
+        {"email_id": "m-1", "to": "a@example.com", "body": "note", "attachments": [SMALL]},
+    )
+
+    assert result.is_error is False, result.content[0].text
+    deleted = [r.url.path for r in graph if r.method == "DELETE"]
+    assert deleted == ["/v1.0/me/messages/draft-1/attachments/pdf-att"]
+
+
 async def test_keep_original_attachments_leaves_the_copied_files(monkeypatch):
     graph = install(monkeypatch, router)
 
@@ -202,6 +250,7 @@ async def test_keep_original_attachments_leaves_the_copied_files(monkeypatch):
             "email_id": "m-1",
             "to": "a@example.com",
             "body": "note",
+            "attachments": [SMALL],
             "keep_original_attachments": True,
         },
     )

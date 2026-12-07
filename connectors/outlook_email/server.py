@@ -814,9 +814,13 @@ async def reply_via_draft(
 
         if drop_draft_attachments:
             existing = await _request(
-                "GET", f"{base_path}/messages/{draft_id}/attachments?$select=id"
+                "GET", f"{base_path}/messages/{draft_id}/attachments?$select=id,isInline"
             )
             for att in (existing or {}).get("value", []):
+                # An inline image belongs to the quoted body; deleting it
+                # leaves a broken image in the forwarded message.
+                if att.get("isInline"):
+                    continue
                 await _request(
                     "DELETE", f"{base_path}/messages/{draft_id}/attachments/{att['id']}"
                 )
@@ -984,8 +988,8 @@ async def send_via_draft(
     Sent Items, so this path is only used when save_to_sent is True.
 
     With `request_fn`/`base_path` (a shared mailbox, app-only) the token is
-    managed by that request function, and a large attachment is uploaded
-    through the same shared-mailbox path.
+    managed by that request function, and large attachments are streamed into
+    the draft under `/users/{mailbox}` through the same request function.
     """
     delegated = request_fn is None
     request = request_fn or graph._graph_request
@@ -1013,6 +1017,8 @@ async def send_via_draft(
                 large["content"],
                 large["content_type"],
                 access_token=extra.get("access_token"),
+                request_fn=request_fn,
+                base_path=base_path,
             )
         await _post_send(
             lambda: request(
@@ -2021,7 +2027,7 @@ async def download_attachment(credentials: Dict[str, str],
 # Evidence: POST /me/messages/{email_id}/forward
 @server.tool(
     name='forward_email',
-    description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (plain text above the forwarded content). For a full forward like Outlook's: `body` (REPLACES the forwarded content with your own, so put the quoted thread in it), `is_html`, `subject`, `cc`, `bcc`, `attachments` / `attachment_urls` (files to attach; the original message's own files are NOT kept unless `keep_original_attachments` is true), and `mailbox` (send as that shared mailbox via app-only auth; it must be in this connection's allowed_mailboxes). With none of those, behaves exactly as a plain forward. No recipient is added beyond `to`, `cc` and `bcc`. Returns `attachments` listing what was actually attached.",
+    description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (plain text above the forwarded content). For a full forward like Outlook's: `body` (REPLACES the forwarded content with your own, so put the quoted thread in it), `is_html`, `subject`, `cc`, `bcc`, `attachments` / `attachment_urls` (files to attach; the original message's own files are kept unless you pass `attachments` or `attachment_urls`, which replace them (set `keep_original_attachments` true to keep them as well)), and `mailbox` (send as that shared mailbox via app-only auth; it must be in this connection's allowed_mailboxes). With none of those, behaves exactly as a plain forward. No recipient is added beyond `to`, `cc` and `bcc`. Returns `attachments` listing what was actually attached.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
@@ -2085,9 +2091,13 @@ async def download_attachment(credentials: Dict[str, str],
                     'keep_original_attachments': {'type': 'boolean',
                                                   'description': 'Keep the files Graph '
                                                                  'copies from the original '
-                                                                 'message (default false '
-                                                                 'when any override above '
-                                                                 'is used)',
+                                                                 'message even when '
+                                                                 '`attachments` or '
+                                                                 '`attachment_urls` is given '
+                                                                 '(default false: your files '
+                                                                 'replace them; without '
+                                                                 'either, the originals are '
+                                                                 'always kept)',
                                                   'default': False},
                     'mailbox': {'type': 'string',
                                 'description': 'Send as this shared mailbox (app-only); '
@@ -2183,7 +2193,7 @@ async def forward_email(credentials: Dict[str, str],
             large,
             mailbox=mailbox,
             action="createForward",
-            drop_draft_attachments=not keep_original_attachments,
+            drop_draft_attachments=bool(attachments or attachment_urls) and not keep_original_attachments,
         )
         return {
             "success": True,
@@ -4170,7 +4180,7 @@ async def send_draft(credentials: Dict[str, str],
 # Evidence: POST /me/sendMail (via send_via_sendmail())
 @server.tool(
     name='send_email',
-    description="Send an email. Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `bcc`, `is_html` (true for HTML body), `importance` (low/normal/high), `save_to_sent` (default: true), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Attachments over 3MB require save_to_sent=true. Optional `mailbox` sends AS that shared mailbox via app-only auth instead of the signed-in account (it must be in this connection's allowed_mailboxes, and attachments over 3MB are not supported there); omit it to send as the signed-in user. Returns `message_id` (an immutable id for the sent message) when save_to_sent=true; it is null when save_to_sent=false (Graph provides no id for that path).",
+    description="Send an email. Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `bcc`, `is_html` (true for HTML body), `importance` (low/normal/high), `save_to_sent` (default: true), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Attachments over 3MB require save_to_sent=true. Optional `mailbox` sends AS that shared mailbox via app-only auth instead of the signed-in account (it must be in this connection's allowed_mailboxes; attachments over 3MB still need save_to_sent=true); omit it to send as the signed-in user. Returns `message_id` (an immutable id for the sent message) when save_to_sent=true; it is null when save_to_sent=false (Graph provides no id for that path).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
@@ -4316,16 +4326,6 @@ async def send_email(credentials: Dict[str, str],
         # Attachments over the inline limit require a draft-then-send flow,
         # which always saves to Sent Items - so save_to_sent=false can't be
         # honored alongside them.
-        if large_attachments and mailbox is not None:
-            return {
-                "success": False,
-                "error": (
-                    "attachments over "
-                    f"{INLINE_ATTACHMENT_LIMIT // (1024 * 1024)}MB are not supported "
-                    "when sending from a shared mailbox"
-                ),
-            }
-
         if large_attachments and not save_to_sent:
             return {
                 "success": False,

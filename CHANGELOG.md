@@ -152,6 +152,9 @@ ahead of the first release.
   `keep_original_attachments` and `mailbox`, and builds the forward as a draft
   (createForward) when any of them is given. All new properties are optional;
   a call that passes none of them behaves as before.
+  A forward keeps the original message's files and inline images unless the
+  caller supplies `attachments` or `attachment_urls`; inline images are never
+  removed. `send_email` from a shared mailbox accepts attachments over 3MB.
 
 ### Fixed
 
