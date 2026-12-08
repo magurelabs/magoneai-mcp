@@ -1238,6 +1238,19 @@ def _fmt_addr_list(recipients: list) -> str:
     """Format a list of recipients as a comma-separated string."""
     return ", ".join(_fmt_addr(r) for r in (recipients or []))
 
+_GRAPH_HELPER_MESSAGES = ("Graph API error", "Rate limit exceeded")
+
+
+def _is_graph_helper_error(exc: Exception) -> bool:
+    """True for an error the Graph helpers raised with a message written for the caller.
+
+    A ValueError alone is not enough: a 2xx response that is not JSON also raises one, and its text
+    is a parser detail, not a reason. So the message has to be one the helpers write."""
+    if isinstance(exc, GraphNotFoundError):
+        return True
+    return isinstance(exc, ValueError) and str(exc).strip().startswith(_GRAPH_HELPER_MESSAGES)
+
+
 def _header_value(result: dict, header_name: str) -> Optional[str]:
     """Pull one RFC 5322 header's raw value out of Graph's internetMessageHeaders
     array ([{"name": ..., "value": ...}, ...], only present when $select asks for
@@ -4046,7 +4059,15 @@ async def reply_email(credentials: Dict[str, str],
         return result
     except Exception as e:
         logger.exception("reply_email_error", error=str(e))
-        return graph_failure("Failed to reply to email", e)
+        # graph_failure keeps a credential problem or an unconfirmed send readable. Beyond those, say
+        # why the call failed, so a caller does not have to read this server's log to find out. Only
+        # the text the Graph helpers write for a caller is passed on ("Resource not found.", "Graph
+        # API error (400): ...", "Rate limit exceeded. ..."); any other exception, including a
+        # response that is not JSON, stays generic because its text is not vetted.
+        failure = graph_failure("Failed to reply to email", e)
+        if failure["error"] == "Failed to reply to email" and _is_graph_helper_error(e):
+            failure["error"] = f"Failed to reply to email: {str(e).strip()[:300]}"
+        return failure
 
 
 
