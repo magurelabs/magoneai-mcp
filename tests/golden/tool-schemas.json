@@ -5385,7 +5385,7 @@
         },
         "skip_failed_attachments": {
           "default": false,
-          "description": "When true, an attachment_urls file that cannot be fetched is left out and the email still goes; the result lists it under attachments_skipped. Default false: one failed file fails the whole call.",
+          "description": "When true, an attachment_urls file that cannot be fetched is left out and the email still goes; the result lists it under attachments_skipped. Default false: one failed file fails the whole call. A single file over the per-file size limit counts as a failed file; only the combined size limit still fails the call.",
           "type": "boolean"
         },
         "subject": {
@@ -5957,7 +5957,7 @@
         },
         "skip_failed_attachments": {
           "default": false,
-          "description": "When true, an attachment_urls file that cannot be fetched is left out and the email still goes; the result lists it under attachments_skipped. Default false: one failed file fails the whole call.",
+          "description": "When true, an attachment_urls file that cannot be fetched is left out and the email still goes; the result lists it under attachments_skipped. Default false: one failed file fails the whole call. A single file over the per-file size limit counts as a failed file; only the combined size limit still fails the call.",
           "type": "boolean"
         },
         "subject": {
