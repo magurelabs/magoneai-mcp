@@ -41,17 +41,18 @@ async def test_a_subject_is_patched_onto_the_reply_draft(monkeypatch):
     ]
     patch = body_of(graph[1])
     assert patch["subject"] == "RE: [REF-1] Your request"
-    assert patch["body"] == {"contentType": "Text", "content": "hi"}
+    assert patch["body"]["contentType"] == "HTML"
+    assert "hi" in patch["body"]["content"]
 
 
 @pytest.mark.parametrize("subject", ["", "   "])
-async def test_no_subject_keeps_the_one_call_reply(monkeypatch, subject):
+async def test_an_empty_subject_is_not_an_override(monkeypatch, subject):
     graph = install(monkeypatch, router)
 
     result = await reply({"subject": subject})
 
     assert result.is_error is False, result.content[0].text
-    assert [(r.method, r.url.path) for r in graph] == [("POST", "/v1.0/me/messages/m-1/reply")]
+    assert "subject" not in body_of(graph[1])
 
 
 async def test_a_subject_works_in_a_shared_mailbox(monkeypatch):

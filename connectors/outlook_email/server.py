@@ -3919,11 +3919,6 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                                                                       'nothing was.',
                                                        'items': {'type': 'object'},
                                                        'type': 'array'},
-                                       'attachments_skipped': {'description': 'Files left out because they could not be fetched '
-                                                                              '(only with skip_failed_attachments); each has a '
-                                                                              'name and a reason',
-                                                               'items': {'type': 'object'},
-                                                               'type': 'array'},
                                        'email_id': {'description': 'ID of the email replied to', 'type': 'string'},
                                        'message': {'type': 'string'},
                                        'message_id': {'description': 'Immutable id of the sent reply',
@@ -4031,9 +4026,10 @@ async def reply_email(credentials: Dict[str, str],
             "message_id": reply["id"],
         }
         if info:
-            result["message"] = f"Reply sent with {len(info)} attachment(s)" + skipped_note(skipped)
+            result["message"] = f"Reply sent with {len(info)} attachment(s)"
             result["attachments"] = info
         if skipped:
+            result["message"] += skipped_note(skipped)
             result["attachments_skipped"] = skipped
         return result
     except Exception as e:
