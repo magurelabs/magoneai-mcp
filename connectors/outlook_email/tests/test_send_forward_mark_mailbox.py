@@ -122,7 +122,7 @@ async def test_a_large_attachment_is_uploaded_into_the_shared_mailbox_draft(monk
 async def test_a_failed_shared_send_cleans_up_its_draft(monkeypatch):
     def failing(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/send"):
-            return httpx.Response(500, json={"error": {"message": "boom"}})
+            return httpx.Response(400, json={"error": {"message": "refused"}})
         return router(request)
 
     graph = install(monkeypatch, failing)
@@ -132,6 +132,20 @@ async def test_a_failed_shared_send_cleans_up_its_draft(monkeypatch):
     assert result.is_error is True
     assert (graph[-1].method, graph[-1].url.path) == ("DELETE", f"{SHARED}/messages/draft-1")
     assert graph[-1].headers["authorization"] == "Bearer app-token"
+
+
+async def test_an_unconfirmed_shared_send_keeps_its_draft(monkeypatch):
+    def failing(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/send"):
+            return httpx.Response(500, json={"error": {"message": "boom"}})
+        return router(request)
+
+    graph = install(monkeypatch, failing)
+
+    result = await call("send_email", {**SEND, "mailbox": "shared@example.com"})
+
+    assert result.is_error is True
+    assert not any(r.method == "DELETE" for r in graph)
 
 
 @pytest.mark.parametrize(

@@ -56,7 +56,8 @@ async def test_to_patches_the_draft_recipients_and_sends(monkeypatch):
         "a@example.com",
         "b@example.com",
     ]
-    assert patch["body"] == {"contentType": "HTML", "content": "hi"}
+    assert patch["body"]["contentType"] == "HTML"
+    assert "hi" in patch["body"]["content"]
     assert payload(result)["message_id"] == "draft-1"
 
 
@@ -91,13 +92,14 @@ async def test_to_runs_in_a_shared_mailbox(monkeypatch):
 
 
 @pytest.mark.parametrize("to", ["", "   "])
-async def test_an_empty_to_keeps_the_one_call_reply(monkeypatch, to):
-    graph = install(monkeypatch, lambda r: httpx.Response(202))
+async def test_an_empty_to_is_not_an_override(monkeypatch, to):
+    graph = install(monkeypatch, draft_flow)
 
     result = await reply({"to": to})
 
     assert result.is_error is False, result.content[0].text
-    assert [r.url.path for r in graph] == ["/v1.0/me/messages/m-1/reply"]
+    assert "toRecipients" not in body_of(graph[1])
+    assert payload(result)["reply_all"] is False
 
 
 async def test_an_invalid_to_is_refused_before_graph(monkeypatch):
@@ -107,3 +109,24 @@ async def test_an_invalid_to_is_refused_before_graph(monkeypatch):
 
     assert result.is_error is True
     assert graph == []
+
+
+async def test_to_replaces_the_original_sender_instead_of_adding_to_it(monkeypatch):
+    def flow(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith(("/createReply", "/createReplyAll")):
+            return httpx.Response(
+                201,
+                json={
+                    "id": "draft-1",
+                    "toRecipients": [{"emailAddress": {"address": "original@example.com"}}],
+                },
+            )
+        return draft_flow(request)
+
+    graph = install(monkeypatch, flow)
+
+    result = await reply({"to": "a@example.com"})
+
+    assert result.is_error is False, result.content[0].text
+    patch = body_of(graph[1])
+    assert [r["emailAddress"]["address"] for r in patch["toRecipients"]] == ["a@example.com"]

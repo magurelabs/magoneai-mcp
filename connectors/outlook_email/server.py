@@ -2183,7 +2183,7 @@ async def forward_email(credentials: Dict[str, str],
         )
         if err:
             return {"success": False, "error": err}
-        sent_id = await reply_via_draft(
+        forwarded = await reply_via_draft(
             _GRAPH_SCOPE_OWNER,
             credentials,
             email_id,
@@ -2200,7 +2200,7 @@ async def forward_email(credentials: Dict[str, str],
             "email_id": email_id,
             "forwarded_to": to,
             "message": f"Email forwarded with {len(info)} attachment(s)",
-            "message_id": sent_id,
+            "message_id": forwarded["id"],
             "attachments": info,
         }
     except Exception as e:
