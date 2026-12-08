@@ -6139,6 +6139,33 @@
       "type": "object"
     }
   },
+  "outlook_email/set_category_color": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": {
+      "properties": {
+        "category_name": {
+          "description": "Exact category name, matching what is passed to set_email_categories's `add`",
+          "type": "string"
+        },
+        "color": {
+          "description": "Color name: red, orange, brown, yellow, green, teal, olive, blue, purple, cranberry, steel, darksteel, gray, darkgray, black, darkred, darkorange, darkbrown, darkyellow, darkgreen, darkteal, darkolive, darkblue, darkpurple, darkcranberry, or none. A raw Graph preset (preset0 to preset24) is also accepted.",
+          "type": "string"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to change via app-only auth, instead of /me. Omit to change the signed-in user's own mailbox.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category_name",
+        "color"
+      ],
+      "type": "object"
+    }
+  },
   "outlook_email/set_email_categories": {
     "annotations": {
       "destructiveHint": true,
