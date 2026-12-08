@@ -160,8 +160,11 @@ ahead of the first release.
   `forward_email` take an opt-in `skip_failed_attachments`: an `attachment_urls`
   file that cannot be fetched is left out and listed under
   `attachments_skipped` (name and reason, never the URL's query string), instead
-  of failing the whole send. Off by default, so a send never silently loses a
-  file unless asked.
+  of failing the whole send. A single file over the per-file size limit counts
+  as a failed file; only the combined size limit still fails the call. Off by
+  default, so a send never silently loses a file unless asked. A forward drops
+  the original message's files only when something was actually attached in
+  their place, so a forward whose every URL failed keeps them.
 
 ### Fixed
 
@@ -169,6 +172,10 @@ ahead of the first release.
   server names it with the extended `Content-Disposition: filename*=UTF-8''...`
   form (what a presigned S3 URL returns); it used to arrive named after the
   storage key.
+  The charset the header names is used to decode it (ISO-8859-1 included), and
+  an empty value no longer returns the charset as the file name.
+- `outlook_email`: a failed attachment download no longer puts the URL, with its
+  signature, in the error text; every URL in it is replaced by `<url>`.
 - `outlook_email`: the plain-text form of an HTML email keeps paragraph gaps (a
   closing `</p>` ends with a blank line, nested closing `</div>`s count as one
   line break), so a reply no longer reads as one cramped block.
