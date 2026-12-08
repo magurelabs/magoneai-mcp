@@ -119,6 +119,10 @@ ahead of the first release.
   `ConnectorServer(max_body_bytes=...)`; `MCP_MAX_BODY_BYTES` still overrides
   it. `atlassian_jira` declares 70 MiB and `outlook_email` 75 MiB, so a call
   carrying several base64 attachments is no longer refused with `413`.
+- `web_search`: Keenable as an opt-in search provider for `search_web` and
+  `web_research`, selected with `WEB_SEARCH_PROVIDER=keenable`. The key comes
+  per call in `X-Keenable-Api-Key` or from `KEENABLE_API_KEY`. The automatic
+  choice (Serper with a key, SearXNG without) is unchanged.
 
 ### Changed
 

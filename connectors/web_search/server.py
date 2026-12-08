@@ -135,6 +135,21 @@ def _web_search_provider(credentials: dict | None = None) -> str:
         return explicit
     return "serper" if _serper_key(credentials) else "searxng"
 
+# Keenable is opt-in only: it is used when WEB_SEARCH_PROVIDER=keenable, never
+# picked automatically, so a deployment's provider never changes on its own.
+KEENABLE_API_KEY = os.getenv("KEENABLE_API_KEY", "")
+
+KEENABLE_SEARCH_URL = "https://api.keenable.ai/v1/search"
+
+_KEENABLE_MAX_RESULTS = 50
+
+def _keenable_key(credentials: dict | None = None) -> str:
+    if credentials:
+        from_caller = credentials.get("keenable_api_key")
+        if from_caller:
+            return str(from_caller)
+    return os.getenv("KEENABLE_API_KEY", "") or KEENABLE_API_KEY
+
 PERPLEXITY_API_KEY = os.getenv("PERPLEXITY_API_KEY", "")
 
 PERPLEXITY_BASE_URL = "https://api.perplexity.ai"
@@ -321,6 +336,80 @@ async def _serper_web_search(
     ]
 
     return _finalize(_build_results(raw, num_results), query, "serper", len(raw))
+
+def _keenable_error(exc: BaseException) -> str:
+    """Map a Keenable failure to a message the agent can act on (as _serper_error does)."""
+    import httpx
+
+    if isinstance(exc, httpx.ConnectError):
+        return "Cannot reach Keenable API."
+    if isinstance(exc, httpx.TimeoutException):
+        return "Keenable API timed out."
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    if status in (401, 403):
+        return "Invalid KEENABLE_API_KEY. Check the key at https://app.keenable.ai"
+    if status == 402:
+        return "Keenable balance exhausted. Top up at https://app.keenable.ai"
+    if status == 429:
+        return "Keenable rate limit exceeded."
+    if status == 400:
+        return "Keenable rejected the query."
+    return f"Keenable search failed: {type(exc).__name__}"
+
+async def _keenable_web_search(
+    api_key: str,
+    query: str,
+    num_results: int,
+    time_range: str,
+    safe_search: int = 1,
+) -> dict[str, Any]:
+    """search_web backed by Keenable, returning the SAME shape as the SearXNG path.
+
+    Keenable returns up to 50 results in one request, so there is no
+    pagination. It takes no region or language: the query decides those.
+    """
+    import httpx
+
+    payload: dict[str, Any] = {
+        "query": query,
+        "max_results": min(max(num_results, 1), _KEENABLE_MAX_RESULTS),
+    }
+    recency = {"day": "1d", "week": "7d", "month": "1mo", "year": "1y"}.get(time_range)
+    if recency:
+        payload["published_after"] = recency
+    # SearXNG grades SafeSearch 0/1/2; Keenable's moderation has the same two
+    # levels above off, so 1 and 2 map straight across and 0 sends nothing.
+    moderation = {1: "moderate", 2: "strict"}.get(safe_search)
+    if moderation:
+        payload["moderation"] = moderation
+
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.post(
+                KEENABLE_SEARCH_URL,
+                json=payload,
+                headers={"X-API-Key": api_key, "Content-Type": "application/json"},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+    except Exception as e:  # noqa: BLE001 - surfaced to the agent as an error result
+        return {"error": _keenable_error(e)}
+
+    raw = [
+        {
+            "url": item.get("url", ""),
+            "title": item.get("title", ""),
+            "content": item.get("snippet", ""),
+            "engine": "keenable",
+            "engines": ["keenable"],
+            "publishedDate": item.get("published_at", "") or "",
+            "img_src": "",
+        }
+        for item in (data.get("results") or [])
+        if item.get("url")
+    ]
+
+    return _finalize(_build_results(raw, num_results), query, "keenable", len(raw))
 
 def _build_results(raw: list[dict], num_results: int) -> list[dict]:
     """Return deduped + enriched SearXNG results, sliced to the requested count."""
@@ -1092,14 +1181,29 @@ async def run_web_search(
         safe_search = 1
 
     # Serper is primary whenever a key is configured; SearXNG stays as the
-    # fallback for deployments without one. Same return shape either way.
+    # fallback for deployments without one. Keenable is used only when
+    # WEB_SEARCH_PROVIDER=keenable picks it. Same return shape either way.
     #
     # safe_search and region are forwarded rather than dropped: region is
     # what makes a deployment outside the US return local sources instead of
     # US ones, and silently ignoring a caller's SafeSearch on the provider
     # that replaced SearXNG would be a quiet regression.
+    provider = _web_search_provider(credentials)
+    if provider == "keenable":
+        keenable_key = _keenable_key(credentials)
+        if not keenable_key:
+            return {
+                "error": (
+                    "WEB_SEARCH_PROVIDER is keenable but no Keenable key is set. "
+                    "Send X-Keenable-Api-Key or set KEENABLE_API_KEY."
+                )
+            }
+        return await _keenable_web_search(
+            keenable_key, query, num_results, time_range, safe_search
+        )
+
     serper_key = _serper_key(credentials)
-    if _web_search_provider(credentials) == "serper" and serper_key:
+    if provider == "serper" and serper_key:
         return await _serper_web_search(
             serper_key,
             query,
@@ -1152,7 +1256,7 @@ async def run_web_search(
 
 
 
-# credential_headers: ['X-Serper-Api-Key']
+# credential_headers: ['X-Serper-Api-Key', 'X-Keenable-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: _serper_web_search() POSTs a query, or _searxng_request() GETs one.
@@ -1165,7 +1269,7 @@ async def run_web_search(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Serper-Api-Key'],
+    credential_headers=['X-Serper-Api-Key', 'X-Keenable-Api-Key'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -1235,7 +1339,7 @@ async def search_web(credentials: dict[str, str],
 
 
 
-# credential_headers: ['X-Serper-Api-Key']
+# credential_headers: ['X-Serper-Api-Key', 'X-Keenable-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False. Every query goes through
 # run_web_search (a search read) and every page through _fetch_page_content
@@ -1255,7 +1359,7 @@ async def search_web(credentials: dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Serper-Api-Key'],
+    credential_headers=['X-Serper-Api-Key', 'X-Keenable-Api-Key'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
