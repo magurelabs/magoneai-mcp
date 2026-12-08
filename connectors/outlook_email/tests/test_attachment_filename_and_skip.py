@@ -14,7 +14,7 @@ import pytest
 from mcp import Client
 
 from connectors.outlook_email.tests._graph_mock import install, module, payload
-from connectors.outlook_email.tools.download import filename_from_disposition
+from connectors.outlook_email.tools.download import filename_from_disposition, redact_urls
 
 pytestmark = pytest.mark.requires_connectors
 
@@ -32,6 +32,10 @@ BAD = "http://93.184.216.35/gone.bin"
         ("inline; filename=\"fallback.pdf\"; filename*=UTF-8''Real%20Name.pdf", "Real Name.pdf"),
         ("inline", None),
         ("", None),
+        ("inline; filename*=UTF-8''", None),
+        ("inline; filename*=UTF-8''; filename=\"plain.pdf\"", "plain.pdf"),
+        ("inline; filename*=ISO-8859-1''na%EFve.txt", "na\u00efve.txt"),
+        ("inline; filename*=bogus-charset''caf%C3%A9.txt", "caf\u00e9.txt"),
     ],
 )
 def test_filename_from_disposition(header, expected):
@@ -118,3 +122,55 @@ async def test_the_skip_list_never_carries_the_query_string(monkeypatch):
 
     assert result.is_error is False, result.content[0].text
     assert "secret" not in result.content[0].text
+
+
+def test_redact_urls_keeps_the_quote_that_closes_the_url():
+    text = "Client error '403 Forbidden' for url 'http://a.example/k?X-Amz-Signature=S'\nFor more information check: http://b.example/x"
+
+    assert redact_urls(text) == (
+        "Client error '403 Forbidden' for url '<url>'\nFor more information check: <url>"
+    )
+
+
+async def test_a_failed_url_error_never_carries_the_signature_even_without_skip(monkeypatch):
+    install(monkeypatch, router)
+
+    result = await call(
+        "reply_email", {**REPLY, "attachment_urls": [BAD + "?X-Amz-Signature=SECRETSIG"]}
+    )
+
+    assert result.is_error is True
+    assert "SECRETSIG" not in result.content[0].text
+
+
+def with_original_attachment(request: httpx.Request) -> httpx.Response:
+    if request.url.host == "graph.microsoft.com" and request.url.path.endswith("/attachments"):
+        if request.method == "GET":
+            return httpx.Response(200, json={"value": [{"id": "orig-1", "isInline": False}]})
+    return router(request)
+
+
+async def test_a_forward_whose_every_url_fails_keeps_the_original_files(monkeypatch):
+    graph = install(monkeypatch, with_original_attachment)
+
+    result = await call(
+        "forward_email", {**FORWARD, "attachment_urls": [BAD], "skip_failed_attachments": True}
+    )
+
+    assert result.is_error is False, result.content[0].text
+    out = payload(result)
+    assert out["attachments"] == []
+    assert [s["name"] for s in out["attachments_skipped"]] == ["93.184.216.35/gone.bin"]
+    assert not any(r.method == "DELETE" for r in graph)
+    assert graph[-1].url.path.endswith("/send")
+
+
+async def test_a_forward_with_a_fetched_file_replaces_the_original_files(monkeypatch):
+    graph = install(monkeypatch, with_original_attachment)
+
+    result = await call("forward_email", {**FORWARD, "attachment_urls": [GOOD]})
+
+    assert result.is_error is False, result.content[0].text
+    assert [r.url.path for r in graph if r.method == "DELETE"] == [
+        "/v1.0/me/messages/draft-1/attachments/orig-1"
+    ]

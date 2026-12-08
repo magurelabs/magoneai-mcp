@@ -45,11 +45,18 @@ def filename_from_disposition(header: str) -> Optional[str]:
         return None
     ext = re.search(r"filename\*\s*=\s*([^;]+)", header, re.IGNORECASE)
     if ext:
-        value = ext.group(1).strip().strip("\"'")
-        # charset'language'percent-encoded-value; the language part is usually empty.
-        if value.count("'") >= 2:
-            value = value.split("'", 2)[2]
-        name = unquote(value).strip()
+        # charset'language'percent-encoded-value; the language part is usually empty. Split the
+        # charset off BEFORE stripping quotes, so an empty value cannot return the charset as a name,
+        # and decode with the charset the header names (UTF-8 when it names none or an unknown one).
+        value, charset = ext.group(1).strip(), "utf-8"
+        match = re.match(r"([^']*)'[^']*'(.*)$", value)
+        if match:
+            charset, value = match.group(1).strip() or "utf-8", match.group(2)
+        value = value.strip().strip("\"'")
+        try:
+            name = unquote(value, encoding=charset, errors="replace").strip()
+        except LookupError:
+            name = unquote(value, errors="replace").strip()
         if name:
             return name
     plain = re.search(r'(?<![\w*])filename\s*=\s*("([^"]*)"|[^;]*)', header, re.IGNORECASE)
@@ -166,10 +173,16 @@ def _url_label(url: str) -> str:
     return f"{parsed.hostname or 'unknown host'}/{os.path.basename(parsed.path) or '?'}"
 
 
+def redact_urls(text: str) -> str:
+    """Replace every http(s) URL in `text` with `<url>`. The pattern stops at a quote or whitespace,
+    so the quote that closes a URL in httpx's error text stays in place."""
+    return re.sub(r"https?://[^\s'\"]+", "<url>", text)
+
+
 def _failure_reason(exc: BaseException) -> str:
     """Why a URL was skipped. httpx puts the whole request URL in its error text, and a
     presigned URL carries its signature in the query string, so every URL is redacted."""
-    detail = re.sub(r"https?://\S+", "<url>", str(exc)).strip()
+    detail = redact_urls(str(exc)).strip()
     return f"{type(exc).__name__}: {detail}" if detail else type(exc).__name__
 
 
@@ -192,7 +205,9 @@ async def download_attachments(
     *skipped*: pass a list to opt in to partial delivery. A URL that cannot be fetched
     (network or TLS error, HTTP error, blocked address) is recorded there as
     {"name", "reason"} and left out, instead of failing the whole call. Without it, any
-    failed URL raises as before. The size budget is never skippable: crossing it still raises.
+    failed URL raises as before. A single file over the per-file limit (MAX_DOWNLOAD_SIZE) is
+    skippable too: it is a failure of that URL. Only the combined size budget is never skippable:
+    crossing it still raises.
 
     Returns (inline_attachments, large_attachments, attachments_info).
     """

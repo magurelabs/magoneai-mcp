@@ -80,7 +80,7 @@ from typing import Any, Dict, Optional
 from .tools._constants import CREDENTIAL_HEADERS, EMAIL_RE, MAX_ATTACHMENT_SIZE
 from urllib.parse import urlparse
 from .tools._budget import SizeBudget
-from .tools.download import download_attachments
+from .tools.download import download_attachments, redact_urls
 from .tools._constants import INLINE_ATTACHMENT_LIMIT, MAX_DOWNLOAD_SIZE
 from .tools._constants import CREDENTIAL_HEADERS, MAX_ATTACHMENTS, MAX_BODY_SIZE, MAX_RESULTS_CAP, MAX_SUBJECT_LEN, VALID_IMPORTANCE_LIST
 from typing import Any, Dict
@@ -895,7 +895,7 @@ async def gather_attachments(
         except AttachmentBudgetExceeded as e:
             return [], [], [], str(e)
         except (ValueError, httpx.HTTPError) as e:
-            return [], [], [], f"Failed to download attachment: {e}"
+            return [], [], [], f"Failed to download attachment: {redact_urls(str(e))}"
         inline += url_inline
         large += url_large
         info += url_info
@@ -2126,6 +2126,11 @@ async def download_attachment(credentials: Dict[str, str],
                                                                'attachments_skipped. '
                                                                'Default false: one failed '
                                                                'file fails the whole '
+                                                               'call. A single file over '
+                                                               'the per-file size limit '
+                                                               'counts as a failed file; '
+                                                               'only the combined size '
+                                                               'limit still fails the '
                                                                'call.',
                                                 'default': False},
                     'mailbox': {'type': 'string',
@@ -2224,7 +2229,9 @@ async def forward_email(credentials: Dict[str, str],
             large,
             mailbox=mailbox,
             action="createForward",
-            drop_draft_attachments=bool(attachments or attachment_urls) and not keep_original_attachments,
+            # Drop the original's files only when something was actually attached in their place:
+            # with skip_failed_attachments, every URL can fail and `info` is then empty.
+            drop_draft_attachments=bool(info) and not keep_original_attachments,
         )
         return {
             "success": True,
@@ -3903,6 +3910,11 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                                                                'attachments_skipped. '
                                                                'Default false: one failed '
                                                                'file fails the whole '
+                                                               'call. A single file over '
+                                                               'the per-file size limit '
+                                                               'counts as a failed file; '
+                                                               'only the combined size '
+                                                               'limit still fails the '
                                                                'call.',
                                                 'default': False},
                     'mailbox': {'type': 'string',
