@@ -5383,6 +5383,11 @@
           "description": "Send as this shared mailbox (app-only); empty uses the signed-in account",
           "type": "string"
         },
+        "skip_failed_attachments": {
+          "default": false,
+          "description": "When true, an attachment_urls file that cannot be fetched is left out and the email still goes; the result lists it under attachments_skipped. Default false: one failed file fails the whole call. A single file over the per-file size limit counts as a failed file; only the combined size limit still fails the call.",
+          "type": "boolean"
+        },
         "subject": {
           "default": "",
           "description": "Overrides the subject",
@@ -5949,6 +5954,16 @@
           "default": false,
           "description": "Reply to all recipients",
           "type": "boolean"
+        },
+        "skip_failed_attachments": {
+          "default": false,
+          "description": "When true, an attachment_urls file that cannot be fetched is left out and the email still goes; the result lists it under attachments_skipped. Default false: one failed file fails the whole call. A single file over the per-file size limit counts as a failed file; only the combined size limit still fails the call.",
+          "type": "boolean"
+        },
+        "subject": {
+          "default": "",
+          "description": "Overrides the reply subject (defaults to 'RE: <original>'). Empty keeps that default. The reply stays on the same thread.",
+          "type": "string"
         },
         "to": {
           "default": "",
