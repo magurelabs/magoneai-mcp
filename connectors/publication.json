@@ -56,6 +56,10 @@
       "status": "blocked",
       "reason": "Not yet verified against a live deployment, and at 40 tools it is the largest connector in the catalogue. Same rule as google_drive: run it end to end before presenting it as a flagship."
     },
+    "telegram": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "trino": { "status": "ready" },
     "twitter_intel": {
       "status": "blocked",

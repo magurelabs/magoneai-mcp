@@ -89,6 +89,14 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `telegram` connector: 12 tools over the official Telegram Bot API with the
+  caller's own bot token (`X-Telegram-Bot-Token`): send, edit, delete,
+  forward and pin messages, send a file by link or by bytes, create a poll,
+  get a chat, its administrators and member count, one member, and the
+  updates the bot received recently (read without acknowledging them). The
+  token travels in the Bot API's URL, so the connector keeps httpx's request
+  log below INFO and never puts a URL in an error. Blocked from publication
+  until it has run end to end.
 - `server.json` registry manifests for every publishable connector, derived
   from the connector's own name and version.
 - Each `server.json` names the connector's Docker Hub image,

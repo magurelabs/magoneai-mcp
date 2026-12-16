@@ -198,6 +198,12 @@ routing that keeps an `X-Execution-Id` on one replica).
 | `ARTIFACTS_MAX_BYTES` | `26214400` (25 MB) | Largest file `publish_artifact` returns, and the most image bytes one relayed browser result may carry. |
 | `ARTIFACTS_DELETE_AFTER_PUBLISH` | `true` | Remove a returned file from the volume, and the unfetched files of a run that went idle. |
 
+### `telegram`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TELEGRAM_API_BASE` | `https://api.telegram.org` | Bot API base URL; point it at a self-hosted Bot API server, or override for testing. |
+
 ### `twitter_intel`
 
 This connector uses twitterapi.io, an unofficial third-party provider that is
