@@ -41,9 +41,9 @@ def graph(monkeypatch):
     state = {"graph_status": 200}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if "login.microsoftonline.com" in str(request.url):
+        if request.url.host == "login.microsoftonline.com":
             body = request.content.decode()
-            assert "refresh-token-xyz" in body and "tenant-1" in str(request.url)
+            assert "refresh-token-xyz" in body and request.url.path.startswith("/tenant-1/")
             return httpx.Response(200, json={"access_token": "access-token-123"})
         calls.append(request)
         assert request.headers["Authorization"] == "Bearer access-token-123"
