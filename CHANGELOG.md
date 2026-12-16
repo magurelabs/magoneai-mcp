@@ -74,6 +74,20 @@ ahead of the first release.
   arrive per call as `X-Microsoft-*` headers; its own Graph scopes are
   `Files.ReadWrite`, `User.Read` and `offline_access`, and no other connector's
   scopes change. Blocked from publication until it has run end to end.
+- `google_search_console` connector: 6 read-only tools over the caller's own
+  Google Search Console: list and get properties, search analytics (clicks,
+  impressions, CTR and position by query, page, country, device or date, with
+  filters and paging), list and get sitemaps, and URL inspection. Credentials
+  arrive per call as the same `X-Google-*` headers the other Google connectors
+  take; its only scope is `webmasters.readonly`, so nothing here changes a site.
+  Blocked from publication until it has run end to end.
+- `sendgrid` connector: 5 tools over the SendGrid v3 API with the caller's own
+  key (`X-Sendgrid-Api-Key`): `send_mail` (text, HTML or a dynamic template,
+  at most 20 recipients, with a `dry_run` that uses SendGrid's sandbox), list
+  and get templates, list suppressions (bounces, blocks, spam reports, invalid
+  emails, unsubscribes) and global stats. Only `send_mail` writes, and
+  `MCP_READ_ONLY=1` removes it. Blocked from publication until it has run end
+  to end.
 - `playwright` connector: relays the browser tools of an operator-run Microsoft
   Playwright MCP server (one browser session per caller run, idle and per-caller
   limits, a reviewed allowlist with a checked-in schema snapshot), plus three
