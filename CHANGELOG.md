@@ -62,6 +62,15 @@ ahead of the first release.
   tests and an optional dependency extra. [docs/TOOLS.md](docs/TOOLS.md) lists
   every tool, and `connectors/publication.json` records which connectors are
   ready to publish and why the others are not yet.
+- `google_meet` connector: 9 tools over the Google Meet REST API (v2) with
+  the caller's own Google OAuth credentials (`X-Google-*` headers, the same
+  ones the other Google connectors take): create a meeting (a link only,
+  nobody is invited), get a meeting by space name, meeting code or link, end
+  its active conference, list conference records, list and get participants
+  with their sessions, and read transcripts (with the spoken text and
+  speaker names), recordings (as Google Drive links) and smart notes. Scopes
+  `meetings.space.created` and `meetings.space.readonly`. Blocked from
+  publication until it has run end to end.
 - `linkedin` connector: 11 tools to post as a member or a company page, read a
   post's reactions and comments, and report on who engages with an
   organization's posts. Blocked from publication until it has run end to end.

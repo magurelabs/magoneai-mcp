@@ -129,6 +129,12 @@ Fallbacks for the per-call credentials of the same name:
 | `FILESYSTEM_MAX_READ_BYTES` | `5242880` (5 MiB) | Largest file a read returns. |
 | `FILESYSTEM_MAX_WRITE_BYTES` | `5242880` (5 MiB) | Largest content a write accepts. |
 
+### `google_meet`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GOOGLE_MEET_API_BASE` | `https://meet.googleapis.com/v2` | Meet REST API base URL; override for testing. |
+
 ### `image_generation`
 
 | Variable | Default | Meaning |
