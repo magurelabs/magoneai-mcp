@@ -98,6 +98,9 @@ ahead of the first release.
 - `outlook_email`: `set_email_categories` adds and removes Outlook categories
   on a message, in the signed-in user's mailbox or an allowed shared mailbox,
   and `get_email` returns a message's `categories`.
+- `outlook_email`: `set_category_color` sets the color Outlook shows for a
+  category, creating the entry in the mailbox's Master Category List when it is
+  missing, so a tag applied with `set_email_categories` renders colored.
 - One Dockerfile that builds any connector as a non-root image, labelled with
   its MCP server name.
 - CI gates, each runnable locally: golden tool schemas, boundary, tool
