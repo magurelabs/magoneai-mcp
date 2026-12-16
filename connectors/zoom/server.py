@@ -223,6 +223,7 @@ def _meeting_error(event: str, error: Exception) -> dict[str, Any]:
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret'],
     permission_group='default',
@@ -313,6 +314,7 @@ async def create_meeting(credentials: dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
+        openWorldHint=False,
     ),
     credential_headers=['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret'],
     permission_group='default',
@@ -354,6 +356,7 @@ async def delete_meeting(credentials: dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret'],
     permission_group='default',

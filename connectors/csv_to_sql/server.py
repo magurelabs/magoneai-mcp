@@ -187,7 +187,7 @@ async def preview_csv(csv_content: str, has_header: bool = True, preview_rows: i
         "primary key is added. drop_existing=true drops an existing table of that name "
         "and all its data first."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="write_database",
 )
@@ -290,7 +290,7 @@ async def create_table(
         "create_table first). Rows are appended; a row that fails to convert or insert is "
         "reported and skipped."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="write_database",
 )
@@ -437,7 +437,7 @@ def _convert_row(row: list[str], columns: list[ColumnInfo]) -> list[Any]:
 @server.tool(
     name="list_tables",
     description="List all tables in the database schema.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="read_database",
 )
@@ -481,7 +481,7 @@ async def list_tables(credentials: dict[str, str], schema: str = "public") -> di
     description=(
         "Get detailed information about a specific table including columns and row count."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="read_database",
 )
@@ -544,7 +544,7 @@ async def get_table_info(
 @server.tool(
     name="get_import",
     description="Get information about a specific CSV import by its unique import ID.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="read_database",
 )
@@ -588,7 +588,7 @@ async def get_import(credentials: dict[str, str], import_id: str) -> dict:
     description=(
         "List all CSV imports with their metadata, ordered by creation date (newest first)."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="read_database",
 )

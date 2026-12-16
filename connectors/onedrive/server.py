@@ -137,7 +137,7 @@ def _skip_token(next_link: Any) -> str | None:
         "Returns items with id, name, type (file/folder), size and modified_date. "
         "Use onedrive_download_file for a file's download URL."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -232,7 +232,7 @@ async def onedrive_list_files(
         "mime_type, modified_date, created_date, and web_url for opening in browser. "
         "Use onedrive_download_file for a file's download URL."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -298,7 +298,7 @@ async def onedrive_get_file(credentials: dict, item_id: str) -> dict[str, Any]:
         "`conflict_behavior`: rename (default), replace, or fail. Returns id, name, "
         "size, web_url and parent_path."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -389,7 +389,7 @@ async def onedrive_upload_file(
         "`folder_id`. Files over 4 MB are sent in resumable chunks. One bad file fails "
         "alone. Returns uploaded and failed lists."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -505,7 +505,7 @@ async def onedrive_upload_files(
         "The URL is valid for a short time (typically 1 hour). "
         "Pass the item's `item_id` (from onedrive_list_files or onedrive_get_file)."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -577,7 +577,7 @@ async def onedrive_download_file(credentials: dict, item_id: str) -> dict[str, A
         "Deleting a folder removes all its contents. This action cannot be undone. "
         "Pass the `item_id` (from onedrive_list_files or onedrive_get_file)."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -628,7 +628,7 @@ async def onedrive_delete_item(credentials: dict, item_id: str) -> dict[str, Any
         "Set `conflict_behavior` to 'rename' (default) to auto-rename if a folder with "
         "the same name exists, or 'fail' to return an error."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -717,7 +717,7 @@ async def onedrive_create_folder(
         "and optionally `new_name` to rename the copy. "
         "Returns the new item's ID and name once the copy completes."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -800,7 +800,7 @@ async def onedrive_copy_item(
         "Pass `item_id` (source), `destination_folder_id` (target folder, or 'root' "
         "for the drive root), and optionally `new_name` to rename while moving."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -1019,7 +1019,7 @@ async def onedrive_create_share_link(
         "and optional `file_type` filter (e.g. 'docx', 'pdf', 'xlsx'). "
         "Returns matching items with id, name, type, size, modified_date, and web_url."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",

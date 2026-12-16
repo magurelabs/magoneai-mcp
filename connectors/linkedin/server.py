@@ -205,7 +205,7 @@ async def upload_image(
         "(company page). Supports plain text, an article link preview, or one image "
         "fetched from a URL. Returns the new post's URN and public URL."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -345,7 +345,7 @@ async def create_post(
         "Returns its text, author, visibility, and publish time. Needs the "
         "Community Management API product; w_member_social alone cannot read."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -395,7 +395,7 @@ async def get_post(credentials: dict[str, str], post: str) -> dict[str, Any]:
         "Needs the Community Management API product: w_member_social alone is "
         "write-only and this returns 403."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -459,7 +459,7 @@ async def list_posts(
 @server.tool(
     name="delete_post",
     description="Delete a LinkedIn post you authored (by URN, share URL, or id).",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -511,7 +511,7 @@ async def delete_post(credentials: dict[str, str], post: str) -> dict[str, Any]:
         "type (LIKE, PRAISE, EMPATHY, INTEREST, APPRECIATION, ENTERTAINMENT) plus "
         "the comment count."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -570,7 +570,7 @@ async def get_post_engagement(credentials: dict[str, str], post: str) -> dict[st
         "List who reacted to a post: each reaction's actor URN (person or "
         "organization), reaction type, and time. Useful for finding your fans."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -634,7 +634,7 @@ async def list_post_reactions(
     description=(
         "List comments on a post, with each comment's actor URN, text, like count, and time."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -744,7 +744,7 @@ async def _resolve_org(
         "Get the authenticated LinkedIn member's profile (name, email, person URN). "
         "Also a quick way to verify the credentials work."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -791,7 +791,7 @@ async def get_profile(credentials: dict[str, str]) -> dict[str, Any]:
         "administers. Use the returned organization id as `author`/`organization` "
         "in other tools."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -849,7 +849,7 @@ async def list_organizations(credentials: dict[str, str]) -> dict[str, Any]:
         "impressions, clicks, likes, comments, shares, engagement rate, and "
         "follower count."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
@@ -936,7 +936,7 @@ async def get_page_statistics(
         "interacted with 2+ posts. Actors are LinkedIn URNs; organization actors "
         "are resolved to names (member names aren't exposed by the API)."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
