@@ -5,9 +5,9 @@ publishes each connector as an independent package, and a connector must not
 import a sibling.
 
 The caller sends a Google OAuth refresh token and the OAuth client it was
-issued to, as headers on every call. Nothing here stores a token: a tool
-exchanges the refresh token once for a short-lived access token and reuses it
-for the calls that one tool makes.
+issued to, as headers on every call. Nothing here stores a token: each call
+exchanges the refresh token for a short-lived access token. Every tool makes
+one Search Console call, so there is nothing to reuse.
 """
 
 from typing import Any
@@ -103,10 +103,9 @@ async def google_request(
     *,
     json: dict[str, Any] | None = None,
     params: dict[str, Any] | None = None,
-    token: str | None = None,
 ) -> dict[str, Any]:
-    """One authenticated call. Pass `token` to reuse an access token already issued."""
-    bearer = token or await access_token(credentials)
+    """One authenticated call, with a fresh access token."""
+    bearer = await access_token(credentials)
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
             response = await client.request(

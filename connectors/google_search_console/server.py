@@ -42,6 +42,15 @@ logger = structlog.get_logger(f"mcp.{SERVER_NAME}")
 
 DIMENSIONS = ("query", "page", "country", "device", "date", "searchAppearance")
 SEARCH_TYPES = ("web", "image", "video", "news", "discover", "googleNews")
+# Callers use the friendly names; Google's current schema spells the enums in upper case.
+API_SEARCH_TYPE = {
+    "web": "WEB",
+    "image": "IMAGE",
+    "video": "VIDEO",
+    "news": "NEWS",
+    "discover": "DISCOVER",
+    "googleNews": "GOOGLE_NEWS",
+}
 FILTER_OPERATORS = (
     "contains",
     "equals",
@@ -53,7 +62,6 @@ FILTER_OPERATORS = (
 # Search Console returns at most 25,000 rows per request.
 MAX_ROWS = 25_000
 MAX_FILTERS = 20
-# Search Console data is kept for 16 months; a wider range only returns less.
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 server = ConnectorServer(
@@ -210,10 +218,10 @@ async def query_search_analytics(
     body: dict[str, Any] = {
         "startDate": start,
         "endDate": end,
-        "type": search_type,
+        "type": API_SEARCH_TYPE[search_type],
         "rowLimit": row_limit,
         "startRow": start_row,
-        "dataState": data_state,
+        "dataState": data_state.upper(),
     }
     if dims:
         body["dimensions"] = dims

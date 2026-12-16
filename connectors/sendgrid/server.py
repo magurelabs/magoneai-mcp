@@ -13,7 +13,8 @@ caller has verified in SendGrid.
 
 ## Sending is the one tool that reaches other people
 
-`send_mail` emails real recipients, so it is bounded: at most 20 recipients
+`send_mail` emails real recipients, and every `to` and `cc` recipient sees the others
+(`bcc` is hidden), so it is bounded: at most 20 recipients
 across to, cc and bcc, no header-injection characters in the subject or names,
 and a `dry_run` mode that has SendGrid validate the message without delivering
 it. It is a write tool, so `MCP_READ_ONLY=1` removes it.
@@ -101,8 +102,9 @@ def _epoch(day: str, *, end_of_day: bool) -> int:
         "Send one email through SendGrid, from a sender or domain verified in the caller's "
         "account. Give either `text`/`html` content or a dynamic `template_id` with "
         "`template_data`. At most 20 recipients in total. Set `dry_run` to have SendGrid "
-        "validate the message without delivering it. This emails real people: confirm the "
-        "recipients and content before calling."
+        "validate the message without delivering it. Every `to` and `cc` recipient sees the other "
+        "`to` and `cc` addresses; `bcc` recipients are hidden. This emails real people: confirm "
+        "the recipients and content before calling."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True

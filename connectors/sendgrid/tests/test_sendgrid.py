@@ -138,6 +138,11 @@ async def test_dry_run_turns_on_the_sandbox(sg):
     assert _json(sg.calls[-1])["mail_settings"] == {"sandbox_mode": {"enable": True}}
 
 
+async def test_the_description_says_recipients_see_each_other():
+    tool = {t.name: t for t in await server_module.server.mcp.list_tools()}["send_mail"]
+    assert "sees the other" in tool.description and "bcc" in tool.description
+
+
 async def test_a_template_mail_carries_the_data_and_no_content(sg):
     await server_module.send_mail(
         credentials=CREDS,
@@ -216,6 +221,7 @@ async def test_list_templates_pages_by_token_only(sg):
     # Only the page token is carried; the rest of the link is never followed or echoed.
     assert result["next_cursor"] == "TOK2"
     request = sg.calls[-1]
+    assert "evil" not in str(request.url) and "x" not in request.url.params
     assert request.url.params["generations"] == "dynamic"
     assert request.url.params["page_size"] == "1"
 
@@ -348,12 +354,21 @@ async def test_errors_of_any_shape_reach_the_caller(sg, body):
         await server_module.list_templates(credentials=CREDS)
 
 
-async def test_the_key_never_appears_in_an_error(sg):
+@pytest.mark.parametrize(
+    "message",
+    [
+        "key SG.secret-key-123 is bad",  # plain text, nothing credential-shaped around it
+        "Bearer SG.secret-key-123 was refused",
+        "x" + "SG.secret-key-123" * 2,
+    ],
+)
+async def test_the_key_never_appears_in_an_error(sg, message):
     sg.state["status"] = 400
-    sg.state["error_body"] = {"errors": [{"message": "bad key Bearer SG.secret-key-123"}]}
+    sg.state["error_body"] = {"errors": [{"message": message}]}
     with pytest.raises(ValueError) as caught:
         await server_module.list_templates(credentials=CREDS)
     assert "SG.secret-key-123" not in str(caught.value)
+    assert "400" in str(caught.value)
 
 
 async def test_rate_limiting_is_reported_plainly(sg):

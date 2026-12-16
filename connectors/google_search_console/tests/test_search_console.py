@@ -191,9 +191,33 @@ async def test_query_shapes_rows_by_dimension(google):
     assert request.method == "POST"
     body = _json(request)
     assert body["dimensions"] == ["query", "date"]
-    assert body["type"] == "web" and body["dataState"] == "final"
+    assert body["type"] == "WEB" and body["dataState"] == "FINAL"
     assert body["rowLimit"] == 100 and body["startRow"] == 0
     assert "dimensionFilterGroups" not in body
+
+
+@pytest.mark.parametrize(
+    ("friendly", "sent"),
+    [
+        ("web", "WEB"),
+        ("image", "IMAGE"),
+        ("news", "NEWS"),
+        ("discover", "DISCOVER"),
+        ("googleNews", "GOOGLE_NEWS"),
+        ("video", "VIDEO"),
+    ],
+)
+async def test_search_types_are_sent_in_the_enum_spelling(google, friendly, sent):
+    await server_module.query_search_analytics(
+        credentials=CREDS,
+        site_url=SITE,
+        start_date="2026-01-01",
+        end_date="2026-01-31",
+        search_type=friendly,
+        data_state="all",
+    )
+    body = _json(google.calls[-1])
+    assert body["type"] == sent and body["dataState"] == "ALL"
 
 
 async def test_query_without_dimensions_returns_totals(google):

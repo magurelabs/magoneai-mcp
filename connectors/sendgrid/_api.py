@@ -103,9 +103,10 @@ async def request(
     if response.status_code == 429:
         raise ValueError("SendGrid is rate limiting this key. Wait a moment and try again.")
     if response.is_error:
-        raise ValueError(
-            f"SendGrid answered {response.status_code}: {upstream_error(_message(response))}"
-        )
+        # upstream_error only recognises credential-shaped text; the caller's own key is
+        # known exactly, so it is removed whatever the text around it looks like.
+        reason = _message(response).replace(key, "[redacted]")
+        raise ValueError(f"SendGrid answered {response.status_code}: {upstream_error(reason)}")
     if not response.content:
         return {}, response.headers
     try:
