@@ -4488,7 +4488,7 @@
   },
   "microsoft_todo/complete_task": {
     "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": true,
       "readOnlyHint": false
     },
@@ -4536,7 +4536,7 @@
   },
   "microsoft_todo/update_task": {
     "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": true,
       "readOnlyHint": false
     },
