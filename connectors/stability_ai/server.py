@@ -48,9 +48,12 @@ logger = structlog.get_logger(f"mcp.{SERVER_NAME}")
 
 API_BASE = "https://api.stability.ai"
 
-# Stability documents 10 MB as the input ceiling; refuse earlier and say why
-# instead of spending a request on a certain 413.
-MAX_INPUT_IMAGE_BYTES = 10 * 1024 * 1024
+# Stability limits the whole request body to 10 MiB, and the base64 text decodes
+# to fewer bytes than the multipart request that carries them, so the decoded
+# image is capped a little under that (decimal 10 MB leaves room for the form).
+MAX_INPUT_IMAGE_BYTES = 10_000_000
+# Stability's documented limit for a prompt or a negative prompt.
+MAX_PROMPT_CHARS = 10_000
 # A generated image is a few MB; this only stops a runaway response from being
 # base64-encoded into the result.
 MAX_OUTPUT_IMAGE_BYTES = 30 * 1024 * 1024
@@ -87,9 +90,9 @@ def _decode_image(value: str | None) -> bytes:
     except (binascii.Error, ValueError) as exc:
         raise ValueError("image_base64 is not valid base64.") from exc
     if len(data) > MAX_INPUT_IMAGE_BYTES:
-        mb = MAX_INPUT_IMAGE_BYTES // (1024 * 1024)
         raise ValueError(
-            f"The input image is {len(data):,} bytes; Stability accepts at most {mb} MB."
+            f"The input image is {len(data):,} bytes; Stability accepts at most "
+            f"{MAX_INPUT_IMAGE_BYTES // 1_000_000} MB."
         )
     return data
 
@@ -98,6 +101,10 @@ def _clean_prompt(prompt: str | None) -> str:
     cleaned = (prompt or "").strip()
     if not cleaned:
         raise ValueError("prompt is required.")
+    if len(cleaned) > MAX_PROMPT_CHARS:
+        raise ValueError(
+            f"prompt is {len(cleaned):,} characters; the limit is {MAX_PROMPT_CHARS:,}."
+        )
     return cleaned
 
 
@@ -122,8 +129,13 @@ async def _post_image(
     # Stability requires multipart even when there is no file; an empty part
     # satisfies it.
     files: dict[str, Any] = {"image": ("image", image)} if image is not None else {"none": ""}
-    async with httpx.AsyncClient(base_url=API_BASE, timeout=120.0) as client:
-        response = await client.post(path, headers=headers, data=fields, files=files)
+    try:
+        async with httpx.AsyncClient(base_url=API_BASE, timeout=120.0) as client:
+            response = await client.post(path, headers=headers, data=fields, files=files)
+    except httpx.TimeoutException as exc:
+        raise ValueError("Stability AI timed out. Try again.") from exc
+    except httpx.RequestError as exc:
+        raise ValueError("Could not reach Stability AI. Try again.") from exc
 
     if response.is_error:
         # A refusal: `isError` is set and the model reads the reason.
@@ -213,7 +225,12 @@ async def generate_image(
     credentials: dict,
     prompt: Annotated[
         str,
-        Field(description="What to draw, e.g. 'a watercolor painting of a lighthouse at sunset'."),
+        Field(
+            description=(
+                "What to draw, up to 10,000 characters, "
+                "e.g. 'a watercolor painting of a lighthouse at sunset'."
+            )
+        ),
     ],
     model: Annotated[
         str,
@@ -259,6 +276,10 @@ async def generate_image(
         "output_format": output_format,
     }
     if negative_prompt:
+        if len(negative_prompt) > MAX_PROMPT_CHARS:
+            raise ValueError(
+                f"negative_prompt is too long; the limit is {MAX_PROMPT_CHARS:,} characters."
+            )
         fields["negative_prompt"] = negative_prompt
     if style_preset:
         fields["style_preset"] = style_preset
@@ -278,8 +299,9 @@ async def generate_image(
     name="remove_background",
     description=(
         "Remove the background from an image with Stability AI, leaving the subject on a "
-        "transparent background. Pass the image as base64 text. Returns a PNG or WebP image "
-        "content block plus metadata. Spends the caller's Stability credits."
+        "transparent background. Pass the image as base64 text: JPEG, PNG or WebP, up to 10 MB, "
+        "at least 64 px on each side and at most 4,194,304 pixels in total. Returns a PNG or "
+        "WebP image content block plus metadata. Spends the caller's Stability credits."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=False,
@@ -318,8 +340,10 @@ async def remove_background(
     name="upscale_image",
     description=(
         "Upscale an image with Stability AI's fast upscaler, which enlarges it about 4x in "
-        "roughly a second. Pass the image as base64 text. Returns the enlarged image as an "
-        "image content block plus metadata. Spends the caller's Stability credits."
+        "roughly a second. Pass the image as base64 text: JPEG, PNG or WebP, up to 10 MB, "
+        "between 32 and 1,536 px on each side and at most 1,048,576 pixels in total. Returns the "
+        "enlarged image as an image content block plus metadata. Spends the caller's Stability "
+        "credits."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=False,

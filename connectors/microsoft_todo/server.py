@@ -23,6 +23,7 @@ A tool that takes `list_id` also accepts `default`, the user's Tasks list, so an
 agent does not have to look the id up first.
 """
 
+from datetime import datetime
 from typing import Annotated, Any
 
 import structlog
@@ -31,7 +32,14 @@ from pydantic import Field
 
 from magone_mcp_core import ConnectorServer
 
-from ._graph import GraphNotFoundError, graph_request, path_segment
+from ._graph import (
+    GraphNotFoundError,
+    access_token,
+    cursor_params,
+    graph_request,
+    next_cursor,
+    path_segment,
+)
 
 SERVER_NAME = "microsoft-todo"
 SERVER_VERSION = "0.1.0"
@@ -41,6 +49,8 @@ logger = structlog.get_logger(f"mcp.{SERVER_NAME}")
 IMPORTANCE = ("low", "normal", "high")
 STATUSES = ("notStarted", "inProgress", "completed", "waitingOnOthers", "deferred")
 MAX_PAGE = 100
+# How many pages of task lists to read when looking for the default list or listing them all.
+MAX_LIST_PAGES = 10
 
 server = ConnectorServer(
     name=SERVER_NAME,
@@ -55,32 +65,54 @@ ListId = Annotated[
 TaskId = Annotated[str, Field(description="The task id from list_tasks.")]
 
 
-async def _list_path(credentials: dict, list_id: str) -> str:
-    """`/me/todo/lists/<id>`, resolving the alias 'default' to the user's own list."""
+async def _all_lists(credentials: dict, token: str) -> list[dict[str, Any]]:
+    """Every task list, following Graph's pages up to a bound."""
+    lists: list[dict[str, Any]] = []
+    params: dict[str, str] = {}
+    for _ in range(MAX_LIST_PAGES):
+        data = await graph_request(
+            credentials, "GET", "/me/todo/lists", params=params or None, token=token
+        )
+        lists.extend(data.get("value", []))
+        cursor = next_cursor(data)
+        if not cursor:
+            break
+        params = cursor_params(cursor)
+    return lists
+
+
+async def _open_list(credentials: dict, list_id: str) -> tuple[str, str]:
+    """`(/me/todo/lists/<id>, access token)`, resolving the alias 'default'.
+
+    The token is exchanged once here and reused by the calls the tool makes next.
+    """
     list_id = (list_id or "").strip()
     if not list_id:
         raise ValueError("list_id is required. Use list_task_lists to find one, or 'default'.")
+    token = await access_token(credentials)
     if list_id.lower() == "default":
-        data = await graph_request(credentials, "GET", "/me/todo/lists")
-        for item in data.get("value", []):
+        for item in await _all_lists(credentials, token):
             if item.get("wellknownListName") == "defaultList":
                 list_id = item["id"]
                 break
         else:
             raise ValueError("No default Tasks list was found. Use list_task_lists and pick one.")
-    return f"/me/todo/lists/{path_segment(list_id)}"
+    return f"/me/todo/lists/{path_segment(list_id, 'list_id')}", token
 
 
 def _due(value: str | None, timezone: str) -> dict[str, str]:
     """Graph's dueDateTime from a date or datetime the caller wrote."""
     text = (value or "").strip()
+    hint = "due_date must be a date like 2026-08-21 or a datetime like 2026-08-21T09:00:00."
     if len(text) == 10:  # a date only: To Do treats a due date as a day
         text += "T00:00:00"
-    if len(text) < 19 or text[4] != "-" or text[10] != "T":
-        raise ValueError(
-            "due_date must be a date like 2026-08-21 or a datetime like 2026-08-21T09:00:00."
-        )
-    return {"dateTime": text, "timeZone": timezone}
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(hint) from exc
+    if parsed.tzinfo is not None:
+        raise ValueError(hint + " Leave out the UTC offset and pass `timezone` instead.")
+    return {"dateTime": parsed.isoformat(), "timeZone": timezone}
 
 
 def _shape_task(task: dict[str, Any]) -> dict[str, Any]:
@@ -116,7 +148,7 @@ def _shape_task(task: dict[str, Any]) -> dict[str, Any]:
 )
 async def list_task_lists(credentials: dict) -> dict[str, Any]:
     """Return every task list the user can see."""
-    data = await graph_request(credentials, "GET", "/me/todo/lists")
+    token = await access_token(credentials)
     lists = [
         {
             "id": item.get("id"),
@@ -124,7 +156,7 @@ async def list_task_lists(credentials: dict) -> dict[str, Any]:
             "is_default": item.get("wellknownListName") == "defaultList",
             "is_shared": bool(item.get("isShared")),
         }
-        for item in data.get("value", [])
+        for item in await _all_lists(credentials, token)
     ]
     return {"lists": lists, "count": len(lists)}
 
@@ -133,7 +165,8 @@ async def list_task_lists(credentials: dict) -> dict[str, Any]:
     name="list_tasks",
     description=(
         "List the tasks in one Microsoft To Do list. By default only open tasks are returned. "
-        "`has_more` is true when the list holds more tasks than `limit`."
+        "When `next_cursor` is in the result there are more tasks: call again with that value "
+        "as `cursor`, and the same `list_id`, `status` and `limit`."
     ),
     annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     credential_headers=[
@@ -154,19 +187,26 @@ async def list_tasks(
     limit: Annotated[
         int, Field(description="How many tasks to return, 1 to 100.", ge=1, le=MAX_PAGE)
     ] = 50,
+    cursor: Annotated[
+        str | None,
+        Field(description="The next_cursor from the previous call, to read the next page."),
+    ] = None,
 ) -> dict[str, Any]:
     """Return the tasks in a list."""
     if status not in ("open", "completed", "all"):
         raise ValueError("status must be 'open', 'completed' or 'all'.")
-    path = await _list_path(credentials, list_id)
-    params: dict[str, Any] = {"$top": limit}
+    path, token = await _open_list(credentials, list_id)
+    params: dict[str, Any] = {"$top": limit, **cursor_params(cursor)}
     if status == "open":
         params["$filter"] = "status ne 'completed'"
     elif status == "completed":
         params["$filter"] = "status eq 'completed'"
-    data = await graph_request(credentials, "GET", f"{path}/tasks", params=params)
+    data = await graph_request(credentials, "GET", f"{path}/tasks", params=params, token=token)
     tasks = [_shape_task(t) for t in data.get("value", [])]
-    return {"tasks": tasks, "count": len(tasks), "has_more": "@odata.nextLink" in data}
+    result: dict[str, Any] = {"tasks": tasks, "count": len(tasks)}
+    if cursor_out := next_cursor(data):
+        result["next_cursor"] = cursor_out
+    return result
 
 
 @server.tool(
@@ -184,9 +224,11 @@ async def list_tasks(
 )
 async def get_task(credentials: dict, list_id: ListId, task_id: TaskId) -> dict[str, Any]:
     """Return one task."""
-    path = await _list_path(credentials, list_id)
+    path, token = await _open_list(credentials, list_id)
     try:
-        task = await graph_request(credentials, "GET", f"{path}/tasks/{path_segment(task_id)}")
+        task = await graph_request(
+            credentials, "GET", f"{path}/tasks/{path_segment(task_id, 'task_id')}", token=token
+        )
     except GraphNotFoundError as exc:
         return {"error": str(exc)}
     return _shape_task(task)
@@ -233,8 +275,8 @@ async def create_task(
         payload["body"] = {"content": notes, "contentType": "text"}
     if due_date:
         payload["dueDateTime"] = _due(due_date, timezone)
-    path = await _list_path(credentials, list_id)
-    task = await graph_request(credentials, "POST", f"{path}/tasks", json_data=payload)
+    path, token = await _open_list(credentials, list_id)
+    task = await graph_request(credentials, "POST", f"{path}/tasks", json_data=payload, token=token)
     return _shape_task(task)
 
 
@@ -244,7 +286,9 @@ async def create_task(
         "Change a Microsoft To Do task. Only the fields you pass are changed. "
         "Pass due_date as an empty string to clear the due date."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
+    # Reviewed: it overwrites the title, notes, status or due date it is given, and
+    # can clear the due date, so it is destructive by the repository's definition.
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -293,10 +337,14 @@ async def update_task(
         payload["dueDateTime"] = _due(due_date, timezone) if due_date else None
     if not payload:
         raise ValueError("Nothing to update: pass at least one field to change.")
-    path = await _list_path(credentials, list_id)
+    path, token = await _open_list(credentials, list_id)
     try:
         task = await graph_request(
-            credentials, "PATCH", f"{path}/tasks/{path_segment(task_id)}", json_data=payload
+            credentials,
+            "PATCH",
+            f"{path}/tasks/{path_segment(task_id, 'task_id')}",
+            json_data=payload,
+            token=token,
         )
     except GraphNotFoundError as exc:
         return {"error": str(exc)}
@@ -306,7 +354,8 @@ async def update_task(
 @server.tool(
     name="complete_task",
     description="Mark a Microsoft To Do task as completed.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
+    # Reviewed: it overwrites the task's status, as mark_emails does for a message.
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True),
     credential_headers=[
         "X-Microsoft-Refresh-Token",
         "X-Microsoft-Client-Id",
@@ -318,13 +367,14 @@ async def update_task(
 )
 async def complete_task(credentials: dict, list_id: ListId, task_id: TaskId) -> dict[str, Any]:
     """Set the task's status to completed."""
-    path = await _list_path(credentials, list_id)
+    path, token = await _open_list(credentials, list_id)
     try:
         task = await graph_request(
             credentials,
             "PATCH",
-            f"{path}/tasks/{path_segment(task_id)}",
+            f"{path}/tasks/{path_segment(task_id, 'task_id')}",
             json_data={"status": "completed"},
+            token=token,
         )
     except GraphNotFoundError as exc:
         return {"error": str(exc)}
@@ -341,14 +391,16 @@ async def complete_task(credentials: dict, list_id: ListId, task_id: TaskId) -> 
         "X-Microsoft-Client-Secret",
         "X-Microsoft-Tenant-Id",
     ],
-    permission_group="write_tasks",
+    permission_group="delete_tasks",
     required_scopes=["Tasks.ReadWrite"],
 )
 async def delete_task(credentials: dict, list_id: ListId, task_id: TaskId) -> dict[str, Any]:
     """Delete one task."""
-    path = await _list_path(credentials, list_id)
+    path, token = await _open_list(credentials, list_id)
     try:
-        await graph_request(credentials, "DELETE", f"{path}/tasks/{path_segment(task_id)}")
+        await graph_request(
+            credentials, "DELETE", f"{path}/tasks/{path_segment(task_id, 'task_id')}", token=token
+        )
     except GraphNotFoundError as exc:
         return {"error": str(exc)}
     return {"deleted": True, "task_id": task_id}
