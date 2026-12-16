@@ -346,6 +346,16 @@ async def test_no_credentials_at_all(google):
         await server_module.list_sites(credentials=None)
 
 
+async def test_the_missing_header_message_is_not_redacted_over_the_server(google, monkeypatch):
+    """The server scrubs text after `credentials:`; the message must name the headers intact."""
+    monkeypatch.setattr("magone_mcp_core.server._request_headers", lambda ctx: {})
+    async with Client(server_module.server.mcp) as client:
+        result = await client.call_tool("list_sites", {})
+    assert result.is_error is True
+    assert "redacted" not in result.content[0].text.lower()
+    assert "X-Google-Refresh-Token" in result.content[0].text
+
+
 async def test_a_refused_token_is_reported_without_the_secret(google):
     google.state["token_status"] = 400
     with pytest.raises(ValueError) as caught:

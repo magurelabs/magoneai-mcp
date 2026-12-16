@@ -67,7 +67,7 @@ async def access_token(credentials: dict | None) -> str:
         if not (creds.get(key) or "").strip()
     ]
     if missing:
-        raise ValueError(f"Missing credentials: send {', '.join(missing)}.")
+        raise ValueError(f"No Google login. Send the {', '.join(missing)} header(s).")
     form = {
         "client_id": creds["google_client_id"],
         "client_secret": creds["google_client_secret"],
