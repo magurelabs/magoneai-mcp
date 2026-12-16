@@ -247,7 +247,7 @@ async def test_an_encoded_dot_id_stays_one_harmless_segment(graph):
 # --- writes -----------------------------------------------------------------
 
 
-async def test_create_task_sends_a_date_as_a_day_in_the_given_zone(graph):
+async def test_create_task_sends_a_date_as_midnight_utc_whatever_the_zone(graph):
     await server_module.create_task(
         credentials=CREDS,
         list_id="L1",
@@ -262,8 +262,26 @@ async def test_create_task_sends_a_date_as_a_day_in_the_given_zone(graph):
         "title": "Write report",
         "importance": "high",
         "body": {"content": "Q4 numbers", "contentType": "text"},
-        "dueDateTime": {"dateTime": "2026-08-21T00:00:00", "timeZone": "Asia/Dubai"},
+        "dueDateTime": {"dateTime": "2026-08-21T00:00:00", "timeZone": "UTC"},
     }
+
+
+@pytest.mark.parametrize("zone", ["Asia/Dubai", "Pacific/Auckland", "America/Los_Angeles"])
+async def test_a_date_only_due_never_shifts_a_day_in_any_zone(graph, zone):
+    await server_module.create_task(
+        credentials=CREDS, list_id="L1", title="t", due_date="2026-08-21", timezone=zone
+    )
+    assert _json(graph.calls[-1])["dueDateTime"] == {
+        "dateTime": "2026-08-21T00:00:00",
+        "timeZone": "UTC",
+    }
+
+
+async def test_update_task_sends_a_date_only_due_as_utc_too(graph):
+    await server_module.update_task(
+        credentials=CREDS, list_id="L1", task_id="T1", due_date="2026-08-21", timezone="Asia/Dubai"
+    )
+    assert _json(graph.calls[-1])["dueDateTime"]["timeZone"] == "UTC"
 
 
 async def test_update_task_sends_only_the_fields_given(graph):

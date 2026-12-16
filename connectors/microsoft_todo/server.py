@@ -101,10 +101,18 @@ async def _open_list(credentials: dict, list_id: str) -> tuple[str, str]:
 
 
 def _due(value: str | None, timezone: str) -> dict[str, str]:
-    """Graph's dueDateTime from a date or datetime the caller wrote."""
+    """Graph's dueDateTime from a date or datetime the caller wrote.
+
+    To Do treats a due date as a whole day and shows the UTC date of what it is
+    sent. A date-only value in a zone ahead of UTC, sent as that zone's
+    midnight, lands on the previous UTC day and the task shows a day early. So a
+    date-only value is always sent as midnight UTC, whatever `timezone` says;
+    `timezone` applies only when the caller gives a time.
+    """
     text = (value or "").strip()
     hint = "due_date must be a date like 2026-08-21 or a datetime like 2026-08-21T09:00:00."
-    if len(text) == 10:  # a date only: To Do treats a due date as a day
+    if len(text) == 10:  # a date only
+        timezone = "UTC"
         text += "T00:00:00"
     try:
         parsed = datetime.fromisoformat(text)
@@ -238,7 +246,8 @@ async def get_task(credentials: dict, list_id: ListId, task_id: TaskId) -> dict[
     name="create_task",
     description=(
         "Create a task in a Microsoft To Do list and return it. Give `due_date` as a date "
-        "(2026-08-21) or datetime; it is read in `timezone`."
+        "(2026-08-21), which is that calendar day whatever the time zone, or a datetime, which is "
+        "read in `timezone`."
     ),
     annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=[
@@ -262,7 +271,12 @@ async def create_task(
     ] = None,
     timezone: Annotated[
         str,
-        Field(description="Time zone for due_date, such as 'UTC' or 'Asia/Dubai'."),
+        Field(
+            description=(
+                "Time zone for a due_date that has a time, such as 'UTC' or 'Asia/Dubai'. "
+                "A date-only due_date ignores it."
+            )
+        ),
     ] = "UTC",
 ) -> dict[str, Any]:
     """Create one task."""
@@ -314,7 +328,13 @@ async def update_task(
         Field(description="New due date (2026-08-21 or 2026-08-21T09:00:00), or '' to clear it."),
     ] = None,
     timezone: Annotated[
-        str, Field(description="Time zone for due_date, such as 'UTC' or 'Asia/Dubai'.")
+        str,
+        Field(
+            description=(
+                "Time zone for a due_date that has a time, such as 'UTC' or 'Asia/Dubai'. "
+                "A date-only due_date ignores it."
+            )
+        ),
     ] = "UTC",
 ) -> dict[str, Any]:
     """Update the fields that were given."""
