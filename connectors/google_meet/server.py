@@ -49,6 +49,8 @@ server = ConnectorServer(
 
 READ_GROUP = "read_meetings"
 WRITE_GROUP = "create_meetings"
+# Ending a call removes everyone from it, so it is granted apart from creating one.
+END_GROUP = "end_meetings"
 
 ConferenceRecord = Annotated[
     str,
@@ -410,7 +412,7 @@ async def meet_get_meeting_artifacts(
     ),
     annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
     credential_headers=CREDENTIAL_HEADERS,
-    permission_group=WRITE_GROUP,
+    permission_group=END_GROUP,
     required_scopes=[SCOPE_CREATED],
 )
 async def meet_end_active_conference(

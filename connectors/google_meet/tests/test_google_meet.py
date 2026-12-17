@@ -494,3 +494,12 @@ async def test_the_tools_are_registered_with_described_properties_and_scopes():
         assert all(p.get("description") for p in props.values()), name
         scope = client_module.SCOPE_CREATED if name in writes else client_module.SCOPE_READONLY
         assert tool.meta["io.magone/required_scopes"] == [scope]
+
+
+async def test_ending_a_call_is_granted_apart_from_creating_one():
+    tools = {t.name: t for t in await server_module.server.mcp.list_tools()}
+    group = {name: tool.meta["io.magone/permission_group"] for name, tool in tools.items()}
+    assert group["meet_end_active_conference"] == "end_meetings"
+    assert group["meet_create_meeting"] == "create_meetings"
+    others = set(tools) - {"meet_create_meeting", "meet_end_active_conference"}
+    assert {group[name] for name in others} == {"read_meetings"}
