@@ -129,6 +129,12 @@ Fallbacks for the per-call credentials of the same name:
 | `FILESYSTEM_MAX_READ_BYTES` | `5242880` (5 MiB) | Largest file a read returns. |
 | `FILESYSTEM_MAX_WRITE_BYTES` | `5242880` (5 MiB) | Largest content a write accepts. |
 
+### `google_meet`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GOOGLE_MEET_API_BASE` | `https://meet.googleapis.com/v2` | Meet REST API base URL; override for testing. |
+
 ### `image_generation`
 
 | Variable | Default | Meaning |
@@ -197,6 +203,12 @@ routing that keeps an `X-Execution-Id` on one replica).
 | `ARTIFACTS_ROOT` | `/artifacts` | Mount point of the volume shared with the browser. |
 | `ARTIFACTS_MAX_BYTES` | `26214400` (25 MB) | Largest file `publish_artifact` returns, and the most image bytes one relayed browser result may carry. |
 | `ARTIFACTS_DELETE_AFTER_PUBLISH` | `true` | Remove a returned file from the volume, and the unfetched files of a run that went idle. |
+
+### `telegram`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TELEGRAM_API_BASE` | `https://api.telegram.org` | Bot API base URL; point it at a self-hosted Bot API server, or override for testing. |
 
 ### `twitter_intel`
 

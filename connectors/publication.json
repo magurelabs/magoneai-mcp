@@ -32,6 +32,10 @@
       "reason": "Not yet verified against a live deployment. Publishing a connector nobody has run end to end is a claim the maintainers cannot support. Run it end to end first."
     },
     "google_gmail": { "status": "ready" },
+    "google_meet": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "google_search_console": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Search Console property. Run each tool with a real account first, and record the result in the pull request that unblocks it."
@@ -63,6 +67,10 @@
     "surveymonkey": {
       "status": "blocked",
       "reason": "Not yet verified against a live deployment, and at 40 tools it is the largest connector in the catalogue. Same rule as google_drive: run it end to end before presenting it as a flagship."
+    },
+    "telegram": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
     },
     "trino": { "status": "ready" },
     "twitter_intel": {
