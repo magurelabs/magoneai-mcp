@@ -97,6 +97,19 @@ ahead of the first release.
   emails, unsubscribes) and global stats. Only `send_mail` writes, and
   `MCP_READ_ONLY=1` removes it. Blocked from publication until it has run end
   to end.
+- `microsoft_todo` connector: 7 tools over the signed-in user's own Microsoft To Do
+  (`/me/todo`) through Microsoft Graph's delegated flow: list task lists, list
+  and get tasks, create, update, complete and delete a task. A tool's `list_id`
+  also accepts `default` for the user's Tasks list. Credentials arrive per call
+  as the same `X-Microsoft-*` headers the other Microsoft connectors take; its
+  own Graph scope is `Tasks.ReadWrite` (`Tasks.Read` for the read tools).
+  Blocked from publication until it has run end to end.
+- `stability_ai` connector: 3 tools over the Stability AI REST API with the
+  caller's own key (`X-Stability-Api-Key`): `generate_image` (Stable Image
+  Ultra or Core), `remove_background` and `upscale_image` (the fast upscaler).
+  Images come back as an MCP image content block with metadata in the
+  structured output; input images are sent as base64. Blocked from publication
+  until it has run end to end.
 - `playwright` connector: relays the browser tools of an operator-run Microsoft
   Playwright MCP server (one browser session per caller run, idle and per-caller
   limits, a reviewed allowlist with a checked-in schema snapshot), plus three
