@@ -2992,6 +2992,69 @@
       "type": "object"
     }
   },
+  "google_meet/meet_create_meeting": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "google_meet/meet_end_active_conference": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_meeting": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_meeting_artifacts": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_participant": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_recordings": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_transcripts": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_list_conference_records": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_list_participants": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "image_generation/generate_image": {
     "annotations": {
       "destructiveHint": false,
@@ -8211,6 +8274,90 @@
       "properties": {},
       "type": "object"
     }
+  },
+  "telegram/telegram_create_poll": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_delete_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_edit_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_forward_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat_member": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat_members": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_me": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_updates": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_pin_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_send_file": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_send_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "trino/trino_list_catalogs": {
     "annotations": {
