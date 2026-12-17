@@ -21,6 +21,10 @@
       "reason": "Recovered from a v1 build and reworked for per-call connections. Not yet verified against a live deployment. Same rule as google_drive: run it end to end first."
     },
     "database": { "status": "ready" },
+    "discord": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "docusign": { "status": "ready" },
     "filesystem": {
       "status": "blocked",
@@ -55,6 +59,10 @@
     "playwright": {
       "status": "blocked",
       "reason": "Relays a browser container the operator runs (Microsoft's Playwright MCP server) over a shared artifacts volume, and has not run end to end in any of our own environments. It also keeps per-run browser sessions and artifact scoping in-process, so it needs a single replica or sticky routing. Run the live checks in its README's 'Before unblocking' list against that container, record the results in the pull request that unblocks it, and settle the deployment shape before presenting it."
+    },
+    "statuscake": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
     },
     "surveymonkey": {
       "status": "blocked",
