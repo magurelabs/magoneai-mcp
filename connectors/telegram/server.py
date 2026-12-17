@@ -447,8 +447,9 @@ async def telegram_get_chat_member(
         "List messages and events the bot has received (Telegram keeps them for 24 "
         "hours), oldest first. This is the closest a bot gets to chat history. It reads "
         "only the oldest 100 waiting updates, so on a busy bot the newest may be "
-        "missing. It fails while the bot has a webhook set, or while another program "
-        "is polling the same bot."
+        "missing. It fails while the bot has a webhook set. A call also ends any long "
+        "poll another program has open on this bot, which can interrupt a live bot, so "
+        "use it only on a bot that nothing else polls."
     ),
     annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
     credential_headers=CREDENTIAL_HEADERS,
