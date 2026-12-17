@@ -45,6 +45,10 @@
     },
     "microsoft_sharepoint": { "status": "ready" },
     "microsoft_teams": { "status": "ready" },
+    "microsoft_todo": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Microsoft account. Run each tool against a real To Do list first, and record the result in the pull request that unblocks it."
+    },
     "onedrive": {
       "status": "blocked",
       "reason": "Ported from v1 and not yet verified against a live deployment. Publishing a connector that has never run in any of our own environments is a claim we cannot support. Same rule as google_drive: run it end to end first. The live checks to run are listed under \"Before unblocking\" in connectors/onedrive/README.md."
@@ -55,6 +59,10 @@
     "playwright": {
       "status": "blocked",
       "reason": "Relays a browser container the operator runs (Microsoft's Playwright MCP server) over a shared artifacts volume, and has not run end to end in any of our own environments. It also keeps per-run browser sessions and artifact scoping in-process, so it needs a single replica or sticky routing. Run the live checks in its README's 'Before unblocking' list against that container, record the results in the pull request that unblocks it, and settle the deployment shape before presenting it."
+    },
+    "stability_ai": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Stability account. Run each tool with a real API key first, and record the result in the pull request that unblocks it."
     },
     "surveymonkey": {
       "status": "blocked",

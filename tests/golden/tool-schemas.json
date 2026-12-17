@@ -4486,6 +4486,62 @@
       "type": "object"
     }
   },
+  "microsoft_todo/complete_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/create_task": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/delete_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/get_task": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/list_task_lists": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/list_tasks": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/update_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
   "onedrive/onedrive_copy_item": {
     "annotations": {
       "destructiveHint": false,
@@ -6647,6 +6703,33 @@
       ],
       "type": "object"
     }
+  },
+  "stability_ai/generate_image": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "stability_ai/remove_background": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "stability_ai/upscale_image": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "surveymonkey/surveymonkey_add_contacts_bulk": {
     "annotations": {
