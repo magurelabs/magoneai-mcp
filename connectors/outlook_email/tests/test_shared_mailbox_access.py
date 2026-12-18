@@ -251,6 +251,23 @@ async def test_an_unknown_mode_fails_the_call_with_its_reason(monkeypatch):
     assert graph == []
 
 
+@pytest.mark.parametrize("headers", [DELEGATED, APP_ONLY], ids=["delegated", "app_only"])
+async def test_a_blank_mailbox_on_a_reply_draft_stays_on_me(monkeypatch, headers):
+    graph = install(monkeypatch, router, headers, SHARED_SCOPES)
+
+    result = await call(
+        "create_draft",
+        {"to": "a@example.com", "subject": "s", "body": "b", "reply_to_id": "m-1", "mailbox": "  "},
+    )
+
+    assert payload(result)["success"] is True, payload(result)
+    assert [(r.method, r.url.path) for r in graph] == [
+        ("POST", "/v1.0/me/messages/m-1/createReply"),
+        ("PATCH", "/v1.0/me/messages/draft-1"),
+    ]
+    assert all(r.headers["authorization"] == "Bearer user-token" for r in graph)
+
+
 async def test_search_in_a_shared_mailbox_reads_me_as_that_mailbox(monkeypatch):
     graph = install(monkeypatch, router, DELEGATED, SHARED_SCOPES)
 

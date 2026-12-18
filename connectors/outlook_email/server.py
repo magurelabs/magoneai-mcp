@@ -201,10 +201,10 @@ def resolve_graph_scope(
 
     Both shared request functions manage their own token, so a caller passes
     no `access_token` to them. The caller has already checked `mailbox`
-    against the allowlist."""
+    against the allowlist. A blank `mailbox` counts as omitted."""
+    mailbox = (mailbox or "").strip()
     if not mailbox:
         return tool._graph_request, "/me"
-    mailbox = mailbox.strip()
     if shared_mailbox_access(credentials) == ACCESS_DELEGATED:
         return delegated_shared_request(tool, mailbox), f"/users/{mailbox}"
     return tool._graph_request_app_only, f"/users/{mailbox}"
@@ -858,6 +858,7 @@ async def reply_via_draft(
     from the source message, so the caller's explicit attachment list is the
     whole truth (a forward whose author unticked a file must not carry it).
     """
+    mailbox = (mailbox or "").strip() or None
     request_fn, base_path = resolve_graph_scope(graph, mailbox, credentials)
     is_shared = bool(mailbox)
     access_token = None if is_shared else await graph._get_access_token(credentials)
@@ -1952,7 +1953,7 @@ async def create_draft(credentials: Dict[str, str],
                 body=body,
                 is_html=is_html,
                 send=False,
-                mailbox=mailbox,
+                mailbox=mailbox.strip() if mailbox else None,
             )
             reply_result: Dict[str, Any] = {
                 "success": True,
