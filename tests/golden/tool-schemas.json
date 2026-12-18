@@ -5215,6 +5215,10 @@
           "description": "Body is HTML",
           "type": "boolean"
         },
+        "mailbox": {
+          "description": "Shared mailbox address to create the draft in, instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
+          "type": "string"
+        },
         "reply_all": {
           "default": false,
           "description": "With reply_to_id: reply to all recipients",
@@ -5251,6 +5255,10 @@
         "email_id": {
           "description": "Message ID returned by list_emails or search_emails",
           "type": "string"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
+          "type": "string"
         }
       },
       "required": [
@@ -5275,7 +5283,7 @@
           "type": "string"
         },
         "mailbox": {
-          "description": "Shared mailbox address to download from via app-only auth, instead of /me. Omit to use the signed-in user's own mailbox.",
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         }
       },
@@ -5380,7 +5388,7 @@
           "type": "boolean"
         },
         "mailbox": {
-          "description": "Send as this shared mailbox (app-only); empty uses the signed-in account",
+          "description": "Shared mailbox address to send from instead of the signed-in account. Must be in this connection's allowed_mailboxes. Omit to use the signed-in account.",
           "type": "string"
         },
         "skip_failed_attachments": {
@@ -5417,7 +5425,7 @@
           "type": "string"
         },
         "mailbox": {
-          "description": "Shared mailbox address to read via app-only auth, instead of /me. Omit to read the signed-in user's own mailbox.",
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         },
         "mark_as_read": {
@@ -5455,6 +5463,10 @@
           },
           "type": "array"
         },
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
+          "type": "string"
+        },
         "max_body_length": {
           "default": 3000,
           "description": "Max body characters per email (default: 3000)",
@@ -5480,6 +5492,10 @@
       "properties": {
         "email_id": {
           "description": "Message ID of any email in the thread (from list_emails, search_emails, etc.)",
+          "type": "string"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         },
         "max_body_length": {
@@ -5543,6 +5559,10 @@
             "outbox"
           ],
           "type": "string"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
+          "type": "string"
         }
       },
       "type": "object"
@@ -5560,7 +5580,7 @@
           "type": "string"
         },
         "mailbox": {
-          "description": "Shared mailbox address to list attachments via app-only auth, instead of /me. Omit to use the signed-in user's own mailbox.",
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         }
       },
@@ -5577,6 +5597,10 @@
     },
     "schema": {
       "properties": {
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
+          "type": "string"
+        },
         "max_results": {
           "default": 20,
           "description": "Max drafts to return (default: 20, max: 100)",
@@ -5610,6 +5634,10 @@
             "archive",
             "outbox"
           ],
+          "type": "string"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         },
         "max_results": {
@@ -5656,6 +5684,10 @@
           ],
           "type": "string"
         },
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
+          "type": "string"
+        },
         "max_results": {
           "default": 20,
           "description": "Max emails to return (default: 20, max: 100)",
@@ -5686,6 +5718,10 @@
     },
     "schema": {
       "properties": {
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
+          "type": "string"
+        },
         "max_results": {
           "default": 50,
           "description": "Max folders to return (default: 50, max: 100)",
@@ -5730,7 +5766,7 @@
           "type": "boolean"
         },
         "mailbox": {
-          "description": "Shared mailbox address to update via app-only auth, instead of /me. Omit to update the signed-in user's own mailbox.",
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         }
       },
@@ -5760,6 +5796,10 @@
             "archive",
             "outbox"
           ],
+          "type": "string"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         },
         "max_results": {
@@ -5804,6 +5844,10 @@
         "email_id": {
           "description": "Message ID returned by list_emails or search_emails",
           "type": "string"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
+          "type": "string"
         }
       },
       "required": [
@@ -5829,7 +5873,7 @@
           "type": "string"
         },
         "mailbox": {
-          "description": "Shared mailbox address to read from (app-only). Omit for the signed-in user's own mailbox.",
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         }
       },
@@ -5947,7 +5991,7 @@
           "type": "boolean"
         },
         "mailbox": {
-          "description": "Shared mailbox address to reply from via app-only auth, instead of /me - for both the plain and attachment reply paths. Requires the org's Azure app to have the application permission Mail.Send/Mail.ReadWrite admin-consented, same as get_email, and the mailbox must be in this connection's allowed_mailboxes.",
+          "description": "Shared mailbox address to send from instead of the signed-in account. Must be in this connection's allowed_mailboxes. Omit to use the signed-in account.",
           "type": "string"
         },
         "reply_all": {
@@ -5998,6 +6042,10 @@
           ],
           "type": "string"
         },
+        "mailbox": {
+          "description": "Shared mailbox address to search, instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes. There, 'me' in the query means this mailbox.",
+          "type": "string"
+        },
         "max_results": {
           "default": 20,
           "description": "Max results (default: 20, max: 100)",
@@ -6032,6 +6080,10 @@
       "properties": {
         "draft_id": {
           "description": "Draft message ID returned by create_draft or list_drafts",
+          "type": "string"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address the draft is in, instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         }
       },
@@ -6129,7 +6181,7 @@
           "type": "boolean"
         },
         "mailbox": {
-          "description": "Shared mailbox address to send AS via app-only auth, instead of the signed-in account. Must be in this connection's allowed_mailboxes. Omit (or leave empty) to send as the signed-in user.",
+          "description": "Shared mailbox address to send from instead of the signed-in account. Must be in this connection's allowed_mailboxes. Omit to use the signed-in account.",
           "type": "string"
         },
         "save_to_sent": {
@@ -6174,7 +6226,7 @@
           "type": "string"
         },
         "mailbox": {
-          "description": "Shared mailbox address to update via app-only auth, instead of /me. Omit to update the signed-in user's own mailbox.",
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         },
         "remove": {

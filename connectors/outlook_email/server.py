@@ -66,6 +66,14 @@ from .tools._constants import MAX_BODY_SIZE, MAX_SUBJECT_LEN, VALID_IMPORTANCE_L
 from typing import Any, Dict, List, Optional
 import httpx
 from .tools._send import IMMUTABLE_ID_PREFER
+from .tools._mailbox_access import (
+    ACCESS_DELEGATED,
+    MailboxAccessError,
+    SharedMailboxAccessDenied,
+    denied_error,
+    require_app_only,
+    shared_mailbox_access,
+)
 from .tools._recipient_policy import (
     DRAFT_RECIPIENTS_SELECT,
     RecipientPolicyRefused,
@@ -105,6 +113,7 @@ from datetime import timezone as _dt_timezone
 from ._shared.microsoft_graph import (
     SEND_UNCONFIRMED,
     SEND_UNCONFIRMED_UNSAVED,
+    GraphAccessDenied,
     GraphAuthError,
     GraphNotFoundError,
     GraphServerError,
@@ -127,6 +136,7 @@ CREDENTIAL_HEADERS = [
     "X-Microsoft-Client-Secret",
     "X-Microsoft-Tenant-Id",
     "X-Allowed-Mailboxes",
+    "X-Shared-Mailbox-Access",
 ]
 
 EMAIL_RE = re.compile(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
@@ -177,18 +187,84 @@ VALID_FOLDERS_LIST = [
 
 VALID_IMPORTANCE_LIST = ["low", "normal", "high"]
 
-def resolve_graph_scope(tool: Any, mailbox: Optional[str]) -> Tuple[Callable, str]:
-    """(request_fn, base_path) for a mailbox-scoped Graph call. A shared mailbox
-    (webhook-triggered flows - no signed-in user) routes app-only against
-    /users/{mailbox}; omitted, it's the delegated /me path. Shared by the
-    mailbox-taking read tools, set_email_categories and reply_email (both its
-    plain path and reply_via_draft's attachment path), which all need identical
-    routing. The two request functions differ in one way a caller must respect:
-    only the delegated one takes `access_token`, because the app-only one
-    manages its own token."""
-    if mailbox:
-        return tool._graph_request_app_only, f"/users/{mailbox.strip()}"
-    return tool._graph_request, "/me"
+def resolve_graph_scope(
+    tool: Any, mailbox: Optional[str], credentials: Dict[str, str]
+) -> Tuple[Callable, str]:
+    """(request_fn, base_path) for a mailbox-scoped Graph call.
+
+    Omitted `mailbox` is the signed-in user's own `/me`. A shared mailbox is
+    `/users/{mailbox}`, called with the identity the connection's
+    `shared_mailbox_access` names: the app's own token (`app_only`, the
+    default, as before the setting existed) or the signed-in user's
+    (`delegated`), so Exchange applies that user's rights. Never one mode
+    falling back to the other.
+
+    Both shared request functions manage their own token, so a caller passes
+    no `access_token` to them. The caller has already checked `mailbox`
+    against the allowlist. A blank `mailbox` counts as omitted."""
+    mailbox = (mailbox or "").strip()
+    if not mailbox:
+        return tool._graph_request, "/me"
+    if shared_mailbox_access(credentials) == ACCESS_DELEGATED:
+        return delegated_shared_request(tool, mailbox), f"/users/{mailbox}"
+    return tool._graph_request_app_only, f"/users/{mailbox}"
+
+
+def delegated_shared_request(tool: Any, mailbox: Optional[str] = None) -> Callable:
+    """A request function on the signed-in user's token, refreshed once and
+    reused for every call made through it.
+
+    With `mailbox`, a 403 becomes a MailboxAccessError saying whether the app
+    lacks consent for shared mail or Exchange refused this user on that
+    mailbox."""
+    state: Dict[str, Optional[str]] = {}
+
+    async def request(
+        credentials: Dict[str, str],
+        method: str,
+        endpoint: str,
+        json_data: Optional[Dict] = None,
+        params: Optional[Dict] = None,
+        prefer: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        if "token" not in state:
+            state["token"], state["scope"] = await tool._refresh_delegated_token(credentials)
+        try:
+            return await tool._graph_request(
+                credentials,
+                method,
+                endpoint,
+                json_data=json_data,
+                params=params,
+                access_token=state["token"],
+                prefer=prefer,
+            )
+        except GraphAccessDenied as exc:
+            if not mailbox:
+                raise
+            raise denied_error(mailbox, state["scope"]) from exc
+
+    return request
+
+
+def mailbox_route(
+    credentials: Dict[str, str], mailbox: Optional[str]
+) -> Tuple[Optional[str], Callable, str]:
+    """(error, request_fn, base_path) for a tool that takes an optional mailbox.
+
+    Validates and allowlists `mailbox`, then routes it like
+    `resolve_graph_scope`. Without one, the request function is the user's own
+    token reused across the tool's calls, at `/me`."""
+    mailbox = (mailbox or "").strip()
+    if not mailbox:
+        return None, delegated_shared_request(_GRAPH_SCOPE_OWNER), "/me"
+    if not EMAIL_RE.match(mailbox):
+        return "mailbox must be a valid email address", _graph_request, "/me"
+    err = check_mailbox_allowed(credentials, mailbox)
+    if err:
+        return err, _graph_request, "/me"
+    request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials)
+    return None, request, base
 
 
 # `resolve_graph_scope` takes the object that owns `_graph_request` and
@@ -211,7 +287,7 @@ def parse_allowed_mailboxes(credentials: Dict[str, str]) -> set:
     }
 
 def check_mailbox_allowed(credentials: Dict[str, str], mailbox: str) -> Optional[str]:
-    """Authoritative allowlist check for app-only mailbox access. The credential
+    """Authoritative allowlist check for shared mailbox access, in both modes. The credential
     (not the caller-supplied `mailbox` argument) is the source of truth - unlike
     SharePoint's site_id pattern (shared/microsoft_auth.py), where the argument
     falls back to the credential as a default, this REJECTS any mailbox not
@@ -219,7 +295,7 @@ def check_mailbox_allowed(credentials: Dict[str, str], mailbox: str) -> Optional
     configured means app-only access is disabled, not "allow everything"."""
     allowed = parse_allowed_mailboxes(credentials)
     if not allowed:
-        return "This connection has no allowed_mailboxes configured; app-only mailbox access is disabled"
+        return "This connection has no allowed_mailboxes configured; shared mailbox access is disabled"
     if mailbox.strip().lower() not in allowed:
         return f"mailbox {mailbox!r} is not permitted for this connection"
     return None
@@ -769,9 +845,9 @@ async def reply_via_draft(
     transit, which may have gone out (SendUnconfirmed): that draft is kept.
 
     Pass `mailbox` (an address) to run the whole sequence, including the
-    large-attachment upload and the cleanup, against a shared mailbox via
-    app-only auth (`/users/{mailbox}/...`) instead of the signed-in user's
-    `/me`. A reply triggered by a change notification has no signed-in user.
+    large-attachment upload and the cleanup, against a shared mailbox
+    (`/users/{mailbox}/...`, with the identity `resolve_graph_scope` picks)
+    instead of the signed-in user's `/me`.
     The caller has already checked `mailbox` against the allowlist.
 
     `action` overrides the Graph draft-creating action (default createReply /
@@ -782,7 +858,8 @@ async def reply_via_draft(
     from the source message, so the caller's explicit attachment list is the
     whole truth (a forward whose author unticked a file must not carry it).
     """
-    request_fn, base_path = resolve_graph_scope(graph, mailbox)
+    mailbox = (mailbox or "").strip() or None
+    request_fn, base_path = resolve_graph_scope(graph, mailbox, credentials)
     is_shared = bool(mailbox)
     access_token = None if is_shared else await graph._get_access_token(credentials)
 
@@ -959,8 +1036,8 @@ async def _cleanup_draft(
 ) -> None:
     """Best-effort delete of an unsent draft after a failed send.
 
-    `request_fn` and `base_path` route the delete to a shared mailbox via
-    app-only auth instead of the default delegated `/me`; reply_via_draft and
+    `request_fn` and `base_path` route the delete to a shared mailbox
+    instead of the default delegated `/me`; reply_via_draft and
     send_email are the callers that pass them."""
     try:
         request = request_fn or graph._graph_request
@@ -981,8 +1058,8 @@ async def send_via_sendmail(
     None. saveToSentItems is False here by construction. A send whose outcome
     is unknown raises SendUnconfirmed like the draft path, with no draft to
     keep and no Sent Items copy to check. `request_fn` and `base_path` default
-    to the delegated `/me` path; a shared mailbox passes the app-only request
-    function and `/users/{mailbox}`.
+    to the delegated `/me` path; a shared mailbox passes its request function
+    (from `resolve_graph_scope`) and `/users/{mailbox}`.
     """
     request = request_fn or graph._graph_request
     await _post_send(
@@ -995,6 +1072,31 @@ async def send_via_sendmail(
         unconfirmed=SEND_UNCONFIRMED_UNSAVED,
     )
     return None
+
+async def send_from_own_mailbox(
+    graph: Any,
+    credentials: Dict[str, str],
+    message_body: Dict[str, Any],
+    mailbox: str,
+    save_to_sent: bool,
+) -> None:
+    """Send from the signed-in user's own mailbox with `from` set to `mailbox`.
+
+    Exchange sends it as `mailbox` (Send As) or on its behalf (Send on Behalf).
+    Unlike a draft in the shared mailbox, this needs no Full Access there.
+    Graph returns 202 with no body, so there is no message id. A 403 still
+    becomes the shared-mailbox error that names the missing right."""
+    request = delegated_shared_request(graph, mailbox)
+    message = {**message_body, "from": {"emailAddress": {"address": mailbox}}}
+    await _post_send(
+        lambda: request(
+            credentials,
+            "POST",
+            "/me/sendMail",
+            json_data={"message": message, "saveToSentItems": save_to_sent},
+        ),
+        unconfirmed=SEND_UNCONFIRMED if save_to_sent else SEND_UNCONFIRMED_UNSAVED,
+    )
 
 async def send_via_draft(
     graph: Any,
@@ -1013,7 +1115,7 @@ async def send_via_draft(
     draft would then delete the sent copy. Sending a draft always lands it in
     Sent Items, so this path is only used when save_to_sent is True.
 
-    With `request_fn`/`base_path` (a shared mailbox, app-only) the token is
+    With `request_fn`/`base_path` (a shared mailbox, either mode) the token is
     managed by that request function, and large attachments are streamed into
     the draft under `/users/{mailbox}` through the same request function.
     """
@@ -1331,6 +1433,15 @@ def _throttle_delay_seconds(response: httpx.Response, attempt: int) -> float:
 
 async def _get_access_token(credentials: Dict[str, str]) -> str:
     """Exchange refresh token for access token."""
+    token, _scope = await _refresh_delegated_token(credentials)
+    return token
+
+async def _refresh_delegated_token(credentials: Dict[str, str]) -> Tuple[str, Optional[str]]:
+    """Exchange the refresh token: (access token, granted `scope` or None).
+
+    The scope comes back as the token response's space-separated `scope`, so a
+    shared-mailbox 403 can tell missing consent from missing Exchange rights
+    without decoding the token."""
     refresh_token = credentials.get("microsoft_refresh_token")
     if not refresh_token:
         raise GraphAuthError("Missing X-Microsoft-Refresh-Token header")
@@ -1367,7 +1478,8 @@ async def _get_access_token(credentials: Dict[str, str]) -> str:
         token_data = response.json()
         if "access_token" not in token_data:
             raise ValueError("Token endpoint returned unexpected response (no access_token)")
-        return token_data["access_token"]
+        scope = token_data.get("scope")
+        return token_data["access_token"], scope if isinstance(scope, str) else None
 
 async def _graph_request(credentials: Dict[str, str],
     method: str,
@@ -1414,7 +1526,7 @@ async def _graph_request(credentials: Dict[str, str],
         if response.status_code == 401:
             raise GraphAuthError("Authentication failed. Please re-authenticate.")
         elif response.status_code == 403:
-            raise GraphAuthError(
+            raise GraphAccessDenied(
                 "Access denied. The connected account lacks the permission or "
                 "consent this operation needs (e.g. Mail.Read or Mail.Send)."
             )
@@ -1454,9 +1566,9 @@ async def _upload_large_attachment(credentials: Dict[str, str],
     trigger its own token refresh.
 
     Pass `request_fn` and `base_path` to create the upload session in a shared
-    mailbox via app-only auth (`/users/{mailbox}`) instead of the delegated
-    `/me`. `access_token` is not passed in that case: the app-only request
-    manages its own token."""
+    mailbox (`/users/{mailbox}`) or through a token-reusing request function.
+    `access_token` is not passed in that case: the request function manages
+    its own token."""
     create_kwargs: Dict[str, Any] = {
         "json_data": {
             "AttachmentItem": {
@@ -1687,7 +1799,7 @@ async def _graph_request_app_only(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/messages
@@ -1698,7 +1810,7 @@ async def _graph_request_app_only(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -1764,7 +1876,9 @@ async def _graph_request_app_only(credentials: Dict[str, str],
                     'reply_all': {'type': 'boolean',
                                   'description': 'With reply_to_id: reply to all '
                                                  'recipients',
-                                  'default': False}},
+                                  'default': False},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to create the draft in, instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['to', 'subject', 'body']})
 async def create_draft(credentials: Dict[str, str],
     to: str,
@@ -1778,9 +1892,13 @@ async def create_draft(credentials: Dict[str, str],
     attachments: Optional[List[Dict[str, Any]]] = None,
     reply_to_id: str = "",
     reply_all: bool = False,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Create a draft email, or a reply draft in a thread when reply_to_id is set."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         if len(subject) > MAX_SUBJECT_LEN:
             return {"success": False, "error": f"Subject exceeds {MAX_SUBJECT_LEN} characters"}
         if len(body) > MAX_BODY_SIZE:
@@ -1835,6 +1953,7 @@ async def create_draft(credentials: Dict[str, str],
                 body=body,
                 is_html=is_html,
                 send=False,
+                mailbox=mailbox.strip() if mailbox else None,
             )
             reply_result: Dict[str, Any] = {
                 "success": True,
@@ -1853,17 +1972,13 @@ async def create_draft(credentials: Dict[str, str],
         if inline_attachments:
             message["attachments"] = inline_attachments
 
-        # Fetch the access token once and reuse it for every Graph call
-        # below (create + one per large attachment) instead of refreshing
-        # it on each call.
-        access_token = await _get_access_token(credentials)
-
-        result = await _graph_request(
+        # `request` refreshes the token once and reuses it for every Graph
+        # call below (create + one per large attachment).
+        result = await request(
             credentials,
             "POST",
-            "/me/messages",
+            f"{base}/messages",
             json_data=message,
-            access_token=access_token,
         )
         draft_id = result.get("id")
 
@@ -1881,7 +1996,8 @@ async def create_draft(credentials: Dict[str, str],
                     large["filename"],
                     large["content"],
                     large["content_type"],
-                    access_token=access_token,
+                    request_fn=request,
+                    base_path=base,
                 )
             except ValueError as e:
                 logger.warning(
@@ -1918,7 +2034,7 @@ async def create_draft(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /me/messages/{email_id}
@@ -1929,24 +2045,30 @@ async def create_draft(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
      'properties': {'email_id': {'type': 'string',
                                  'description': 'Message ID returned by list_emails or '
-                                                'search_emails'}},
+                                                'search_emails'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_id']})
 async def delete_email(credentials: Dict[str, str],
     email_id: str,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Delete an email."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         err = validate_id(email_id, "email_id")
         if err:
             return {"success": False, "error": err}
 
-        await _graph_request(credentials, "DELETE", f"/me/messages/{email_id}")
+        await request(credentials, "DELETE", f"{base}/messages/{email_id}")
 
         return {
             "success": True,
@@ -1959,18 +2081,18 @@ async def delete_email(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
     name='download_attachment',
-    description="Download attachment content as base64 (25MB limit, set via MAX_ATTACHMENT_DOWNLOAD_SIZE_MB). Pass `email_id` and `attachment_id` (from list_attachments). Pass `mailbox` (an address) to download from a shared mailbox via app-only auth instead of the signed-in user's own mailbox - same as get_email's mailbox param. Returns name, content_type, size, and content_base64.",
+    description="Download attachment content as base64 (25MB limit, set via MAX_ATTACHMENT_DOWNLOAD_SIZE_MB). Pass `email_id` and `attachment_id` (from list_attachments). Pass `mailbox` (an address) to download from a shared mailbox instead of the signed-in user's own mailbox - same as get_email's mailbox param. Returns name, content_type, size, and content_base64.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -1981,9 +2103,7 @@ async def delete_email(credentials: Dict[str, str],
                                       'description': 'Attachment ID returned by '
                                                      'list_attachments'},
                     'mailbox': {'type': 'string',
-                                'description': 'Shared mailbox address to download from '
-                                               'via app-only auth, instead of /me. Omit to '
-                                               "use the signed-in user's own mailbox."}},
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_id', 'attachment_id']})
 async def download_attachment(credentials: Dict[str, str],
     email_id: str,
@@ -2005,7 +2125,7 @@ async def download_attachment(credentials: Dict[str, str],
             if err:
                 return {"success": False, "error": err}
 
-        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox)
+        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials)
 
         # Step 1: Fetch metadata only to check size before downloading content
         meta = await request(
@@ -2062,18 +2182,18 @@ async def download_attachment(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/messages/{email_id}/forward
 @server.tool(
     name='forward_email',
-    description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (plain text above the forwarded content). For a full forward like Outlook's: `body` (REPLACES the forwarded content with your own, so put the quoted thread in it), `is_html`, `subject`, `cc`, `bcc`, `attachments` / `attachment_urls` (files to attach; the original message's own files are kept unless you pass `attachments` or `attachment_urls`, which replace them (set `keep_original_attachments` true to keep them as well). `skip_failed_attachments` (true) leaves out an attachment_urls file that cannot be fetched instead of failing the send, and lists it under `attachments_skipped`), and `mailbox` (send as that shared mailbox via app-only auth; it must be in this connection's allowed_mailboxes). With none of those, behaves exactly as a plain forward. No recipient is added beyond `to`, `cc` and `bcc`. Returns `attachments` listing what was actually attached.",
+    description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (plain text above the forwarded content). For a full forward like Outlook's: `body` (REPLACES the forwarded content with your own, so put the quoted thread in it), `is_html`, `subject`, `cc`, `bcc`, `attachments` / `attachment_urls` (files to attach; the original message's own files are kept unless you pass `attachments` or `attachment_urls`, which replace them (set `keep_original_attachments` true to keep them as well). `skip_failed_attachments` (true) leaves out an attachment_urls file that cannot be fetched instead of failing the send, and lists it under `attachments_skipped`), and `mailbox` (send as that shared mailbox; it must be in this connection's allowed_mailboxes). With none of those, behaves exactly as a plain forward. No recipient is added beyond `to`, `cc` and `bcc`. Returns `attachments` listing what was actually attached.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -2158,8 +2278,7 @@ async def download_attachment(credentials: Dict[str, str],
                                                                'call.',
                                                 'default': False},
                     'mailbox': {'type': 'string',
-                                'description': 'Send as this shared mailbox (app-only); '
-                                               'empty uses the signed-in account'}},
+                                'description': "Shared mailbox address to send from instead of the signed-in account. Must be in this connection's allowed_mailboxes. Omit to use the signed-in account."}},
      'required': ['email_id', 'to']})
 async def forward_email(credentials: Dict[str, str],
     email_id: str,
@@ -2276,19 +2395,19 @@ async def forward_email(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint corrected to False - takes `mark_as_read` and PATCHes isRead; a read-only deployment must not let a model mutate mailbox state.
 # Destructive: that same PATCH overwrites the message's prior unread
 # state, so the tool removes information as well as adding it.
 @server.tool(
     name='get_email',
-    description="Get full email content. Pass `email_id` (from list_emails or search_emails) and optionally `mark_as_read` (true to mark read after fetching). Pass `mailbox` (an address) to read a shared mailbox via app-only auth instead of the signed-in user's own mailbox - requires the org's Azure app to have the application permission Mail.Read/Mail.ReadWrite admin-consented, same as watch_mailbox. Returns full body, attachments list, importance, and web_link.",
+    description="Get full email content. Pass `email_id` (from list_emails or search_emails) and optionally `mark_as_read` (true to mark read after fetching). Pass `mailbox` (an address) to read a shared mailbox instead of the signed-in user's own mailbox; it must be in this connection's allowed_mailboxes. The connection's X-Shared-Mailbox-Access decides whose access is used: the app's own (app_only, the default; needs the application permission Mail.Read or Mail.ReadWrite) or the signed-in user's (delegated; needs Full Access on the mailbox and the delegated permission Mail.ReadWrite.Shared). Returns full body, attachments list, importance, and web_link.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -2299,9 +2418,7 @@ async def forward_email(credentials: Dict[str, str],
                                      'description': 'Mark as read after fetching',
                                      'default': False},
                     'mailbox': {'type': 'string',
-                                'description': 'Shared mailbox address to read via '
-                                               'app-only auth, instead of /me. Omit to '
-                                               "read the signed-in user's own mailbox."},
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."},
                     'strip_html': {'type': 'boolean',
                                    'description': 'Strip HTML markup from the body before '
                                                   'returning it (same cleanup '
@@ -2343,11 +2460,10 @@ async def get_email(credentials: Dict[str, str],
             "$expand": "attachments($select=id,name,contentType,size)",
         }
 
-        # Shared-mailbox reads (webhook refetch after a change notification) use
-        # app-only auth against /users/{mailbox}/..., same as watch_mailbox in
-        # subscriptions.py - there's no signed-in user in that flow. Everything
-        # else keeps using the delegated /me/... path.
-        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox)
+        # A shared mailbox is /users/{mailbox}/..., app-only (a webhook refetch
+        # after a change notification has no signed-in user) or delegated, as
+        # the connection says. Without one, the delegated /me/... path.
+        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials)
 
         result = await request(credentials, "GET", f"{base}/messages/{email_id}", params=params)
 
@@ -2424,7 +2540,7 @@ async def get_email(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/messages/{eid}
@@ -2435,7 +2551,7 @@ async def get_email(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -2450,15 +2566,21 @@ async def get_email(credentials: Dict[str, str],
                                  'description': 'IANA timezone for this call, e.g. '
                                                 "'Asia/Dubai'. Email dates are returned in "
                                                 "it. Pass the user's own zone; it falls "
-                                                'back to UTC when unknown or invalid.'}},
+                                                'back to UTC when unknown or invalid.'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_ids']})
 async def get_email_bodies(credentials: Dict[str, str],
     email_ids: List[str],
     max_body_length: int = 3000,
     timezone: Optional[str] = None,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Fetch truncated plain-text bodies for multiple emails."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         if not email_ids:
             return {"success": False, "error": "email_ids cannot be empty"}
         if len(email_ids) > 10:
@@ -2474,10 +2596,10 @@ async def get_email_bodies(credentials: Dict[str, str],
                 failed.append({"id": eid, "error": err})
                 continue
             try:
-                msg = await _graph_request(
+                msg = await request(
                     credentials,
                     "GET",
-                    f"/me/messages/{eid}",
+                    f"{base}/messages/{eid}",
                     params={"$select": "id,subject,from,body,receivedDateTime"},
                 )
 
@@ -2522,7 +2644,7 @@ async def get_email_bodies(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/messages/{email_id}
@@ -2533,7 +2655,7 @@ async def get_email_bodies(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -2552,7 +2674,9 @@ async def get_email_bodies(credentials: Dict[str, str],
                                  'description': 'IANA timezone for this call, e.g. '
                                                 "'Asia/Dubai'. Email dates are returned in "
                                                 "it. Pass the user's own zone; it falls "
-                                                'back to UTC when unknown or invalid.'}},
+                                                'back to UTC when unknown or invalid.'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_id']})
 @declare_output_schema({'properties': {'conversation_id': {'description': 'Thread ID (same for all emails in this '
                                                                           'conversation)',
@@ -2587,9 +2711,13 @@ async def get_email_thread(credentials: Dict[str, str],
     max_results: int = 25,
     max_body_length: int = 3000,
     timezone: Optional[str] = None,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Get all emails in a conversation thread by conversationId."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         err = validate_id(email_id, "email_id")
         if err:
             return {"success": False, "error": err}
@@ -2598,10 +2726,10 @@ async def get_email_thread(credentials: Dict[str, str],
         max_body_length = min(max(max_body_length, 100), 10000)
 
         # Step 1: fetch the conversationId from the given email
-        source = await _graph_request(
+        source = await request(
             credentials,
             "GET",
-            f"/me/messages/{email_id}",
+            f"{base}/messages/{email_id}",
             params={"$select": "conversationId,subject"},
         )
         conversation_id = source.get("conversationId")
@@ -2614,10 +2742,10 @@ async def get_email_thread(credentials: Dict[str, str],
         # Step 2: fetch all messages with the same conversationId
         # Note: Graph API doesn't support $orderby combined with $filter on conversationId,
         # so we sort in Python after fetching.
-        result = await _graph_request(
+        result = await request(
             credentials,
             "GET",
-            "/me/messages",
+            f"{base}/messages",
             params={
                 "$filter": f"conversationId eq '{conversation_id}'",
                 "$top": max_results,
@@ -2671,7 +2799,7 @@ async def get_email_thread(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/manager
@@ -2682,7 +2810,7 @@ async def get_email_thread(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object', 'properties': {}})
@@ -2732,7 +2860,7 @@ async def get_my_manager(credentials: Dict[str, str]) -> Dict[str, Any]:
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me
@@ -2743,7 +2871,7 @@ async def get_my_manager(credentials: Dict[str, str]) -> Dict[str, Any]:
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object', 'properties': {}})
@@ -2775,7 +2903,7 @@ async def get_my_profile(credentials: Dict[str, str]) -> Dict[str, Any]:
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders/{folder}
@@ -2786,7 +2914,7 @@ async def get_my_profile(credentials: Dict[str, str]) -> Dict[str, Any]:
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -2799,21 +2927,27 @@ async def get_my_profile(credentials: Dict[str, str]) -> Dict[str, Any]:
                                         'junkemail',
                                         'archive',
                                         'outbox'],
-                               'default': 'inbox'}}})
+                               'default': 'inbox'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}}})
 async def get_unread_count(credentials: Dict[str, str],
     folder: str = "inbox",
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Get unread count for a folder."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         if not folder or not folder.strip():
             return {"success": False, "error": "Folder name is required"}
         folder = folder.strip().lower()
         if folder not in VALID_FOLDERS:
             folder = "inbox"
-        result = await _graph_request(
+        result = await request(
             credentials,
             "GET",
-            f"/me/mailFolders/{folder}",
+            f"{base}/mailFolders/{folder}",
             params={"$select": "displayName,unreadItemCount,totalItemCount"},
         )
 
@@ -2829,18 +2963,18 @@ async def get_unread_count(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
     name='list_attachments',
-    description="List attachments on an email. Pass `email_id` (from list_emails or search_emails). Pass `mailbox` (an address) to list attachments on a shared mailbox via app-only auth instead of the signed-in user's own mailbox - same as get_email's mailbox param. Returns attachment id, name, content_type, size, and is_inline. Use the attachment id with download_attachment.",
+    description="List attachments on an email. Pass `email_id` (from list_emails or search_emails). Pass `mailbox` (an address) to list attachments on a shared mailbox instead of the signed-in user's own mailbox - same as get_email's mailbox param. Returns attachment id, name, content_type, size, and is_inline. Use the attachment id with download_attachment.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -2848,9 +2982,7 @@ async def get_unread_count(credentials: Dict[str, str],
                                  'description': 'Message ID returned by list_emails or '
                                                 'search_emails'},
                     'mailbox': {'type': 'string',
-                                'description': 'Shared mailbox address to list attachments '
-                                               'via app-only auth, instead of /me. Omit to '
-                                               "use the signed-in user's own mailbox."}},
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_id']})
 async def list_attachments(credentials: Dict[str, str],
     email_id: str,
@@ -2868,7 +3000,7 @@ async def list_attachments(credentials: Dict[str, str],
             if err:
                 return {"success": False, "error": err}
 
-        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox)
+        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials)
         result = await request(
             credentials,
             "GET",
@@ -2898,7 +3030,7 @@ async def list_attachments(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders/drafts/messages
@@ -2909,7 +3041,7 @@ async def list_attachments(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -2920,13 +3052,19 @@ async def list_attachments(credentials: Dict[str, str],
                     'skip': {'type': 'integer',
                              'description': 'Number of items to skip for pagination '
                                             '(default: 0)',
-                             'default': 0}}})
+                             'default': 0},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}}})
 async def list_drafts(credentials: Dict[str, str],
     max_results: int = 20,
     skip: int = 0,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """List draft emails."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         max_results = min(max(max_results, 1), MAX_RESULTS_CAP)
         skip = max(skip, 0)
 
@@ -2938,10 +3076,10 @@ async def list_drafts(credentials: Dict[str, str],
         if skip > 0:
             params["$skip"] = skip
 
-        result = await _graph_request(
+        result = await request(
             credentials,
             "GET",
-            "/me/mailFolders/drafts/messages",
+            f"{base}/mailFolders/drafts/messages",
             params=params,
         )
         messages = result.get("value", [])
@@ -2971,7 +3109,7 @@ async def list_drafts(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders/{folder_clean}/messages
@@ -2982,7 +3120,7 @@ async def list_drafts(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3011,16 +3149,22 @@ async def list_drafts(credentials: Dict[str, str],
                                  'description': 'IANA timezone for this call, e.g. '
                                                 "'Asia/Dubai'. Email dates are returned in "
                                                 "it. Pass the user's own zone; it falls "
-                                                'back to UTC when unknown or invalid.'}}})
+                                                'back to UTC when unknown or invalid.'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}}})
 async def list_email_headers(credentials: Dict[str, str],
     folder: str = "inbox",
     max_results: int = 100,
     unread_only: bool = False,
     skip: int = 0,
     timezone: Optional[str] = None,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """List email headers only — compact, token-efficient."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         max_results = min(max(max_results, 1), MAX_RESULTS_CAP)
         skip = max(skip, 0)
         params: Dict[str, Any] = {
@@ -3036,8 +3180,8 @@ async def list_email_headers(credentials: Dict[str, str],
         folder_clean = (folder or "inbox").strip().lower()
         if folder_clean not in VALID_FOLDERS:
             folder_clean = "inbox"
-        result = await _graph_request(
-            credentials, "GET", f"/me/mailFolders/{folder_clean}/messages", params=params
+        result = await request(
+            credentials, "GET", f"{base}/mailFolders/{folder_clean}/messages", params=params
         )
         messages = result.get("value", [])
 
@@ -3063,7 +3207,7 @@ async def list_email_headers(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders/{folder_clean}/messages
@@ -3074,7 +3218,7 @@ async def list_email_headers(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3103,7 +3247,9 @@ async def list_email_headers(credentials: Dict[str, str],
                                  'description': 'IANA timezone for this call, e.g. '
                                                 "'Asia/Dubai'. Email dates are returned in "
                                                 "it. Pass the user's own zone; it falls "
-                                                'back to UTC when unknown or invalid.'}}})
+                                                'back to UTC when unknown or invalid.'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}}})
 @declare_output_schema({'properties': {'count': {'description': 'Number of emails returned', 'type': 'integer'},
                                        'emails': {'items': {'properties': {'cc': {'description': 'CC recipients '
                                                                                                  'comma-separated',
@@ -3143,9 +3289,13 @@ async def list_emails(credentials: Dict[str, str],
     unread_only: bool = False,
     skip: int = 0,
     timezone: Optional[str] = None,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """List emails from specified folder."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         max_results = min(max(max_results, 1), MAX_RESULTS_CAP)
         skip = max(skip, 0)
         params: Dict[str, Any] = {
@@ -3162,8 +3312,8 @@ async def list_emails(credentials: Dict[str, str],
         folder_clean = (folder or "inbox").strip().lower()
         if folder_clean not in VALID_FOLDERS:
             folder_clean = "inbox"
-        result = await _graph_request(
-            credentials, "GET", f"/me/mailFolders/{folder_clean}/messages", params=params
+        result = await request(
+            credentials, "GET", f"{base}/mailFolders/{folder_clean}/messages", params=params
         )
         messages = result.get("value", [])
 
@@ -3194,7 +3344,7 @@ async def list_emails(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders
@@ -3205,7 +3355,7 @@ async def list_emails(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3216,13 +3366,19 @@ async def list_emails(credentials: Dict[str, str],
                     'skip': {'type': 'integer',
                              'description': 'Number of items to skip for pagination '
                                             '(default: 0)',
-                             'default': 0}}})
+                             'default': 0},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}}})
 async def list_folders(credentials: Dict[str, str],
     max_results: int = 50,
     skip: int = 0,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """List mail folders."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         max_results = min(max(max_results, 1), MAX_RESULTS_CAP)
         skip = max(skip, 0)
 
@@ -3233,10 +3389,10 @@ async def list_folders(credentials: Dict[str, str],
         if skip > 0:
             params["$skip"] = skip
 
-        result = await _graph_request(
+        result = await request(
             credentials,
             "GET",
-            "/me/mailFolders",
+            f"{base}/mailFolders",
             params=params,
         )
         folders = result.get("value", [])
@@ -3263,7 +3419,7 @@ async def list_folders(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /subscriptions
@@ -3274,13 +3430,14 @@ async def list_folders(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object', 'properties': {}, 'additionalProperties': False})
 async def list_mailbox_subscriptions(credentials: Dict[str, str]) -> Dict[str, Any]:
     """List active Graph subscriptions, filtered to this connection's allowlist."""
     try:
+        require_app_only(credentials, "Listing mailbox subscriptions")
         allowed = parse_allowed_mailboxes(credentials)
         result = await _graph_request_app_only(credentials, "GET", "/subscriptions")
         subs = result.get("value", [])
@@ -3305,19 +3462,19 @@ async def list_mailbox_subscriptions(credentials: Dict[str, str]) -> Dict[str, A
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Destructive: PATCH .../messages/{id} {"isRead": ...} over up to 50 ids.
 # Evidence: PATCH /me/messages/{eid}
 @server.tool(
     name='mark_emails',
-    description="Bulk mark emails as read or unread. Pass `email_ids` (array of IDs from list_emails or search_emails, max 50) and `is_read` (true = mark read, false = mark unread). Optional `mailbox` updates a shared mailbox via app-only auth instead of the signed-in user's own mailbox (must be in this connection's allowed_mailboxes). Returns marked_count and any failed IDs.",
+    description="Bulk mark emails as read or unread. Pass `email_ids` (array of IDs from list_emails or search_emails, max 50) and `is_read` (true = mark read, false = mark unread). Optional `mailbox` updates a shared mailbox instead of the signed-in user's own mailbox (must be in this connection's allowed_mailboxes). Returns marked_count and any failed IDs.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3328,9 +3485,7 @@ async def list_mailbox_subscriptions(credentials: Dict[str, str]) -> Dict[str, A
                     'is_read': {'type': 'boolean',
                                 'description': 'true=mark read, false=mark unread'},
                     'mailbox': {'type': 'string',
-                                'description': 'Shared mailbox address to update via '
-                                               'app-only auth, instead of /me. Omit to '
-                                               "update the signed-in user's own mailbox."}},
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_ids', 'is_read']})
 @declare_output_schema({'properties': {'failed': {'description': 'Failed email IDs with errors', 'type': 'array'},
                                        'is_read': {'type': 'boolean'},
@@ -3355,7 +3510,7 @@ async def mark_emails(credentials: Dict[str, str],
             err = check_mailbox_allowed(credentials, mailbox)
             if err:
                 return {"success": False, "error": err}
-        request_fn, base_path = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox)
+        request_fn, base_path = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials)
 
         marked = 0
         failed: List[Dict[str, str]] = []
@@ -3398,7 +3553,7 @@ async def mark_emails(credentials: Dict[str, str],
         return graph_failure("Failed to mark emails", e)
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Destructive: PATCH .../messages/{id} {"categories": [...]} replaces the whole
@@ -3406,12 +3561,12 @@ async def mark_emails(credentials: Dict[str, str],
 # Evidence: GET then PATCH {base}/messages/{email_id}
 @server.tool(
     name='set_email_categories',
-    description="Add and/or remove Outlook categories on an email - the colored tags shown under a message's subject in Outlook's own UI (e.g. a shared-inbox team's 'Unassigned'/'Assigned to Jane' triage labels). Pass `email_id` and at least one of `add` (category names to add) or `remove` (category names to remove, case-insensitive). Graph's categories field is replace-only, so this reads the message's current categories first and merges - any category not named in `remove` is preserved. A category name that doesn't already exist in the mailbox's master category list is still applied; Outlook just shows it in a default color until someone assigns one. Pass `mailbox` for app-only shared-mailbox access, same as get_email - requires the org's Azure app to have the application permission Mail.ReadWrite admin-consented.",
+    description="Add and/or remove Outlook categories on an email - the colored tags shown under a message's subject in Outlook's own UI (e.g. a shared-inbox team's 'Unassigned'/'Assigned to Jane' triage labels). Pass `email_id` and at least one of `add` (category names to add) or `remove` (category names to remove, case-insensitive). Graph's categories field is replace-only, so this reads the message's current categories first and merges - any category not named in `remove` is preserved. A category name that doesn't already exist in the mailbox's master category list is still applied; Outlook just shows it in a default color until someone assigns one. Pass `mailbox` for a shared mailbox, same as get_email.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3428,9 +3583,7 @@ async def mark_emails(credentials: Dict[str, str],
                                               'match)',
                                'default': []},
                     'mailbox': {'type': 'string',
-                                'description': 'Shared mailbox address to update via '
-                                               'app-only auth, instead of /me. Omit to '
-                                               "update the signed-in user's own mailbox."}},
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_id']})
 @declare_output_schema({'properties': {'categories': {'description': "The email's full category list after this "
                                                                      'change',
@@ -3463,7 +3616,7 @@ async def set_email_categories(credentials: Dict[str, str],
             if err:
                 return {"success": False, "error": err}
 
-        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox)
+        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials)
 
         current = await request(
             credentials,
@@ -3495,7 +3648,7 @@ async def set_email_categories(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False.
 # _graph_request(credentials, "GET", ...) then local fuzzy scoring. Its
@@ -3508,7 +3661,7 @@ async def set_email_categories(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3538,7 +3691,9 @@ async def set_email_categories(credentials: Dict[str, str],
                                  'description': 'IANA timezone for this call, e.g. '
                                                 "'Asia/Dubai'. Email dates are returned in "
                                                 "it. Pass the user's own zone; it falls "
-                                                'back to UTC when unknown or invalid.'}},
+                                                'back to UTC when unknown or invalid.'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['search_terms']})
 async def match_emails(credentials: Dict[str, str],
     search_terms: List[str],
@@ -3546,9 +3701,13 @@ async def match_emails(credentials: Dict[str, str],
     max_results: int = 100,
     min_score: int = 50,
     timezone: Optional[str] = None,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Fuzzy match emails against search terms using RapidFuzz."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         from rapidfuzz import fuzz
 
         if not search_terms:
@@ -3561,10 +3720,10 @@ async def match_emails(credentials: Dict[str, str],
         if folder_clean not in VALID_FOLDERS:
             folder_clean = "inbox"
 
-        result = await _graph_request(
+        result = await request(
             credentials,
             "GET",
-            f"/me/mailFolders/{folder_clean}/messages",
+            f"{base}/mailFolders/{folder_clean}/messages",
             params={
                 "$select": "id,subject,from,receivedDateTime",
                 "$top": max_results,
@@ -3627,7 +3786,7 @@ async def match_emails(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Destructive: POST .../move removes the message from its source folder and
@@ -3640,7 +3799,7 @@ async def match_emails(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3651,14 +3810,20 @@ async def match_emails(credentials: Dict[str, str],
                                            'description': 'Well-known folder name (inbox, '
                                                           'archive, deleteditems, '
                                                           'junkemail) or folder ID from '
-                                                          'list_folders'}},
+                                                          'list_folders'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_id', 'destination_folder']})
 async def move_email(credentials: Dict[str, str],
     email_id: str,
     destination_folder: str,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Move an email to another folder."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         err = validate_id(email_id, "email_id")
         if err:
             return {"success": False, "error": err}
@@ -3666,10 +3831,10 @@ async def move_email(credentials: Dict[str, str],
         if not destination_folder or not destination_folder.strip():
             return {"success": False, "error": "destination_folder is required"}
 
-        result = await _graph_request(
+        result = await request(
             credentials,
             "POST",
-            f"/me/messages/{email_id}/move",
+            f"{base}/messages/{email_id}/move",
             json_data={"destinationId": destination_folder.strip()},
         )
 
@@ -3686,7 +3851,7 @@ async def move_email(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
@@ -3697,7 +3862,7 @@ async def move_email(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3708,9 +3873,7 @@ async def move_email(credentials: Dict[str, str],
                                       'description': 'Attachment ID returned by '
                                                      'list_attachments'},
                     'mailbox': {'type': 'string',
-                                'description': 'Shared mailbox address to read from '
-                                               "(app-only). Omit for the signed-in user's "
-                                               'own mailbox.'}},
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['email_id', 'attachment_id']})
 async def read_attachment(credentials: Dict[str, str],
     email_id: str,
@@ -3733,7 +3896,7 @@ async def read_attachment(credentials: Dict[str, str],
             err = check_mailbox_allowed(credentials, mailbox)
             if err:
                 return {"success": False, "error": err}
-        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox)
+        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials)
 
         meta = await request(
             credentials,
@@ -3795,7 +3958,7 @@ async def read_attachment(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Destructive: PATCH /subscriptions/{id} overwrites
@@ -3808,7 +3971,7 @@ async def read_attachment(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3826,6 +3989,7 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
 ) -> Dict[str, Any]:
     """Renew a mailbox subscription."""
     try:
+        require_app_only(credentials, "Renewing a mailbox subscription")
         err = validate_id(subscription_id, "subscription_id")
         if err:
             return {"success": False, "error": err}
@@ -3847,7 +4011,7 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST {base}/messages/{email_id}/createReply(All), PATCH the draft, POST its attachments, then POST {base}/messages/{draft_id}/send (via reply_via_draft()); base /me or /users/{mailbox}
@@ -3858,7 +4022,7 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -3946,14 +4110,7 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                                                                'call.',
                                                 'default': False},
                     'mailbox': {'type': 'string',
-                                'description': 'Shared mailbox address to reply from via '
-                                               'app-only auth, instead of /me - for both '
-                                               'the plain and attachment reply paths. '
-                                               "Requires the org's Azure app to have the "
-                                               'application permission '
-                                               'Mail.Send/Mail.ReadWrite admin-consented, '
-                                               'same as get_email, and the mailbox must be '
-                                               "in this connection's allowed_mailboxes."}},
+                                'description': "Shared mailbox address to send from instead of the signed-in account. Must be in this connection's allowed_mailboxes. Omit to use the signed-in account."}},
      'required': ['email_id', 'body']})
 @declare_output_schema({'properties': {'attachments': {'description': 'What was actually attached. Absent means '
                                                                       'nothing was.',
@@ -4089,7 +4246,7 @@ async def reply_email(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me
@@ -4100,7 +4257,7 @@ async def reply_email(credentials: Dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -4125,7 +4282,9 @@ async def reply_email(credentials: Dict[str, str],
                                  'description': 'IANA timezone for this call, e.g. '
                                                 "'Asia/Dubai'. Email dates are returned in "
                                                 "it. Pass the user's own zone; it falls "
-                                                'back to UTC when unknown or invalid.'}},
+                                                'back to UTC when unknown or invalid.'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to search, instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes. There, 'me' in the query means this mailbox."}},
      'required': ['query']})
 async def search_emails(credentials: Dict[str, str],
     query: str,
@@ -4133,9 +4292,13 @@ async def search_emails(credentials: Dict[str, str],
     folder: Optional[str] = None,
     skip: int = 0,
     timezone: Optional[str] = None,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Search emails by query."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         if not query or not query.strip():
             return {"success": False, "error": "Search query cannot be empty"}
 
@@ -4157,12 +4320,16 @@ async def search_emails(credentials: Dict[str, str],
             }
 
         if _ME_TOKEN_RE.search(query):
-            my_address = ""
+            # In a shared mailbox, 'me' is that mailbox: the app-only flow has
+            # no signed-in user to ask, and the mailbox's own address is what
+            # from:me / to:me mean there.
+            my_address = (mailbox or "").strip()
             try:
-                me = await _graph_request(
-                    credentials, "GET", "/me", params={"$select": "mail,userPrincipalName"}
-                )
-                my_address = (me.get("mail") or me.get("userPrincipalName") or "").strip()
+                if not my_address:
+                    me = await request(
+                        credentials, "GET", "/me", params={"$select": "mail,userPrincipalName"}
+                    )
+                    my_address = (me.get("mail") or me.get("userPrincipalName") or "").strip()
             except GraphAuthError:
                 raise  # not connected, not a 'me' problem: graph_failure below says so
             except Exception:
@@ -4200,12 +4367,12 @@ async def search_emails(credentials: Dict[str, str],
         # Only use folder-scoped endpoint for valid well-known folder names
         folder_clean = (folder or "").strip().lower()
         endpoint = (
-            f"/me/mailFolders/{folder_clean}/messages"
+            f"{base}/mailFolders/{folder_clean}/messages"
             if folder_clean in VALID_FOLDERS
-            else "/me/messages"
+            else f"{base}/messages"
         )
 
-        result = await _graph_request(credentials, "GET", endpoint, params=params)
+        result = await request(credentials, "GET", endpoint, params=params)
         messages = result.get("value", [])
 
         response: Dict[str, Any] = {
@@ -4237,7 +4404,7 @@ async def search_emails(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/messages/{draft_id}/send
@@ -4248,19 +4415,25 @@ async def search_emails(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
      'properties': {'draft_id': {'type': 'string',
                                  'description': 'Draft message ID returned by create_draft '
-                                                'or list_drafts'}},
+                                                'or list_drafts'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address the draft is in, instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
      'required': ['draft_id']})
 async def send_draft(credentials: Dict[str, str],
     draft_id: str,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Send an existing draft."""
     try:
+        failure, request, base = mailbox_route(credentials, mailbox)
+        if failure:
+            return {"success": False, "error": failure}
         err = validate_id(draft_id, "draft_id")
         if err:
             return {"success": False, "error": err}
@@ -4269,16 +4442,16 @@ async def send_draft(credentials: Dict[str, str],
         # from Graph rather than trusted. A refused draft is kept: it may be a
         # person's own.
         if has_recipient_policy(credentials):
-            draft = await _graph_request(
-                credentials, "GET", f"/me/messages/{draft_id}?{DRAFT_RECIPIENTS_SELECT}"
+            draft = await request(
+                credentials, "GET", f"{base}/messages/{draft_id}?{DRAFT_RECIPIENTS_SELECT}"
             )
             enforce_recipient_policy(credentials, draft or {})
 
         await _post_send(
-            lambda: _graph_request(
+            lambda: request(
                 credentials,
                 "POST",
-                f"/me/messages/{draft_id}/send",
+                f"{base}/messages/{draft_id}/send",
             )
         )
 
@@ -4296,18 +4469,18 @@ async def send_draft(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/sendMail (via send_via_sendmail())
 @server.tool(
     name='send_email',
-    description="Send an email. Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `bcc`, `is_html` (true for HTML body), `importance` (low/normal/high), `save_to_sent` (default: true), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Attachments over 3MB require save_to_sent=true. Optional `mailbox` sends AS that shared mailbox via app-only auth instead of the signed-in account (it must be in this connection's allowed_mailboxes; attachments over 3MB still need save_to_sent=true); omit it to send as the signed-in user. Returns `message_id` (an immutable id for the sent message) when save_to_sent=true; it is null when save_to_sent=false (Graph provides no id for that path).",
+    description="Send an email. Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `bcc`, `is_html` (true for HTML body), `importance` (low/normal/high), `save_to_sent` (default: true), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Attachments over 3MB require save_to_sent=true. Optional `mailbox` sends AS that shared mailbox instead of the signed-in account (it must be in this connection's allowed_mailboxes; attachments over 3MB still need save_to_sent=true); omit it to send as the signed-in user. With delegated access, a user who has Send As or Send on Behalf but no Full Access on the mailbox sends from their own mailbox with `from` set, and `message_id` is then null. Returns `message_id` (an immutable id for the sent message) when save_to_sent=true; it is null when save_to_sent=false (Graph provides no id for that path).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -4375,11 +4548,7 @@ async def send_draft(credentials: Dict[str, str],
                                                    'data from the conversation into a '
                                                    'file.'},
                     'mailbox': {'type': 'string',
-                                'description': 'Shared mailbox address to send AS via '
-                                               'app-only auth, instead of the signed-in '
-                                               "account. Must be in this connection's "
-                                               'allowed_mailboxes. Omit (or leave empty) '
-                                               'to send as the signed-in user.'}},
+                                'description': "Shared mailbox address to send from instead of the signed-in account. Must be in this connection's allowed_mailboxes. Omit to use the signed-in account."}},
      'required': ['to', 'subject', 'body']})
 async def send_email(credentials: Dict[str, str],
     to: str,
@@ -4403,9 +4572,12 @@ async def send_email(credentials: Dict[str, str],
     is available, so `message_id` is null.
 
     `mailbox` (empty/whitespace counts as omitted) sends AS that shared
-    mailbox - app-only auth against /users/{mailbox} - after checking it
-    against the connection's allowed_mailboxes; omitted, behaviour is the
-    unchanged delegated /me path.
+    mailbox at /users/{mailbox}, with the identity `resolve_graph_scope`
+    picks, after checking it against the connection's allowed_mailboxes;
+    omitted, behaviour is the unchanged delegated /me path. With delegated
+    access, a user Exchange refuses in the shared mailbox (no Full Access)
+    sends from their own mailbox with `from` set instead
+    (`send_from_own_mailbox`).
     """
     try:
         mailbox = (mailbox or "").strip() or None
@@ -4458,10 +4630,10 @@ async def send_email(credentials: Dict[str, str],
                 ),
             }
 
-        # Shared mailbox: app-only against /users/{mailbox}. Omitted: the
-        # delegated /me path, exactly as before.
+        # Shared mailbox: /users/{mailbox} with the identity the connection's
+        # shared_mailbox_access names. Omitted: the delegated /me path.
         request_fn, base_path = (
-            resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox) if mailbox else (None, "/me")
+            resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials) if mailbox else (None, "/me")
         )
         try:
             if save_to_sent:
@@ -4477,6 +4649,30 @@ async def send_email(credentials: Dict[str, str],
                 message_id = await send_via_sendmail(
                     _GRAPH_SCOPE_OWNER, credentials, message_body, request_fn, base_path
                 )
+        except SharedMailboxAccessDenied as denied:
+            # Delegated only: Exchange refused this user in the shared mailbox,
+            # most often for lacking Full Access, which writing a draft there
+            # needs. Send As or Send on Behalf alone still allows sending from
+            # the user's own mailbox with `from` set. Same identity, so this is
+            # not a fallback between modes. Large attachments need a draft, so
+            # they cannot take this path.
+            if large_attachments:
+                return {
+                    "success": False,
+                    "error": f"Failed to send email: {denied}",
+                    "error_code": denied.code,
+                }
+            try:
+                await send_from_own_mailbox(
+                    _GRAPH_SCOPE_OWNER, credentials, message_body, mailbox, save_to_sent
+                )
+            except MailboxAccessError as e:
+                return {"success": False, "error": f"Failed to send email: {e}", "error_code": e.code}
+            except (ValueError, httpx.HTTPError) as e:
+                return {"success": False, "error": f"Failed to send email: {e}"}
+            message_id = None
+        except MailboxAccessError as e:
+            return {"success": False, "error": f"Failed to send email: {e}", "error_code": e.code}
         except (ValueError, httpx.HTTPError) as e:
             return {"success": False, "error": f"Failed to send email: {e}"}
 
@@ -4506,7 +4702,7 @@ async def send_email(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Destructive: DELETE /subscriptions/{id}. A plain DELETE marked
@@ -4520,7 +4716,7 @@ async def send_email(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -4532,6 +4728,7 @@ async def stop_watching_mailbox(credentials: Dict[str, str], subscription_id: st
 ) -> Dict[str, Any]:
     """Delete a mailbox subscription."""
     try:
+        require_app_only(credentials, "Stopping a mailbox subscription")
         err = validate_id(subscription_id, "subscription_id")
         if err:
             return {"success": False, "error": err}
@@ -4548,7 +4745,7 @@ async def stop_watching_mailbox(credentials: Dict[str, str], subscription_id: st
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /subscriptions
@@ -4559,7 +4756,7 @@ async def stop_watching_mailbox(credentials: Dict[str, str], subscription_id: st
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -4586,6 +4783,7 @@ async def watch_mailbox(credentials: Dict[str, str],
 ) -> Dict[str, Any]:
     """Create a subscription watching a mailbox's inbox."""
     try:
+        require_app_only(credentials, "Watching a mailbox")
         if not mailbox or not EMAIL_RE.match(mailbox.strip()):
             return {"success": False, "error": "A valid mailbox address is required"}
         err = check_mailbox_allowed(credentials, mailbox)
