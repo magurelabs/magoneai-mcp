@@ -184,6 +184,29 @@ The connector also declares a 75 MiB request-body cap (the framework default is
 |---|---|---|
 | `MAX_ATTACHMENT_DOWNLOAD_SIZE_MB` | `25` | Largest attachment downloaded, in megabytes. |
 
+**Recipient domain policy.** Two request headers, read by `send_email`,
+`reply_email`, `forward_email` and `send_draft`:
+
+| Header | Meaning |
+|---|---|
+| `X-Recipient-Domain-Allowlist` | Comma-separated. When set, every recipient's domain must be on it. |
+| `X-Recipient-Domain-Blocklist` | Comma-separated. A recipient whose domain is on it is refused, even if allowed. |
+
+An entry is a domain (`example.com`, that domain only) or `*.` and a domain
+(`*.example.com`, its subdomains only). The check runs on what is actually
+sent: To, Cc and Bcc of the message, including a reply-all's thread
+recipients and an existing draft's own recipients. A refused send sends
+nothing, and the error names the refused domain. A malformed header refuses
+every send. With neither header set, nothing changes. Under
+`MCP_CREDENTIALS_PATH`, a list the file sets wins over the header, and a header
+fills a list the file leaves unset (these are not allowlist target keys: an
+empty list means any domain, so a header may only narrow). A recipient with no
+domain, such as an Exchange X500 address on a thread, is refused under any
+policy. `send_draft` reads the draft's recipients just before sending it, so an
+edit made to the draft in between is not checked.
+Distribution lists are expanded by Exchange after the send, so their members
+are not checked; use an Exchange mail flow rule for that.
+
 ### `playwright`
 
 Relays an operator-run Playwright MCP server (see

@@ -142,6 +142,13 @@ ahead of the first release.
 - `outlook_email`: `set_email_categories` adds and removes Outlook categories
   on a message, in the signed-in user's mailbox or an allowed shared mailbox,
   and `get_email` returns a message's `categories`.
+- `outlook_email`: a recipient domain policy. `send_email`, `reply_email`,
+  `forward_email` and `send_draft` take `X-Recipient-Domain-Allowlist` and
+  `X-Recipient-Domain-Blocklist` (comma-separated, `example.com` or
+  `*.example.com`) and refuse a send to any recipient the policy does not
+  allow, checked on the message's final To, Cc and Bcc (a reply-all's thread,
+  a draft's own recipients). A malformed header refuses every send. Without
+  either header nothing changes.
 - One Dockerfile that builds any connector as a non-root image, labelled with
   its MCP server name.
 - CI gates, each runnable locally: golden tool schemas, boundary, tool
