@@ -32,6 +32,11 @@ class GraphAuthError(ValueError):
     surface its message so the caller can tell "not connected" from a failure."""
 
 
+class GraphAccessDenied(GraphAuthError):
+    """Graph answered 403: the token is valid but lacks the permission, or
+    Exchange refused this account on the mailbox it addressed."""
+
+
 class GraphServerError(ValueError):
     """Graph answered with a 5xx. Unlike a 4xx, the request may have been
     carried out before the error (a gateway timeout is the common case)."""
@@ -91,7 +96,13 @@ def graph_failure(action: str, exc: Exception) -> Dict[str, Any]:
     (SendUnconfirmed) keeps its message too, so nobody resends blindly.
     Anything else stays a bare `action`, so Graph internals do not leak."""
     if isinstance(exc, (GraphAuthError, SendUnconfirmed)):
-        return {"success": False, "error": f"{action}: {exc}"}
+        result = {"success": False, "error": f"{action}: {exc}"}
+        # A stable code for a failure the caller can act on (consent missing,
+        # mailbox access denied), so a client need not parse the message.
+        code = getattr(exc, "code", None)
+        if code:
+            result["error_code"] = code
+        return result
     return {"success": False, "error": action}
 
 
