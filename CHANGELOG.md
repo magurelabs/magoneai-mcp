@@ -110,6 +110,21 @@ ahead of the first release.
   Images come back as an MCP image content block with metadata in the
   structured output; input images are sent as base64. Blocked from publication
   until it has run end to end.
+- `google_cloud_vision` connector: 5 read-only tools over the Google Cloud Vision
+  API with the caller's own API key (`X-Google-Vision-Api-Key`): `extract_text`
+  (OCR), `detect_labels`, `detect_objects`, `detect_safe_search` and
+  `detect_faces` (where faces are and how likely each is to show an emotion; it
+  does not identify anyone). An image is sent as base64 or as a `gs://` or
+  `https://` URL that Google fetches. The key goes to Google in a header, never
+  in the URL, and `redact.py` now recognises a Google API key (`AIza...`).
+  Every call is billed to the caller's project by Google. Blocked from
+  publication until it has run end to end.
+- `youtube_data` connector: 5 read-only tools over the YouTube Data API v3 with the
+  caller's own API key (`X-Youtube-Api-Key`): `search_youtube`, `get_videos`,
+  `get_channel`, `list_playlist_items` and `list_comments`. Public data only; a
+  key cannot upload, edit or comment. `search_youtube` costs 100 of the key's
+  10,000 daily quota units a call and every other tool 1, and each description
+  says so. Blocked from publication until it has run end to end.
 - `playwright` connector: relays the browser tools of an operator-run Microsoft
   Playwright MCP server (one browser session per caller run, idle and per-caller
   limits, a reviewed allowlist with a checked-in schema snapshot), plus three
