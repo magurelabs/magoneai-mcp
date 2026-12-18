@@ -138,7 +138,7 @@ server = ConnectorServer(name="example", version="0.1.0")
 @server.tool(
     name="search_issues",
     description="Search issues by text.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
 )
 async def search_issues(query: str, limit: int = 20) -> dict:
     """Return matching issues."""
@@ -160,7 +160,7 @@ group it belongs to and the scopes it needs:
 @server.tool(
     name="deleteJiraIssue",
     description="Delete an issue.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     permission_group="write_jira",
     required_scopes=["write:jira-work"],
 )

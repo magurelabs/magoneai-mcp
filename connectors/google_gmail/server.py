@@ -81,6 +81,7 @@ GMAIL_SCOPE = (
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
     permission_group='default',
@@ -124,6 +125,7 @@ async def google_gmail_get_message(credentials: Dict[str, Any],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
     permission_group='default',
@@ -186,6 +188,7 @@ async def google_gmail_list_messages(credentials: Dict[str, Any],
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
     permission_group='default',

@@ -2,6 +2,7 @@
   "atlassian_confluence/addConfluenceLabel": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -28,6 +29,7 @@
   "atlassian_confluence/atlassianUserInfo": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -38,6 +40,7 @@
   "atlassian_confluence/createConfluenceAttachment": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -70,6 +73,7 @@
   "atlassian_confluence/createConfluenceBlogPost": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -117,6 +121,7 @@
   "atlassian_confluence/createConfluenceFooterComment": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -155,6 +160,7 @@
   "atlassian_confluence/createConfluenceInlineComment": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -193,6 +199,7 @@
   "atlassian_confluence/createConfluencePage": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -244,6 +251,7 @@
   "atlassian_confluence/deleteConfluenceAttachment": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -262,6 +270,7 @@
   "atlassian_confluence/deleteConfluencePage": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -280,6 +289,7 @@
   "atlassian_confluence/getAccessibleAtlassianResources": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -290,6 +300,7 @@
   "atlassian_confluence/getConfluenceBlogPost": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -318,6 +329,7 @@
   "atlassian_confluence/getConfluenceCommentChildren": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -354,6 +366,7 @@
   "atlassian_confluence/getConfluenceFolder": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -372,6 +385,7 @@
   "atlassian_confluence/getConfluenceFolderChildren": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -399,6 +413,7 @@
   "atlassian_confluence/getConfluencePage": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -427,6 +442,7 @@
   "atlassian_confluence/getConfluencePageAttachments": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -454,6 +470,7 @@
   "atlassian_confluence/getConfluencePageDescendants": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -481,6 +498,7 @@
   "atlassian_confluence/getConfluencePageFooterComments": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -508,6 +526,7 @@
   "atlassian_confluence/getConfluencePageInlineComments": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -535,6 +554,7 @@
   "atlassian_confluence/getConfluencePageLabels": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -562,6 +582,7 @@
   "atlassian_confluence/getConfluenceSpaces": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -586,6 +607,7 @@
   "atlassian_confluence/getConfluenceTemplates": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -611,6 +633,7 @@
   "atlassian_confluence/getPagesInConfluenceSpace": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -638,6 +661,7 @@
   "atlassian_confluence/removeConfluenceLabel": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -661,6 +685,7 @@
   "atlassian_confluence/searchConfluenceUsingCql": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -689,6 +714,7 @@
   "atlassian_confluence/updateConfluencePage": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -741,6 +767,7 @@
   "atlassian_jira/addCommentToJiraIssue": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -768,6 +795,7 @@
   "atlassian_jira/addJiraIssueAttachment": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -842,6 +870,7 @@
   "atlassian_jira/addJiraIssueWatcher": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -865,6 +894,7 @@
   "atlassian_jira/addWorklogToJiraIssue": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -896,6 +926,7 @@
   "atlassian_jira/assignJiraIssue": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -935,6 +966,7 @@
   "atlassian_jira/atlassianUserInfo": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -945,6 +977,7 @@
   "atlassian_jira/createJiraIssue": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -986,6 +1019,7 @@
   "atlassian_jira/createJiraIssueLink": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1018,6 +1052,7 @@
   "atlassian_jira/createJiraProjectComponent": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1049,6 +1084,7 @@
   "atlassian_jira/createJiraProjectVersion": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1080,6 +1116,7 @@
   "atlassian_jira/deleteJiraIssue": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1103,6 +1140,7 @@
   "atlassian_jira/deleteJiraIssueAttachment": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1121,6 +1159,7 @@
   "atlassian_jira/editJiraIssue": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1178,6 +1217,7 @@
   "atlassian_jira/getAccessibleAtlassianResources": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1188,6 +1228,7 @@
   "atlassian_jira/getIssueLinkTypes": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1198,6 +1239,7 @@
   "atlassian_jira/getJiraBoardsForProject": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1226,6 +1268,7 @@
   "atlassian_jira/getJiraEpicIssues": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1254,6 +1297,7 @@
   "atlassian_jira/getJiraIssue": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1277,6 +1321,7 @@
   "atlassian_jira/getJiraIssueAttachments": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1295,6 +1340,7 @@
   "atlassian_jira/getJiraIssueChangelog": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1323,6 +1369,7 @@
   "atlassian_jira/getJiraIssueRemoteIssueLinks": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1341,6 +1388,7 @@
   "atlassian_jira/getJiraIssueTypeMetaWithFields": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1364,6 +1412,7 @@
   "atlassian_jira/getJiraIssueWatchers": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1382,6 +1431,7 @@
   "atlassian_jira/getJiraIssueWorklogs": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1410,6 +1460,7 @@
   "atlassian_jira/getJiraPriorities": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1420,6 +1471,7 @@
   "atlassian_jira/getJiraProjectComponents": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1438,6 +1490,7 @@
   "atlassian_jira/getJiraProjectIssueTypesMetadata": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1456,6 +1509,7 @@
   "atlassian_jira/getJiraProjectVersions": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1474,6 +1528,7 @@
   "atlassian_jira/getJiraResolutions": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1484,6 +1539,7 @@
   "atlassian_jira/getJiraSprintsForBoard": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1521,6 +1577,7 @@
   "atlassian_jira/getJiraStatuses": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1531,6 +1588,7 @@
   "atlassian_jira/getTransitionsForJiraIssue": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1549,6 +1607,7 @@
   "atlassian_jira/getVisibleJiraProjects": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1574,6 +1633,7 @@
   "atlassian_jira/lookupJiraAccountId": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1597,6 +1657,7 @@
   "atlassian_jira/moveJiraIssuesToSprint": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1623,6 +1684,7 @@
   "atlassian_jira/removeJiraIssueLink": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1641,6 +1703,7 @@
   "atlassian_jira/removeJiraIssueWatcher": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1664,6 +1727,7 @@
   "atlassian_jira/searchJiraIssuesUsingJql": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1691,6 +1755,7 @@
   "atlassian_jira/transitionJiraIssue": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1718,6 +1783,7 @@
   "atlassian_jira/updateJiraIssueStatus": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1745,6 +1811,7 @@
   "cloudflare_r2/upload_file": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -1780,6 +1847,7 @@
   "cloudflare_r2/upload_from_url": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -1814,6 +1882,7 @@
   "csv_to_sql/create_table": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1873,6 +1942,7 @@
   "csv_to_sql/get_import": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1891,6 +1961,7 @@
   "csv_to_sql/get_table_info": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1914,6 +1985,7 @@
   "csv_to_sql/import_data": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -1973,6 +2045,7 @@
   "csv_to_sql/list_imports": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -1989,6 +2062,7 @@
   "csv_to_sql/list_tables": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2034,6 +2108,7 @@
   "database/db_create_table": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2088,6 +2163,7 @@
   "database/db_drop_table": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2111,6 +2187,7 @@
   "database/db_insert": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2144,6 +2221,7 @@
   "database/db_list_tables": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2154,6 +2232,7 @@
   "database/db_query": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2178,6 +2257,7 @@
   "database/db_schema": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2196,6 +2276,7 @@
   "database/db_search": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2232,6 +2313,7 @@
   "database/db_update": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2260,6 +2342,7 @@
   "docusign/create_envelope": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -2313,6 +2396,7 @@
   "docusign/create_envelope_from_template": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -2350,6 +2434,7 @@
   "docusign/get_account_details": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2360,6 +2445,7 @@
   "docusign/get_document": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2383,6 +2469,7 @@
   "docusign/get_envelope_status": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2401,6 +2488,7 @@
   "docusign/get_signing_url": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2439,6 +2527,7 @@
   "docusign/get_user_details": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2449,6 +2538,7 @@
   "docusign/list_envelopes": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2476,6 +2566,7 @@
   "docusign/list_groups": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2486,6 +2577,7 @@
   "docusign/list_products": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2496,6 +2588,7 @@
   "docusign/list_templates": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2515,6 +2608,7 @@
   "docusign/search_documents": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2545,6 +2639,7 @@
   "docusign/send_envelope": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -2563,6 +2658,7 @@
   "docusign/void_envelope": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -2586,6 +2682,7 @@
   "filesystem/list_directory": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2614,6 +2711,7 @@
   "filesystem/read_file": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2637,6 +2735,7 @@
   "filesystem/write_file": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2670,6 +2769,7 @@
   "google_calendar/google_calendar_create_event": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2709,6 +2809,7 @@
   "google_calendar/google_calendar_delete_event": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2731,6 +2832,7 @@
   "google_calendar/google_calendar_list_calendars": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2741,6 +2843,7 @@
   "google_calendar/google_calendar_list_events": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2771,6 +2874,7 @@
   "google_calendar/google_calendar_update_event": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -2811,6 +2915,7 @@
   "google_drive/google_drive_get_file_content": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2833,6 +2938,7 @@
   "google_drive/google_drive_get_file_metadata": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2851,6 +2957,7 @@
   "google_drive/google_drive_search_files": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2883,6 +2990,7 @@
   "google_gmail/google_gmail_get_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2909,6 +3017,7 @@
   "google_gmail/google_gmail_list_messages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -2938,6 +3047,7 @@
   "google_gmail/google_gmail_send_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -3136,6 +3246,7 @@
   "kapso_whatsapp/list_contacts": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3160,6 +3271,7 @@
   "kapso_whatsapp/list_conversations": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3188,6 +3300,7 @@
   "kapso_whatsapp/list_messages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3220,6 +3333,7 @@
   "kapso_whatsapp/list_templates": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3240,6 +3354,7 @@
   "kapso_whatsapp/send_media_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -3286,6 +3401,7 @@
   "kapso_whatsapp/send_template_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -3326,6 +3442,7 @@
   "kapso_whatsapp/send_text_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -3358,6 +3475,7 @@
   "linear/create_comment": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -3381,6 +3499,7 @@
   "linear/create_issue": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -3446,6 +3565,7 @@
   "linear/create_project": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -3488,6 +3608,7 @@
   "linear/get_issue": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3511,6 +3632,7 @@
   "linear/get_viewer": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3521,6 +3643,7 @@
   "linear/list_comments": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3544,6 +3667,7 @@
   "linear/list_issue_statuses": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3562,6 +3686,7 @@
   "linear/list_issues": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3629,6 +3754,7 @@
   "linear/list_labels": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3644,6 +3770,7 @@
   "linear/list_projects": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3668,6 +3795,7 @@
   "linear/list_teams": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3678,6 +3806,7 @@
   "linear/list_users": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3698,6 +3827,7 @@
   "linear/update_issue": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -3758,6 +3888,7 @@
   "linear/update_project": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -3796,6 +3927,7 @@
   "linkedin/create_post": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -3849,6 +3981,7 @@
   "linkedin/delete_post": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -3867,6 +4000,7 @@
   "linkedin/engagement_report": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -3892,6 +4026,7 @@
   "linkedin/get_page_statistics": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3907,6 +4042,7 @@
   "linkedin/get_post": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -3925,6 +4061,7 @@
   "linkedin/get_post_engagement": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3943,6 +4080,7 @@
   "linkedin/get_profile": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3953,6 +4091,7 @@
   "linkedin/list_organizations": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -3963,6 +4102,7 @@
   "linkedin/list_post_comments": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -3986,6 +4126,7 @@
   "linkedin/list_post_reactions": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -4009,6 +4150,7 @@
   "linkedin/list_posts": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -4029,6 +4171,7 @@
   "microsoft_sharepoint/sharepoint_download_file": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4054,6 +4197,7 @@
   "microsoft_sharepoint/sharepoint_get_drive_item": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4075,6 +4219,7 @@
   "microsoft_sharepoint/sharepoint_get_site": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4097,6 +4242,7 @@
   "microsoft_sharepoint/sharepoint_list_children": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4124,6 +4270,7 @@
   "microsoft_sharepoint/sharepoint_list_folder": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4154,6 +4301,7 @@
   "microsoft_sharepoint/sharepoint_site_libraries": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4169,6 +4317,7 @@
   "microsoft_teams/create_meeting": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -4210,6 +4359,7 @@
   "microsoft_teams/get_unread_messages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4231,6 +4381,7 @@
   "microsoft_teams/list_channel_members": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4254,6 +4405,7 @@
   "microsoft_teams/list_channels": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4272,6 +4424,7 @@
   "microsoft_teams/list_chats": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4288,6 +4441,7 @@
   "microsoft_teams/list_teams": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4298,6 +4452,7 @@
   "microsoft_teams/read_channel_messages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4326,6 +4481,7 @@
   "microsoft_teams/read_chat_messages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4349,6 +4505,7 @@
   "microsoft_teams/reply_to_channel_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4410,6 +4567,7 @@
   "microsoft_teams/search_people": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4433,6 +4591,7 @@
   "microsoft_teams/send_channel_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4489,6 +4648,7 @@
   "microsoft_teams/send_chat_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -4599,6 +4759,7 @@
   "onedrive/onedrive_copy_item": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4625,6 +4786,7 @@
   "onedrive/onedrive_create_folder": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4698,6 +4860,7 @@
   "onedrive/onedrive_delete_item": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4716,6 +4879,7 @@
   "onedrive/onedrive_download_file": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4734,6 +4898,7 @@
   "onedrive/onedrive_get_file": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4752,6 +4917,7 @@
   "onedrive/onedrive_list_files": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4776,6 +4942,7 @@
   "onedrive/onedrive_move_item": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4803,6 +4970,7 @@
   "onedrive/onedrive_search_files": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4830,6 +4998,7 @@
   "onedrive/onedrive_upload_file": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4878,6 +5047,7 @@
   "onedrive/onedrive_upload_files": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4936,6 +5106,7 @@
   "otp_verification/check_verification_status": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -4966,6 +5137,7 @@
   "otp_verification/generate_otp": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -5009,6 +5181,7 @@
   "otp_verification/verify_otp": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -5040,6 +5213,7 @@
   "outlook_calendar/create_event": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -5095,6 +5269,7 @@
   "outlook_calendar/delete_event": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -5113,6 +5288,7 @@
   "outlook_calendar/get_free_busy": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5151,6 +5327,7 @@
   "outlook_calendar/list_events": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5180,6 +5357,7 @@
   "outlook_calendar/update_event": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -5233,6 +5411,7 @@
   "outlook_calendar/update_event_details": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -5274,6 +5453,7 @@
   "outlook_calendar/update_event_time": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -5308,6 +5488,7 @@
   "outlook_email/create_draft": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -5417,6 +5598,7 @@
   "outlook_email/delete_email": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -5435,6 +5617,7 @@
   "outlook_email/download_attachment": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5462,6 +5645,7 @@
   "outlook_email/forward_email": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -5581,6 +5765,7 @@
   "outlook_email/get_email": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -5617,6 +5802,7 @@
   "outlook_email/get_email_bodies": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5647,6 +5833,7 @@
   "outlook_email/get_email_thread": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5679,6 +5866,7 @@
   "outlook_email/get_my_manager": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5689,6 +5877,7 @@
   "outlook_email/get_my_profile": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5699,6 +5888,7 @@
   "outlook_email/get_unread_count": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5724,6 +5914,7 @@
   "outlook_email/list_attachments": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5746,6 +5937,7 @@
   "outlook_email/list_drafts": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5767,6 +5959,7 @@
   "outlook_email/list_email_headers": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5811,6 +6004,7 @@
   "outlook_email/list_emails": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5855,6 +6049,7 @@
   "outlook_email/list_folders": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5876,6 +6071,7 @@
   "outlook_email/list_mailbox_subscriptions": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5887,6 +6083,7 @@
   "outlook_email/mark_emails": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -5917,6 +6114,7 @@
   "outlook_email/match_emails": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -5966,6 +6164,7 @@
   "outlook_email/move_email": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -5989,6 +6188,7 @@
   "outlook_email/read_attachment": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -6016,6 +6216,7 @@
   "outlook_email/renew_mailbox_subscription": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -6040,6 +6241,7 @@
   "outlook_email/reply_email": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -6154,6 +6356,7 @@
   "outlook_email/search_emails": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -6199,6 +6402,7 @@
   "outlook_email/send_draft": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -6217,6 +6421,7 @@
   "outlook_email/send_email": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -6330,6 +6535,7 @@
   "outlook_email/set_email_categories": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -6368,6 +6574,7 @@
   "outlook_email/stop_watching_mailbox": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -6387,6 +6594,7 @@
   "outlook_email/watch_mailbox": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -6833,6 +7041,7 @@
   "surveymonkey/surveymonkey_add_contacts_bulk": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -6882,6 +7091,7 @@
   "surveymonkey/surveymonkey_add_message_recipients": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -6936,6 +7146,7 @@
   "surveymonkey/surveymonkey_add_page": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -6959,6 +7170,7 @@
   "surveymonkey/surveymonkey_add_question": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7034,6 +7246,7 @@
   "surveymonkey/surveymonkey_create_collector": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -7136,6 +7349,7 @@
   "surveymonkey/surveymonkey_create_contact_list": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7150,6 +7364,7 @@
   "surveymonkey/surveymonkey_create_folder": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7164,6 +7379,7 @@
   "surveymonkey/surveymonkey_create_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7205,6 +7421,7 @@
   "surveymonkey/surveymonkey_create_survey": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7233,6 +7450,7 @@
   "surveymonkey/surveymonkey_create_webhook": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -7287,6 +7505,7 @@
   "surveymonkey/surveymonkey_delete_collector": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7304,6 +7523,7 @@
   "surveymonkey/surveymonkey_delete_page": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7325,6 +7545,7 @@
   "surveymonkey/surveymonkey_delete_question": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7350,6 +7571,7 @@
   "surveymonkey/surveymonkey_delete_survey": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7367,6 +7589,7 @@
   "surveymonkey/surveymonkey_delete_webhook": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -7384,6 +7607,7 @@
   "surveymonkey/surveymonkey_get_message_stats": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7404,6 +7628,7 @@
   "surveymonkey/surveymonkey_get_response_detail": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7430,6 +7655,7 @@
   "surveymonkey/surveymonkey_get_response_summary": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7516,6 +7742,7 @@
   "surveymonkey/surveymonkey_get_responses_bulk": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7643,6 +7870,7 @@
   "surveymonkey/surveymonkey_get_survey_details": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7661,6 +7889,7 @@
   "surveymonkey/surveymonkey_list_collectors": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7715,6 +7944,7 @@
   "surveymonkey/surveymonkey_list_contact_fields": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7734,6 +7964,7 @@
   "surveymonkey/surveymonkey_list_contact_lists": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7753,6 +7984,7 @@
   "surveymonkey/surveymonkey_list_contacts": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7824,6 +8056,7 @@
   "surveymonkey/surveymonkey_list_folders": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7843,6 +8076,7 @@
   "surveymonkey/surveymonkey_list_pages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7868,6 +8102,7 @@
   "surveymonkey/surveymonkey_list_questions": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7897,6 +8132,7 @@
   "surveymonkey/surveymonkey_list_recipients": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -7937,6 +8173,7 @@
   "surveymonkey/surveymonkey_list_responses": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8058,6 +8295,7 @@
   "surveymonkey/surveymonkey_list_survey_templates": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8085,6 +8323,7 @@
   "surveymonkey/surveymonkey_list_surveys": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8128,6 +8367,7 @@
   "surveymonkey/surveymonkey_list_webhooks": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8147,6 +8387,7 @@
   "surveymonkey/surveymonkey_search_question_bank": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8174,6 +8415,7 @@
   "surveymonkey/surveymonkey_send_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -8199,6 +8441,7 @@
   "surveymonkey/surveymonkey_update_collector": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -8296,6 +8539,7 @@
   "surveymonkey/surveymonkey_update_page": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -8326,6 +8570,7 @@
   "surveymonkey/surveymonkey_update_question": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -8368,6 +8613,7 @@
   "surveymonkey/surveymonkey_update_survey": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -8397,6 +8643,7 @@
   "surveymonkey/surveymonkey_update_webhook": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -8450,6 +8697,7 @@
   "surveymonkey/surveymonkey_whoami": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8544,6 +8792,7 @@
   "trino/trino_list_catalogs": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8554,6 +8803,7 @@
   "trino/trino_list_schemas": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8572,6 +8822,7 @@
   "trino/trino_list_tables": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8595,6 +8846,7 @@
   "trino/trino_query": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -8618,6 +8870,7 @@
   "trino/trino_table_schema": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8646,6 +8899,7 @@
   "twitter_intel/get_account_tweets": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -8684,6 +8938,7 @@
   "twitter_intel/get_tweet_thread": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -8707,6 +8962,7 @@
   "twitter_intel/search_ai_trends": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -8753,6 +9009,7 @@
   "twitter_intel/search_tweets": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -8790,6 +9047,7 @@
   "vanna/add_training_pair": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -8850,6 +9108,7 @@
   "vanna/clear_training": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -8865,6 +9124,7 @@
   "vanna/connect_database": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8875,6 +9135,7 @@
   "vanna/create_context": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -8904,6 +9165,7 @@
   "vanna/delete_context": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -8922,6 +9184,7 @@
   "vanna/discover_schemas": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8932,6 +9195,7 @@
   "vanna/discover_tables": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8948,6 +9212,7 @@
   "vanna/get_context": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8966,6 +9231,7 @@
   "vanna/get_training_status": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8981,6 +9247,7 @@
   "vanna/list_contexts": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -8991,6 +9258,7 @@
   "vanna/train_from_schema": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -9018,6 +9286,7 @@
   "vanna/upload_training": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -9049,6 +9318,7 @@
   "web_search/perplexity_search": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -9125,6 +9395,7 @@
   "web_search/scrape_url": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -9164,6 +9435,7 @@
   "web_search/search_web": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -9220,6 +9492,7 @@
   "web_search/serper_search": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -9269,6 +9542,7 @@
   "web_search/web_research": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -9311,6 +9585,7 @@
   "zoom/create_meeting": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -9343,6 +9618,7 @@
   "zoom/delete_meeting": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
@@ -9364,6 +9640,7 @@
   "zoom/get_meeting": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {

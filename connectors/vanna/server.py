@@ -129,7 +129,7 @@ async def _user_tables(conn: Any, schema: str, only: list[str] | None = None) ->
         "Create a new Vanna context (namespace) for isolated training. Each context has its "
         "own training data, allowing different workflows to use different knowledge bases."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="write_training",
 )
@@ -201,7 +201,7 @@ async def create_context(
 @server.tool(
     name="list_contexts",
     description="List all Vanna contexts (namespaces) with their training status.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="read_training",
 )
@@ -234,7 +234,7 @@ async def list_contexts(credentials: dict[str, str]) -> dict:
 @server.tool(
     name="get_context",
     description="Get details of a specific Vanna context.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="read_training",
 )
@@ -275,7 +275,7 @@ async def get_context(credentials: dict[str, str], name: str) -> dict:
 @server.tool(
     name="delete_context",
     description="Delete a Vanna context and all its training data.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="write_training",
 )
@@ -335,7 +335,7 @@ async def delete_context(credentials: dict[str, str], name: str) -> dict:
         "The connection is configured on the connector (headers), not passed as arguments, "
         "and every other tool uses it directly, so calling this first is optional."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="read_database",
 )
@@ -369,7 +369,7 @@ async def connect_database(credentials: dict[str, str]) -> dict:
 @server.tool(
     name="discover_schemas",
     description="List all available schemas in the connected database.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="read_database",
 )
@@ -412,7 +412,7 @@ async def discover_schemas(credentials: dict[str, str]) -> dict:
 @server.tool(
     name="discover_tables",
     description="List all tables in a schema with their columns and types.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="read_database",
 )
@@ -599,7 +599,7 @@ _HAS_LIMIT = re.compile(r"\bLIMIT\s+\d+", re.IGNORECASE)
         "and column information. Run this after importing new data to enable natural "
         "language queries."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="write_training",
 )
@@ -846,7 +846,7 @@ JSON format:
   "columns": {"column_name": "description"},
   "terminology": {"term": "definition"}
 }""",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="write_training",
 )
@@ -979,7 +979,7 @@ def _parse_training_file(
         "Add a single question/SQL training pair. Use this when a generated query is "
         "confirmed as correct to improve future accuracy."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="write_training",
 )
@@ -1038,7 +1038,7 @@ def _pair_failure(details: dict[str, Any], message: str) -> dict[str, Any]:
 @server.tool(
     name="get_training_status",
     description="Get the current training data status and sample entries.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="read_training",
 )
@@ -1077,7 +1077,7 @@ async def get_training_status(credentials: dict[str, str], context: str | None =
 @server.tool(
     name="clear_training",
     description=("Clear all training data. Use with caution - this removes all learned patterns."),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=DB_HEADERS,
     permission_group="write_training",
 )

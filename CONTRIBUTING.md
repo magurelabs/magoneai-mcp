@@ -174,7 +174,7 @@ from pydantic import Field
 @server.tool(
     name="list_widgets",
     description="List widgets in a workspace, newest first.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=["X-Example-Api-Key"],
     permission_group="read_widgets",
 )
@@ -196,11 +196,15 @@ rules every tool follows:
   `credentials["example_api_key"]`) and hides the parameter from the
   advertised schema. A header you did not declare never reaches the tool.
   Never read a credential from a module-level constant meant for all callers.
-- **Annotations are mandatory.** Declare both `readOnlyHint` and
-  `destructiveHint`. `readOnlyHint` is what `MCP_READ_ONLY=1` keys on, so a
+- **Annotations are mandatory.** Declare `readOnlyHint`, `destructiveHint`
+  and `openWorldHint`. `readOnlyHint` is what `MCP_READ_ONLY=1` keys on, so a
   tool without it is treated as a write and refused on read-only deployments.
   `readOnlyHint=True` with `destructiveHint=True` is a contradiction and fails
-  the linter.
+  the linter. Set `openWorldHint=True` when the tool reaches the public
+  internet, publishes content, or sends data to a recipient, URL or host it is
+  given; set it to `False` only when the tool touches nothing but the
+  connected account. Decide from what the handler does, not from the tool's
+  name: a "draft" tool that downloads attachment URLs reaches the open world.
 - **Every property is described.** Use `Annotated[..., Field(description=...)]`
   for a type-hinted tool, or a `description` on every property of a declared
   schema. The description is what the model reads to decide what to pass; a
@@ -237,7 +241,7 @@ complete minimal connector with its test. The checklist:
    `pip install` line of the Conformance job in `ci.yml` too.
    `dependency_gate.py` fails on anything imported and undeclared.
 4. **Write the tools** following [Adding a tool](#adding-a-tool): per-call
-   credentials through `credential_headers=`, both annotations, described
+   credentials through `credential_headers=`, all three annotations, described
    properties, a permission group.
 5. **Write tests that need no credentials and no network.** Stand the vendor
    in with `httpx.MockTransport` or a fake client, as the existing connectors
@@ -377,7 +381,8 @@ or use a `prepare-commit-msg` hook.
 
 What reviewers look at, roughly in this order: does it meet the boundary
 rule; does it change any existing tool's contract; are the annotations true
-(a wrong `readOnlyHint` is worse than a missing one); are credentials taken
+(a wrong `readOnlyHint`, or an `openWorldHint=False` on a tool that sends or
+fetches, is worse than a missing one); are credentials taken
 per call and never logged; do the tests exercise the behaviour an agent
 depends on; is the documentation still true.
 
