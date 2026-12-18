@@ -118,3 +118,19 @@ def test_a_telegram_bot_token_is_scrubbed_wherever_it_appears():
     # Ordinary numbers, times and ids are left alone.
     for text in ("chat 4242424242 at 12:30:45", "2026-12-17T10:00:00Z", "spaces/abc-mnop-xyz"):
         assert scrub_text(text) == text
+
+
+def test_a_google_api_key_is_scrubbed_wherever_it_appears():
+    from magone_mcp_core.redact import scrub_text
+
+    key = "AIzaFakeKeyForRedactionTest_0123456789a"
+    assert len(key) == 39
+    for text in (
+        f"https://vision.googleapis.com/v1/images:annotate?key={key}",
+        f"the key is {key}.",
+        key,
+    ):
+        assert key not in scrub_text(text), text
+    # Ordinary text that merely starts with the letters is left alone.
+    for text in ("AIza", "AIzaShort", "a paragraph about AIza and other things"):
+        assert scrub_text(text) == text
