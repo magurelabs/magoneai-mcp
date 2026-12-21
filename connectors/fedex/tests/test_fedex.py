@@ -138,9 +138,14 @@ ADDRESSES = {
                 "normalizedStatusNameDPV": True,
                 "postOfficeBox": False,
                 "resolutionMethodName": "USPS_VALIDATE",
+                "customerMessage": [
+                    {"code": "INVALID.SUITE.NUMBER"},
+                    {"message": "Suite is missing"},
+                ],
                 "attributes": {"Resolved": "true", "Matched": "true", "nested": {"x": 1}},
             }
-        ]
+        ],
+        "alerts": [{"code": "A1", "message": "Address was changed"}],
     }
 }
 ADDRESS = {
@@ -310,6 +315,8 @@ async def test_validate_address_builds_and_reads_back(fedex):
     row = result["results"][0]
     assert row["deliverable"] is True and row["classification"] == "BUSINESS"
     assert row["attributes"] == {"Resolved": "true", "Matched": "true"}
+    assert row["messages"] == ["INVALID.SUITE.NUMBER", "Suite is missing"]
+    assert result["alerts"] == ["Address was changed"]
 
 
 @pytest.mark.parametrize(
@@ -348,6 +355,7 @@ RATE_ARGS = {
     "destination_postal_code": "38116",
     "destination_country": "US",
     "weight": 5.5,
+    "packaging_type": "FEDEX_BOX",
 }
 
 
@@ -360,6 +368,7 @@ async def test_rates_send_the_account_and_read_the_quote(fedex):
     assert requested["rateRequestType"] == ["LIST"]
     assert requested["shipper"]["address"] == {"postalCode": "75063", "countryCode": "US"}
     assert requested["recipient"]["address"]["residential"] is False
+    assert requested["packagingType"] == "FEDEX_BOX"
     assert requested["requestedPackageLineItems"] == [{"weight": {"units": "LB", "value": 5.5}}]
     quote = result["quotes"][0]
     assert quote["service_type"] == "FEDEX_GROUND" and quote["total_net_charge"] == 21.5
@@ -370,7 +379,7 @@ async def test_rates_send_the_account_and_read_the_quote(fedex):
 async def test_rates_pass_every_option(fedex):
     await server_module.get_rate_quotes(
         credentials=CREDS,
-        **RATE_ARGS,
+        **{**RATE_ARGS, "packaging_type": "your_packaging"},
         weight_units="KG",
         length=10,
         width=8,
@@ -379,7 +388,6 @@ async def test_rates_pass_every_option(fedex):
         origin_state="tx",
         destination_state="TN",
         residential=True,
-        packaging_type="fedex_box",
         pickup_type="use_scheduled_pickup",
         service_type="fedex_ground",
         ship_date_stamp="2026-02-03",
@@ -390,7 +398,8 @@ async def test_rates_pass_every_option(fedex):
         "weight": {"units": "KG", "value": 5.5},
         "dimensions": {"length": 10, "width": 8, "height": 6, "units": "CM"},
     }
-    assert requested["serviceType"] == "FEDEX_GROUND" and requested["packagingType"] == "FEDEX_BOX"
+    assert requested["serviceType"] == "FEDEX_GROUND"
+    assert requested["packagingType"] == "YOUR_PACKAGING"
     assert (
         requested["pickupType"] == "USE_SCHEDULED_PICKUP"
         and requested["shipDateStamp"] == "2026-02-03"
@@ -410,6 +419,7 @@ async def test_rates_pass_every_option(fedex):
         ({"dimension_units": "FT"}, "dimension_units"),
         ({"rate_type": "ALL"}, "rate_type"),
         ({"length": 5}, "together"),
+        ({"packaging_type": "YOUR_PACKAGING"}, "YOUR_PACKAGING"),
         ({"length": 5, "width": 5, "height": 0}, "height"),
         ({"length": 501, "width": 5, "height": 5}, "length"),
         ({"origin_country": "USA"}, "origin_country"),
@@ -523,3 +533,62 @@ async def test_no_headers_over_the_server_names_the_header(fedex, monkeypatch):
         result = await client.call_tool("track_shipment", {"tracking_numbers": [TN]})
     assert result.is_error is True and "X-Fedex-Client-Id" in result.content[0].text
     assert "redacted" not in result.content[0].text.lower()
+
+
+# --- picking the rate asked for ----------------------------------------------
+
+
+def _two_rates(first: str, second: str) -> dict:
+    return {
+        "output": {
+            "rateReplyDetails": [
+                {
+                    "serviceType": "FEDEX_GROUND",
+                    "ratedShipmentDetails": [
+                        {
+                            "rateType": first,
+                            "totalNetCharge": 10.0,
+                            "shipmentRateDetail": {"currency": "USD"},
+                        },
+                        {
+                            "rateType": second,
+                            "totalNetCharge": 20.0,
+                            "shipmentRateDetail": {"currency": "USD"},
+                        },
+                    ],
+                }
+            ]
+        }
+    }
+
+
+def _serve(monkeypatch, reply: dict, token: str = TOKEN) -> None:
+    real = httpx.AsyncClient
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/oauth/token":
+            return httpx.Response(200, json={"access_token": token})
+        return httpx.Response(200, json=reply)
+
+    monkeypatch.setattr(
+        api_module.httpx,
+        "AsyncClient",
+        lambda **kw: real(transport=httpx.MockTransport(handler), **kw),
+    )
+
+
+@pytest.mark.parametrize("order", [("ACCOUNT", "LIST"), ("LIST", "ACCOUNT")])
+@pytest.mark.parametrize("asked", ["LIST", "ACCOUNT"])
+async def test_the_rate_asked_for_is_chosen_by_name_not_position(monkeypatch, order, asked):
+    _serve(monkeypatch, _two_rates(*order))
+    result = await server_module.get_rate_quotes(credentials=CREDS, **RATE_ARGS, rate_type=asked)
+    quote = result["quotes"][0]
+    assert quote["rate_type"] == asked
+    assert quote["total_net_charge"] == (10.0 if order[0] == asked else 20.0)
+    assert {r["rate_type"] for r in quote["all_rates"]} == {"ACCOUNT", "LIST"}
+
+
+async def test_an_empty_bearer_token_is_an_error_not_a_blank_header(monkeypatch):
+    _serve(monkeypatch, {}, token="  ")
+    with pytest.raises(ValueError, match="no access token"):
+        await server_module.track_shipment(credentials=CREDS, tracking_numbers=[TN])

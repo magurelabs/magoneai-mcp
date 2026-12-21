@@ -172,9 +172,11 @@ async def post(credentials: dict | None, path: str, body: dict[str, Any]) -> dic
                     f"FedEx refused the keys ({token_response.status_code}): {text}.{hint}"
                 )
             try:
-                token = str(token_response.json()["access_token"])
+                token = str(token_response.json()["access_token"]).strip()
             except (ValueError, KeyError, TypeError) as exc:
                 raise ValueError("FedEx sent no access token.") from exc
+            if not token:
+                raise ValueError("FedEx sent no access token.")
             response = await client.post(
                 path,
                 json=body,

@@ -219,12 +219,16 @@ async def test_list_contacts_passes_its_filters(cc):
         created_before="2026-02-01T00:00:00Z",
         updated_after="2026-01-05T10:00:00+05:30",
         updated_before="2026-03-01",
+        optout_after="2026-04-01",
+        optout_before="2026-05-01T00:00:00Z",
         include=["phone_numbers", "notes"],
     )
     params = _params(cc.calls[-1])
     assert params["status"] == "active,unsubscribed" and params["email"] == "a@example.com"
     assert params["lists"] == LID and params["include"] == "phone_numbers,notes"
     assert params["created_after"] == "2026-01-01"
+    assert params["optout_after"] == "2026-04-01"
+    assert params["optout_before"] == "2026-05-01T00:00:00Z"
     assert params["updated_after"] == "2026-01-05T10:00:00+05:30"
 
 
@@ -237,6 +241,7 @@ async def test_list_contacts_passes_its_filters(cc):
         ({"list_ids": [LID] * 26}, "At most 25"),
         ({"created_after": "last week"}, "created_after"),
         ({"updated_before": "2026-13-45"}, "not a real date"),
+        ({"optout_after": "soon"}, "optout_after"),
         ({"email": "x" * 300}, "email is not valid"),
         ({"email": "a\nb"}, "email is not valid"),
         ({"limit": 0}, "limit must be"),
@@ -316,7 +321,7 @@ async def test_campaigns_and_their_dates(cc):
 async def test_campaign_summaries(cc):
     result = await server_module.get_campaign_summaries(credentials=CREDS, limit=20)
     assert result["summaries"][0]["unique_counts"]["opens"] == 5
-    assert result["average_rates"] == {"open": 50.0, "click": 20.0}
+    assert result["page_average_rates"] == {"open": 50.0, "click": 20.0}
     assert _params(cc.calls[-1])["limit"] == "20"
 
 
@@ -371,7 +376,8 @@ async def test_errors_of_any_shape_reach_the_caller(cc, body):
 
 async def test_the_token_is_removed_from_an_error(cc):
     cc.state["status"] = 400
-    cc.state["body"] = [{"error_message": f"bad token {TOKEN} given"}]
+    # No keyword the shared scrubber keys on, so only the exact-token removal can hide it.
+    cc.state["body"] = [{"error_message": f"upstream said {TOKEN} for you"}]
     with pytest.raises(ValueError) as caught:
         await server_module.get_account_summary(credentials=CREDS)
     assert TOKEN not in str(caught.value)

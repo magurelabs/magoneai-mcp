@@ -218,8 +218,9 @@ def _address(item: dict[str, Any], name: str) -> dict[str, Any]:
     description=(
         "Check up to 20 postal addresses with FedEx Address Validation: whether each can be "
         "delivered to, whether it is residential or business, and the standardised form. Needs "
-        "street lines, city, postal code and country for each. Outside the US and Canada "
-        "coverage is limited. Read-only."
+        "street lines, city, postal code and country for each. `deliverable` comes from US "
+        "postal data and is null elsewhere. Results are in the order the addresses were sent, "
+        "and `messages` says what FedEx found wrong. Read-only."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
@@ -276,6 +277,10 @@ async def validate_address(
                 "deliverable": item.get("normalizedStatusNameDPV"),
                 "po_box": item.get("postOfficeBox"),
                 "resolution_method": item.get("resolutionMethodName"),
+                "messages": [
+                    m if isinstance(m, str) else (m.get("message") or m.get("code"))
+                    for m in item.get("customerMessage") or []
+                ],
                 "attributes": {
                     k: v
                     for k, v in (item.get("attributes") or {}).items()
@@ -283,7 +288,8 @@ async def validate_address(
                 },
             }
         )
-    return {"results": results, "count": len(results)}
+    alerts = [a.get("message") for a in output.get("alerts") or [] if a.get("message")]
+    return {"results": results, "count": len(results), "alerts": alerts}
 
 
 def _positive(value: float, name: str, high: float) -> float:
@@ -297,8 +303,9 @@ def _positive(value: float, name: str, high: float) -> float:
     description=(
         "Quote FedEx shipping rates and transit times for one package between two places, "
         "across the services FedEx offers on that lane. Needs the account number header. "
-        "Prices are quotes, not bookings: nothing is shipped or charged. Pass dimensions "
-        "(all three, whole numbers) when the package is not in FedEx packaging."
+        "Prices are quotes, not bookings: nothing is shipped or charged. Dimensions (all "
+        "three, whole numbers) are required unless packaging_type is a FedEx packaging. "
+        "Each quote also lists every rate type FedEx returned in `all_rates`."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
@@ -331,7 +338,12 @@ async def get_rate_quotes(
         bool, Field(description="True when the destination is a home, which costs more.")
     ] = False,
     packaging_type: Annotated[
-        str, Field(description="FedEx packaging code, such as 'YOUR_PACKAGING' or 'FEDEX_BOX'.")
+        str,
+        Field(
+            description=(
+                "FedEx packaging code, such as 'YOUR_PACKAGING' (needs dimensions) or 'FEDEX_BOX'."
+            )
+        ),
     ] = "YOUR_PACKAGING",
     pickup_type: Annotated[
         str,
@@ -364,6 +376,13 @@ async def get_rate_quotes(
     given = [v is not None for v in (length, width, height)]
     if any(given) and not all(given):
         raise ValueError("Give length, width and height together, or none of them.")
+    packaging = enum(packaging_type, "packaging_type")
+    if packaging == "YOUR_PACKAGING" and not all(given):
+        # FedEx's Rates document: "Dimensions are required with YOUR_PACKAGING package type".
+        raise ValueError(
+            "Give length, width and height for YOUR_PACKAGING, or choose a FedEx packaging "
+            "such as FEDEX_BOX."
+        )
     package: dict[str, Any] = {"weight": {"units": weight_units, "value": weight}}
     if all(given):
         package["dimensions"] = {
@@ -389,7 +408,7 @@ async def get_rate_quotes(
         "shipper": {"address": shipper},
         "recipient": {"address": recipient},
         "pickupType": enum(pickup_type, "pickup_type"),
-        "packagingType": enum(packaging_type, "packaging_type"),
+        "packagingType": packaging,
         "rateRequestType": [rate_type],
         "requestedPackageLineItems": [package],
     }
@@ -409,7 +428,12 @@ async def get_rate_quotes(
     output = data.get("output") or data
     quotes = []
     for detail in output.get("rateReplyDetails") or []:
-        rated = (detail.get("ratedShipmentDetails") or [{}])[0]
+        details = [r for r in detail.get("ratedShipmentDetails") or [] if isinstance(r, dict)]
+        # FedEx returns every rate type asked for, list rates beside account rates, in an
+        # order the spec does not fix: pick the requested one by name, never by position.
+        rated = next(
+            (r for r in details if r.get("rateType") == rate_type), details[0] if details else {}
+        )
         commit = detail.get("commit") or {}
         quotes.append(
             {
@@ -417,6 +441,14 @@ async def get_rate_quotes(
                 "service_name": detail.get("serviceName"),
                 "packaging": detail.get("packagingType"),
                 "rate_type": rated.get("rateType"),
+                "all_rates": [
+                    {
+                        "rate_type": r.get("rateType"),
+                        "total_net_charge": r.get("totalNetCharge"),
+                        "currency": (r.get("shipmentRateDetail") or {}).get("currency"),
+                    }
+                    for r in details
+                ],
                 "total_net_charge": rated.get("totalNetCharge"),
                 "total_base_charge": rated.get("totalBaseCharge"),
                 "currency": (rated.get("shipmentRateDetail") or {}).get("currency")
