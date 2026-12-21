@@ -90,6 +90,20 @@ ahead of the first release.
   arrive per call as the same `X-Google-*` headers the other Google connectors
   take; its only scope is `webmasters.readonly`, so nothing here changes a site.
   Blocked from publication until it has run end to end.
+- `constant_contact` connector: 7 read-only tools over the Constant Contact v3 API
+  with the caller's own OAuth access token (`X-Constant-Contact-Access-Token`):
+  `get_account_summary`, `list_contacts`, `get_contact`, `list_contact_lists`,
+  `list_email_campaigns`, `get_campaign` and `get_campaign_summaries`. Paging
+  carries only the cursor from the response's `next` link, never the link. A
+  contact's phone numbers, addresses and notes come back only when asked for.
+  Blocked from publication until it has run end to end.
+- `fedex` connector: 3 read-only tools over the FedEx REST API with the caller's own
+  Developer Portal keys (`X-Fedex-Client-Id`, `X-Fedex-Client-Secret`,
+  `X-Fedex-Environment`, `X-Fedex-Account-Number`): `track_shipment`,
+  `get_rate_quotes` and `validate_address`. The environment header picks one of
+  two fixed FedEx hosts and is never a URL. It cannot create a shipment or label,
+  so it cannot spend money. Request shapes follow FedEx's published OpenAPI
+  documents. Blocked from publication until it has run against the sandbox.
 - `sendgrid` connector: 5 tools over the SendGrid v3 API with the caller's own
   key (`X-Sendgrid-Api-Key`): `send_mail` (text, HTML or a dynamic template,
   at most 20 recipients, with a `dry_run` that uses SendGrid's sandbox), list
