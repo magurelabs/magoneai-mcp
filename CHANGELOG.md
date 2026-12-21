@@ -62,6 +62,15 @@ ahead of the first release.
   tests and an optional dependency extra. [docs/TOOLS.md](docs/TOOLS.md) lists
   every tool, and `connectors/publication.json` records which connectors are
   ready to publish and why the others are not yet.
+- `google_meet` connector: 9 tools over the Google Meet REST API (v2) with
+  the caller's own Google OAuth credentials (`X-Google-*` headers, the same
+  ones the other Google connectors take): create a meeting (a link only,
+  nobody is invited), get a meeting by space name, meeting code or link, end
+  its active conference, list conference records, list and get participants
+  with their sessions, and read transcripts (with the spoken text and
+  speaker names), recordings (as Google Drive links) and smart notes. Scopes
+  `meetings.space.created` and `meetings.space.readonly`. Blocked from
+  publication until it has run end to end.
 - `linkedin` connector: 11 tools to post as a member or a company page, read a
   post's reactions and comments, and report on who engages with an
   organization's posts. Blocked from publication until it has run end to end.
@@ -74,6 +83,33 @@ ahead of the first release.
   arrive per call as `X-Microsoft-*` headers; its own Graph scopes are
   `Files.ReadWrite`, `User.Read` and `offline_access`, and no other connector's
   scopes change. Blocked from publication until it has run end to end.
+- `google_search_console` connector: 6 read-only tools over the caller's own
+  Google Search Console: list and get properties, search analytics (clicks,
+  impressions, CTR and position by query, page, country, device or date, with
+  filters and paging), list and get sitemaps, and URL inspection. Credentials
+  arrive per call as the same `X-Google-*` headers the other Google connectors
+  take; its only scope is `webmasters.readonly`, so nothing here changes a site.
+  Blocked from publication until it has run end to end.
+- `sendgrid` connector: 5 tools over the SendGrid v3 API with the caller's own
+  key (`X-Sendgrid-Api-Key`): `send_mail` (text, HTML or a dynamic template,
+  at most 20 recipients, with a `dry_run` that uses SendGrid's sandbox), list
+  and get templates, list suppressions (bounces, blocks, spam reports, invalid
+  emails, unsubscribes) and global stats. Only `send_mail` writes, and
+  `MCP_READ_ONLY=1` removes it. Blocked from publication until it has run end
+  to end.
+- `microsoft_todo` connector: 7 tools over the signed-in user's own Microsoft To Do
+  (`/me/todo`) through Microsoft Graph's delegated flow: list task lists, list
+  and get tasks, create, update, complete and delete a task. A tool's `list_id`
+  also accepts `default` for the user's Tasks list. Credentials arrive per call
+  as the same `X-Microsoft-*` headers the other Microsoft connectors take; its
+  own Graph scope is `Tasks.ReadWrite` (`Tasks.Read` for the read tools).
+  Blocked from publication until it has run end to end.
+- `stability_ai` connector: 3 tools over the Stability AI REST API with the
+  caller's own key (`X-Stability-Api-Key`): `generate_image` (Stable Image
+  Ultra or Core), `remove_background` and `upscale_image` (the fast upscaler).
+  Images come back as an MCP image content block with metadata in the
+  structured output; input images are sent as base64. Blocked from publication
+  until it has run end to end.
 - `playwright` connector: relays the browser tools of an operator-run Microsoft
   Playwright MCP server (one browser session per caller run, idle and per-caller
   limits, a reviewed allowlist with a checked-in schema snapshot), plus three
@@ -89,6 +125,14 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `telegram` connector: 12 tools over the official Telegram Bot API with the
+  caller's own bot token (`X-Telegram-Bot-Token`): send, edit, delete,
+  forward and pin messages, send a file by link or by bytes, create a poll,
+  get a chat, its administrators and member count, one member, and the
+  updates the bot received recently (read without acknowledging them). The
+  token travels in the Bot API's URL, so the connector keeps httpx's request
+  log below INFO and never puts a URL in an error. Blocked from publication
+  until it has run end to end.
 - `server.json` registry manifests for every publishable connector, derived
   from the connector's own name and version.
 - Each `server.json` names the connector's Docker Hub image,
