@@ -6043,7 +6043,7 @@
           "type": "string"
         },
         "mailbox": {
-          "description": "Shared mailbox address to search, instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes. There, 'me' in the query means this mailbox.",
+          "description": "Shared mailbox address to search, instead of the signed-in user's own mailbox. This is the mailbox searched, not a sender filter. Must be in this connection's allowed_mailboxes. There, 'me' in the query means this mailbox.",
           "type": "string"
         },
         "max_results": {
