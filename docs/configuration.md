@@ -197,12 +197,14 @@ An entry is a domain (`example.com`, that domain only) or `*.` and a domain
 sent: To, Cc and Bcc of the message, including a reply-all's thread
 recipients and an existing draft's own recipients. A refused send sends
 nothing, and the error names the refused domain. A malformed header refuses
-every send. With neither header set, nothing changes. Under
+every send; an entry with a scheme, port, path or any character other than
+letters, digits, hyphens and dots is malformed. With neither header set,
+nothing changes. Under
 `MCP_CREDENTIALS_PATH`, a list the file sets wins over the header, and a header
 fills a list the file leaves unset (these are not allowlist target keys: an
 empty list means any domain, so a header may only narrow). A recipient with no
-domain, such as an Exchange X500 address on a thread, is refused under any
-policy. `send_draft` reads the draft's recipients just before sending it, so an
+readable domain, such as an Exchange X500 address on a thread or an IP
+literal, is refused under any policy. `send_draft` reads the draft's recipients just before sending it, so an
 edit made to the draft in between is not checked.
 Distribution lists are expanded by Exchange after the send, so their members
 are not checked; use an Exchange mail flow rule for that.
