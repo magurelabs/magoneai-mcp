@@ -294,8 +294,8 @@ Before opening the pull request, run every gate and the tests as listed in
 ## Porting an existing tool
 
 If you are bringing across a tool whose schema agents already rely on, do
-not let the SDK regenerate it from type hints: that invents titles and drops
-descriptions. Declare it byte for byte instead:
+not let the SDK regenerate it from type hints: that drops descriptions (and,
+before mcp 2.4, also invented titles). Declare it byte for byte instead:
 
 ```python
 from magone_mcp_core import declare_schema
