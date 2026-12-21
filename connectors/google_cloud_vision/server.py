@@ -22,7 +22,9 @@ Every tool takes the image one of two ways, and exactly one must be given:
   `data:` prefix and MIME line wrapping are accepted. A connector cannot assume
   the host shares a file system with it, so there is no file-path input.
 - `image_uri`: a `gs://` object or an `https://` / `http://` URL. Google
-  fetches it, not this server, so it must be readable by the key's project.
+  fetches it, not this server. An API key carries no sign-in, so the image must
+  be publicly readable; a private `gs://` object needs a signed-in caller,
+  which this connector does not offer.
 
 ## Faces
 
@@ -66,8 +68,8 @@ ImageUri = Annotated[
     str | None,
     Field(
         description=(
-            "A gs:// object or an https:// URL that Google can read. Give this or "
-            "image_base64, not both."
+            "A publicly readable gs:// object or https:// URL that Google fetches. Give "
+            "this or image_base64, not both."
         )
     ),
 ]
@@ -146,6 +148,8 @@ async def detect_labels(
     ] = 10,
 ) -> dict[str, Any]:
     """Return labels for the image."""
+    if not 1 <= max_results <= MAX_RESULTS:
+        raise ValueError(f"max_results must be 1 to {MAX_RESULTS}.")
     image = build_image(image_base64, image_uri)
     data = await annotate(credentials, image, "LABEL_DETECTION", max_results=max_results)
     labels = [
@@ -180,6 +184,8 @@ async def detect_objects(
     ] = 10,
 ) -> dict[str, Any]:
     """Return localised objects."""
+    if not 1 <= max_results <= MAX_RESULTS:
+        raise ValueError(f"max_results must be 1 to {MAX_RESULTS}.")
     image = build_image(image_base64, image_uri)
     data = await annotate(credentials, image, "OBJECT_LOCALIZATION", max_results=max_results)
     objects = [
@@ -246,6 +252,8 @@ async def detect_faces(
     ] = 10,
 ) -> dict[str, Any]:
     """Return detected faces."""
+    if not 1 <= max_results <= MAX_FACES:
+        raise ValueError(f"max_results must be 1 to {MAX_FACES}.")
     image = build_image(image_base64, image_uri)
     data = await annotate(credentials, image, "FACE_DETECTION", max_results=max_results)
     faces = [

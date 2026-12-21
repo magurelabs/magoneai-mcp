@@ -40,12 +40,14 @@ from ._api import (
     count,
     get,
     handle,
+    is_later,
     language_code,
     playlist_id,
     region_code,
     thumbnail,
     timestamp,
     video_id,
+    within,
 )
 
 SERVER_NAME = "youtube-data"
@@ -138,8 +140,9 @@ async def search_youtube(
         raise ValueError(f"video_duration must be one of: {', '.join(VIDEO_DURATIONS)}.")
     after = timestamp(published_after, "published_after")
     before = timestamp(published_before, "published_before")
-    if after and before and after > before:
+    if after and before and is_later(after, before):
         raise ValueError("published_after must not be later than published_before.")
+    within(max_results, 1, 50, "max_results")
     params = {
         "part": "snippet",
         "q": text,
@@ -323,6 +326,7 @@ async def list_playlist_items(
     ] = None,
 ) -> dict[str, Any]:
     """Return a page of a playlist."""
+    within(max_results, 1, 50, "max_results")
     data = await get(
         credentials,
         "playlistItems",
@@ -376,7 +380,10 @@ async def list_playlist_items(
 async def list_comments(
     credentials: dict,
     video: Annotated[str, Field(description="The video id.")],
-    order: Annotated[str, Field(description="'time' (newest first) or 'relevance'.")] = "time",
+    order: Annotated[
+        str,
+        Field(description="'time' (newest first) or 'relevance'. Not allowed with search_terms."),
+    ] = "time",
     max_results: Annotated[
         int, Field(description="Comments per page, 1 to 100.", ge=1, le=100)
     ] = 20,
@@ -390,7 +397,12 @@ async def list_comments(
     """Return a page of top-level comments."""
     if order not in COMMENT_ORDERS:
         raise ValueError(f"order must be one of: {', '.join(COMMENT_ORDERS)}.")
+    within(max_results, 1, 100, "max_results")
     terms = (search_terms or "").strip()
+    if terms and order == "relevance":
+        raise ValueError(
+            "search_terms cannot be combined with order 'relevance'. Use order 'time'."
+        )
     if len(terms) > MAX_QUERY_CHARS:
         raise ValueError(f"search_terms is over {MAX_QUERY_CHARS} characters.")
     data = await get(

@@ -378,7 +378,7 @@ async def test_bad_playlist_ids_are_refused(yt, bad):
 
 async def test_list_comments_asks_for_plain_text(yt):
     result = await server_module.list_comments(
-        credentials=CREDS, video=VID, order="relevance", max_results=50, search_terms=" cat "
+        credentials=CREDS, video=VID, order="time", max_results=50, search_terms=" cat "
     )
     comment = result["comments"][0]
     assert comment == {
@@ -392,7 +392,7 @@ async def test_list_comments_asks_for_plain_text(yt):
     }
     assert result["next_page_token"] == "NEXT3"
     params = _params(yt.calls[-1])
-    assert params["textFormat"] == "plainText" and params["order"] == "relevance"
+    assert params["textFormat"] == "plainText" and params["order"] == "time"
     assert params["searchTerms"] == "cat" and params["videoId"] == VID
 
 
@@ -519,3 +519,53 @@ async def test_no_headers_over_the_server_names_the_header(yt, monkeypatch):
     assert result.is_error is True
     assert "X-Youtube-Api-Key" in result.content[0].text
     assert "redacted" not in result.content[0].text.lower()
+
+
+# --- limits enforced in code, not only by the schema -------------------------
+
+
+async def test_comments_by_relevance_cannot_carry_search_terms(yt):
+    with pytest.raises(ValueError, match="cannot be combined"):
+        await server_module.list_comments(
+            credentials=CREDS, video=VID, order="relevance", search_terms="cat"
+        )
+    assert not yt.calls
+    await server_module.list_comments(credentials=CREDS, video=VID, order="relevance")
+    assert _params(yt.calls[-1])["order"] == "relevance"
+
+
+@pytest.mark.parametrize("bad", [0, -1, 9999])
+async def test_a_direct_call_with_a_bad_count_is_refused(yt, bad):
+    with pytest.raises(ValueError, match="max_results must be"):
+        await server_module.search_youtube(credentials=CREDS, query="a", max_results=bad)
+    with pytest.raises(ValueError, match="max_results must be"):
+        await server_module.list_playlist_items(
+            credentials=CREDS, playlist=PLAYLIST, max_results=bad
+        )
+    with pytest.raises(ValueError, match="max_results must be"):
+        await server_module.list_comments(credentials=CREDS, video=VID, max_results=bad)
+    assert not yt.calls
+
+
+async def test_times_are_compared_as_times_not_text(yt):
+    # 00:00+05:30 is 18:30 UTC the day before, so it is earlier than 2026-01-01T00:00Z.
+    await server_module.search_youtube(
+        credentials=CREDS,
+        query="a",
+        published_after="2026-01-01T00:00:00+05:30",
+        published_before="2026-01-01T00:00:00Z",
+    )
+    with pytest.raises(ValueError, match="later than"):
+        await server_module.search_youtube(
+            credentials=CREDS,
+            query="a",
+            published_after="2026-01-01T00:00:00Z",
+            published_before="2026-01-01T00:00:00+05:30",
+        )
+
+
+async def test_an_impossible_date_is_refused(yt):
+    with pytest.raises(ValueError, match="not a real time"):
+        await server_module.search_youtube(
+            credentials=CREDS, query="a", published_after="2026-13-45T00:00:00Z"
+        )

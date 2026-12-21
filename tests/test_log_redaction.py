@@ -131,6 +131,11 @@ def test_a_google_api_key_is_scrubbed_wherever_it_appears():
         key,
     ):
         assert key not in scrub_text(text), text
+    # A key may end in "-" or "_", where a word boundary would not hold.
+    for tail in ("-", "_"):
+        odd = "AIza" + "a" * 34 + tail
+        for text in (odd, f"key={odd}&x=1", f"the key is {odd}."):
+            assert odd not in scrub_text(text), text
     # Ordinary text that merely starts with the letters is left alone.
     for text in ("AIza", "AIzaShort", "a paragraph about AIza and other things"):
         assert scrub_text(text) == text

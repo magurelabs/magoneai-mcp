@@ -412,3 +412,14 @@ async def test_no_headers_over_the_server_is_an_error_naming_the_header(vision, 
     assert result.is_error is True
     assert "X-Google-Vision-Api-Key" in result.content[0].text
     assert "redacted" not in result.content[0].text.lower()
+
+
+# --- limits enforced in code, not only by the schema -------------------------
+
+
+@pytest.mark.parametrize("bad", [0, -1, 9999])
+async def test_a_direct_call_with_a_bad_count_is_refused(vision, bad):
+    for tool in ("detect_labels", "detect_objects", "detect_faces"):
+        with pytest.raises(ValueError, match="max_results must be"):
+            await getattr(server_module, tool)(credentials=CREDS, image_uri=URI, max_results=bad)
+    assert not vision.calls

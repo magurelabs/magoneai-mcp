@@ -11,6 +11,7 @@ requests, and a key in it would reach the logs.
 """
 
 import re
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -106,7 +107,25 @@ def timestamp(value: str | None, name: str) -> str | None:
         return None
     if not _RFC3339.match(text):
         raise ValueError(f"{name} must be a time like 2026-01-31T00:00:00Z.")
+    try:
+        datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(
+            f"{name} is not a real time. Use a form like 2026-01-31T00:00:00Z."
+        ) from exc
     return text
+
+
+def is_later(first: str, second: str) -> bool:
+    """True when the time `first` is after `second`, whatever offsets they carry."""
+    return datetime.fromisoformat(first) > datetime.fromisoformat(second)
+
+
+def within(value: int, low: int, high: int, name: str) -> int:
+    """A count the schema also bounds, checked here so a direct call is refused too."""
+    if not low <= value <= high:
+        raise ValueError(f"{name} must be {low} to {high}.")
+    return value
 
 
 def clean_token(token: str | None) -> str | None:
