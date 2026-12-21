@@ -4252,7 +4252,7 @@ async def reply_email(credentials: Dict[str, str],
 # Evidence: GET /me
 @server.tool(
     name='search_emails',
-    description="Search emails using KQL query syntax. Pass `query` (e.g. 'from:user@example.com', 'subject:report', 'hasAttachments:true'), optional `folder` to scope search, `max_results` (default: 20), and `skip` for pagination. Returns matching emails and `has_more` flag. If `from:`/`to:` is given a name instead of an address (no directory record for that person), the qualifier is automatically dropped and the name is searched as plain text instead - Graph's from:/to: only ever matches real addresses, so passing a name there directly would otherwise silently return nothing. A `note` field says when this happened.",
+    description="Search emails using KQL query syntax. Pass `query` (e.g. 'from:user@example.com', 'subject:report', 'hasAttachments:true'), optional `folder` to scope search, `max_results` (default: 20), and `skip` for pagination. Returns matching emails and `has_more` flag. If `from:`/`to:` is given a name instead of an address (no directory record for that person), the qualifier is automatically dropped and the name is searched as plain text instead - Graph's from:/to: only ever matches real addresses, so passing a name there directly would otherwise silently return nothing. A `note` field says when this happened. To search a shared mailbox, pass its address as `mailbox`; putting it in the query as `from:` or `to:` searches the signed-in user's own mail for messages from or to that address instead.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
@@ -4284,7 +4284,7 @@ async def reply_email(credentials: Dict[str, str],
                                                 "it. Pass the user's own zone; it falls "
                                                 'back to UTC when unknown or invalid.'},
                     'mailbox': {'type': 'string',
-                                'description': "Shared mailbox address to search, instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes. There, 'me' in the query means this mailbox."}},
+                                'description': "Shared mailbox address to search, instead of the signed-in user's own mailbox. This is the mailbox searched, not a sender filter. Must be in this connection's allowed_mailboxes. There, 'me' in the query means this mailbox."}},
      'required': ['query']})
 async def search_emails(credentials: Dict[str, str],
     query: str,
