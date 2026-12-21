@@ -2,8 +2,9 @@
 
 The SDK builds a tool's schema from the handler's type hints. That is the right
 default for a tool written today, and the wrong one for a tool that already
-exists and is already trusted: derivation drops every ``description`` (and,
-before mcp 2.4, also invented a ``title`` for the schema and every property).
+exists and is already trusted: derivation only sees the type hints, so every
+``description`` that lives in the tool's declared schema is lost (and, before
+mcp 2.4, it also invented a ``title`` for the schema and every property).
 
 Measured on one real tool (mcp 2.3), derivation turned
 
