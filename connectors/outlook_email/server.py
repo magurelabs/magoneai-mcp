@@ -63,6 +63,7 @@ import zipfile
 from typing import List
 from typing import Any, Dict, Optional, Tuple
 from .tools._constants import MAX_BODY_SIZE, MAX_SUBJECT_LEN, VALID_IMPORTANCE_LIST
+from .tools._constants import MAX_HTML_BODY_CHARS
 from typing import Any, Dict, List, Optional
 import httpx
 from .tools._send import IMMUTABLE_ID_PREFER
@@ -1197,6 +1198,45 @@ def _fmt_date(received, tz=None, date_only=False):
         return raw[:10] if date_only else raw[:16].replace("T", " ")
 
 
+def _last_tag_boundary(window: str) -> int:
+    """Index of the last `>` in *window* that really ends a tag, or -1.
+
+    A `>` is legal inside a quoted attribute value (`<img alt="a > b">`), and
+    cutting there leaves an attribute that never closes. So this walks the
+    window once, tracking whether it is inside a tag and inside a quoted value,
+    and only counts a `>` seen outside a quoted value.
+    """
+    boundary = -1
+    quote = ""
+    in_tag = False
+    for index, char in enumerate(window):
+        if quote:
+            if char == quote:
+                quote = ""
+        elif in_tag and char in "\"'":
+            quote = char
+        elif char == "<":
+            in_tag = True
+        elif char == ">":
+            in_tag = False
+            boundary = index
+    return boundary
+
+
+def truncate_html(html: str, limit: int) -> str:
+    """Cut *html* to at most *limit* characters, never inside a tag.
+
+    Cuts back to the last tag boundary at or before the limit, so a partial
+    `<img src="cid:...` never survives. With no boundary at all it falls back to
+    a plain cut, so the limit is always honoured.
+    """
+    if len(html) <= limit:
+        return html
+    window = html[:limit]
+    boundary = _last_tag_boundary(window)
+    return window if boundary == -1 else window[: boundary + 1]
+
+
 def _strip_html(html: str) -> str:
     """Strip HTML tags, decode entities, and clean to readable plain text."""
     # 1. Remove script/style blocks entirely
@@ -2298,6 +2338,18 @@ async def forward_email(credentials: Dict[str, str],
                                                   'original raw body for callers that '
                                                   'render it.',
                                    'default': False},
+                    'include_html': {'type': 'boolean',
+                                     'description': 'Also return `body_html`: the '
+                                                    "message's original HTML, cut only "
+                                                    'at a tag boundary within a large '
+                                                    'budget, beside `body` exactly as '
+                                                    'strip_html makes it, from the same '
+                                                    'read. Lets one call serve both a '
+                                                    'reader of the text and a renderer '
+                                                    'of the message as sent. Empty '
+                                                    'string when the message has no '
+                                                    'HTML body.',
+                                     'default': False},
                     'timezone': {'type': 'string',
                                  'description': 'IANA timezone for this call, e.g. '
                                                 "'Asia/Dubai'. Email dates are returned in "
@@ -2310,6 +2362,7 @@ async def get_email(credentials: Dict[str, str],
     mailbox: Optional[str] = None,
     strip_html: bool = False,
     timezone: Optional[str] = None,
+    include_html: bool = False,
 ) -> Dict[str, Any]:
     """Get full email content."""
     try:
@@ -2346,6 +2399,11 @@ async def get_email(credentials: Dict[str, str],
 
         body = result.get("body", {})
         body_content = body.get("content", "")
+        body_html = None
+        if include_html:
+            body_html = body_content if body.get("contentType") == "html" else ""
+            if len(body_html) > MAX_HTML_BODY_CHARS:
+                body_html = truncate_html(body_html, MAX_HTML_BODY_CHARS) + "\n\n... (truncated)"
         # Strip BEFORE truncating - otherwise the 10000-char budget mostly
         # goes to Outlook's boilerplate <style>/<div> wrapper markup, and
         # real content past it silently gets cut.
@@ -2402,6 +2460,7 @@ async def get_email(credentials: Dict[str, str],
             # applied, not that the field was not fetched. set_email_categories
             # adds and removes them.
             "categories": result.get("categories") or [],
+            **({"body_html": body_html} if include_html else {}),
         }
     except Exception as e:
         logger.exception("get_email_error", error=str(e))
