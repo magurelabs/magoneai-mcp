@@ -8,9 +8,9 @@
 # GitHub Actions stay pinned to full commit SHAs. Dependabot updates the SHA
 # and the version comment beside it together.
 #
-# ruff is pinned twice, in the `dev` extra and in ci.yml's "Install ruff"
-# step. Dependabot can only update the first, so a ruff bump must update
-# ci.yml in the same pull request before it is merged.
+# ruff is pinned once, in the `dev` extra. ci.yml's "Install ruff" step reads
+# that pin, so a ruff bump in pyproject.toml is linted with the version it
+# proposes.
 
 version: 2
 updates:
