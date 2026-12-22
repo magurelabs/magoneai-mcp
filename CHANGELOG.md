@@ -147,7 +147,8 @@ ahead of the first release.
   `created_before` and return a flat `messages` list. Channel messages cannot
   be filtered by date in Graph, so `list_channel_messages` walks the channel
   behind one cursor: pages of threads until a page has no activity since
-  `created_after`, the rest of any long thread's replies, then the threads
+  `created_after` (a thread whose replies did not all come inline counts as
+  active, since its newest reply may not be among them), the rest of any long thread's replies, then the threads
   active since the first call again, so a thread that gained a reply while
   paging is not missed. A message can therefore come back twice; the later
   copy is the newer. `list_channel_message_replies` reads one thread's
@@ -205,8 +206,9 @@ ahead of the first release.
   refuses a page it disallows; a single-page fetch does not.
 - `microsoft_teams`: every tool now waits out Microsoft Graph throttling. A
   429 is retried after Graph's `Retry-After` (an exponential backoff when it
-  sends none), up to three retries within 30 seconds; a longer `Retry-After`
-  ends the call at once rather than retrying early. Reads also retry 503 and
+  sends none), up to three retries and 10 seconds of waiting, well inside the
+  30 seconds hosts commonly give a tool call; a longer wait ends the call with
+  Graph's `Retry-After` rather than retrying early. Reads also retry 503 and
   504. Writes do not, since a 504 can come back for a write Graph applied, and
   resending it could post a message twice. Before, a 429 failed the call
   immediately. Error messages are unchanged.

@@ -3,7 +3,8 @@
 Every tool call goes through a real MCP client and the connector's own Graph
 helpers; only the network is replaced. The token endpoint answers with a fixed
 token, every Graph request is recorded and answered by a per-test router, and
-the retry sleep is recorded instead of slept.
+the retry sleep is recorded instead of slept, advancing a fake clock so the
+retry budget sees the time it would have taken.
 """
 
 import importlib
@@ -51,11 +52,15 @@ def install(monkeypatch, router: Router, headers: dict[str, str] | None = None) 
         kwargs["transport"] = httpx.MockTransport(handler)
         return real(*args, **kwargs)
 
+    clock = [0.0]
+
     async def no_sleep(seconds: float) -> None:
         seen.sleeps.append(seconds)
+        clock[0] += seconds
 
     monkeypatch.setattr(httpx, "AsyncClient", patched)
     monkeypatch.setattr(shared.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(shared.time, "monotonic", lambda: clock[0])
     sent = dict(HEADERS if headers is None else headers)
     monkeypatch.setattr("magone_mcp_core.server._request_headers", lambda ctx: dict(sent))
     return seen

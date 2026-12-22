@@ -77,15 +77,17 @@ TOKEN_URL = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
 # 503 and 504 are retried for reads only: a 504 means the gateway stopped
 # waiting, not that Graph did nothing, so resending a write could apply it
 # twice (a message posted twice). A write answered 503 or 504 is reported
-# as before and the caller decides. The budget bounds the whole call, so one
-# throttled page never runs into a host's tool timeout; past it the caller
-# gets GraphRetryLaterError with Retry-After to wait on itself.
+# as before and the caller decides. The budget bounds the time one call
+# spends waiting, well inside the 30 seconds hosts commonly give a tool call,
+# so a throttled call answers `throttled` rather than being cut off by the
+# host; past it the caller gets GraphRetryLaterError with Retry-After to wait
+# on itself.
 _RETRY_STATUSES = frozenset({429, 503, 504})
 _WRITE_RETRY_STATUSES = frozenset({429})
 _READ_METHODS = frozenset({"GET", "HEAD"})
 _MAX_RETRIES = 3
-_RETRY_BUDGET_SECONDS = 30.0
-_MAX_BACKOFF_SECONDS = 20.0
+_RETRY_BUDGET_SECONDS = 10.0
+_MAX_BACKOFF_SECONDS = 8.0
 
 # The only host and API version a pagination link may name. A link is sent with
 # the bearer token, so following one anywhere else would hand that token over.
@@ -116,6 +118,16 @@ def _retry_delay(response: httpx.Response, attempt: int) -> float:
         return asked
     backoff = min(2.0**attempt, _MAX_BACKOFF_SECONDS)
     return random.uniform(backoff / 2, backoff)  # noqa: S311 - jitter, not security
+
+
+def _graph_error_message(response: httpx.Response) -> str:
+    """The message a failed Graph call reports: its status and Graph's own reason."""
+    try:
+        error_data = response.json() if response.content else {}
+    except Exception:
+        error_data = {}
+    error_msg = error_data.get("error", {}).get("message", response.text[:500])
+    return f"Graph API error ({response.status_code}): {error_msg}"
 
 
 def graph_link_matches(link: str, resource_path: str) -> bool:
@@ -250,10 +262,7 @@ async def _graph_request(credentials: Dict[str, str],
                         "Rate limit exceeded. Try again later.", 429, retry_after
                     )
                 raise GraphRetryLaterError(
-                    f"Microsoft Graph is temporarily unavailable ({response.status_code}). "
-                    "Try again later.",
-                    response.status_code,
-                    retry_after,
+                    _graph_error_message(response), response.status_code, retry_after
                 )
             attempt += 1
             await asyncio.sleep(delay)
@@ -265,12 +274,7 @@ async def _graph_request(credentials: Dict[str, str],
         elif response.status_code == 404:
             raise GraphNotFoundError("Resource not found.")
         elif response.status_code >= 400:
-            try:
-                error_data = response.json() if response.content else {}
-            except Exception:
-                error_data = {}
-            error_msg = error_data.get("error", {}).get("message", response.text[:500])
-            raise ValueError(f"Graph API error ({response.status_code}): {error_msg}")
+            raise ValueError(_graph_error_message(response))
 
         if response.status_code in (204, 202):
             return {}

@@ -324,6 +324,26 @@ async def test_channel_main_pass_stops_on_a_page_with_nothing_since_created_afte
     assert len(seen.requests) == 3
 
 
+async def test_channel_main_pass_does_not_stop_on_a_long_thread_it_could_not_see_whole(monkeypatch):
+    # Graph does not say which replies it inlines. A thread with more replies
+    # than came inline may be newer than its inline replies show, so the page
+    # it is on is not taken as the end of the window.
+    install(monkeypatch, pages(
+        {"value": [thread("new", "2025-11-10T00:00:00Z", [])], "@odata.nextLink": f"{THREADS}?$skiptoken=p2"},
+        {
+            "value": [thread("long", "2025-09-01T00:00:00Z", [reply("old", "2025-09-02T00:00:00Z", "long")], more=True)],
+            "@odata.nextLink": f"{THREADS}?$skiptoken=p3",
+        },
+        {"value": [reply("late-reply", "2025-11-20T00:00:00Z", "long")]},
+        {"value": [thread("late", "2025-11-05T00:00:00Z", [])]},
+        {"value": [thread("new", "2025-11-10T00:00:00Z", [])]},
+    ))
+
+    ids, _ = await walk({"team_id": TEAM, "channel_id": CHANNEL, **WINDOW})
+
+    assert ids == ["new", "late-reply", "late", "new"]
+
+
 async def test_channel_cursor_carries_the_settings_of_the_first_call(monkeypatch):
     install(monkeypatch, pages(
         {"value": [thread("r1", "2025-11-10T00:00:00Z", [])], "@odata.nextLink": f"{THREADS}?$skiptoken=p2"},

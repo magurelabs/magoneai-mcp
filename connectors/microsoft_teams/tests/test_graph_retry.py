@@ -54,13 +54,26 @@ async def test_429_without_retry_after_backs_off(monkeypatch):
 
 
 async def test_429_past_the_retries_reports_throttled_with_retry_after(monkeypatch):
-    seen = install(monkeypatch, lambda request: httpx.Response(429, headers={"Retry-After": "5"}))
+    seen = install(monkeypatch, lambda request: httpx.Response(429, headers={"Retry-After": "2"}))
 
     out = await list_chat()
 
     assert out["error_code"] == "throttled"
-    assert out["retry_after_seconds"] == 5.0
+    assert out["retry_after_seconds"] == 2.0
     assert len(seen.requests) == 4  # the call and three retries
+
+
+async def test_waits_stop_at_the_budget_and_hand_back_retry_after(monkeypatch):
+    # Hosts commonly give a tool call 30 seconds. The waits stop well inside
+    # that, so the caller gets `throttled` to wait on rather than a timeout.
+    seen = install(monkeypatch, lambda request: httpx.Response(429, headers={"Retry-After": "4"}))
+
+    out = await list_chat()
+
+    assert out["error_code"] == "throttled"
+    assert out["retry_after_seconds"] == 4.0
+    assert seen.sleeps == [4.0, 4.0]
+    assert len(seen.requests) == 3
 
 
 async def test_retry_after_longer_than_the_budget_is_handed_back_not_shortened(monkeypatch):
@@ -72,6 +85,19 @@ async def test_retry_after_longer_than_the_budget_is_handed_back_not_shortened(m
     assert out["retry_after_seconds"] == 120.0
     assert seen.sleeps == []
     assert len(seen.requests) == 1
+
+
+@pytest.mark.parametrize("status", [503, 504])
+async def test_existing_tools_keep_graphs_reason_when_unavailable(monkeypatch, status):
+    install(monkeypatch, lambda request: httpx.Response(status, json={"error": {"message": "Service busy"}}))
+
+    async with Client(module.server.mcp) as client:
+        out = payload(await client.call_tool("read_chat_messages", {"chat_id": CHAT}))
+
+    assert out == {
+        "success": False,
+        "error": f"Failed to read chat messages: Graph API error ({status}): Service busy",
+    }
 
 
 @pytest.mark.parametrize("status", [503, 504])

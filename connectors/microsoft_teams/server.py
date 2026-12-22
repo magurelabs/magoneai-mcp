@@ -1028,7 +1028,9 @@ async def _channel_threads_page(
         root.pop("replies@odata.context", None)
         times = [t for t in (message_time(m, "lastModifiedDateTime") for m in [root, *inline]) if t]
         last = max(times) if times else None
-        if bound is None or last is None or last >= bound:
+        # A thread whose replies did not all come inline counts as active: Graph
+        # does not say which replies it inlines, so its newest may be unseen.
+        if bound is None or last is None or last >= bound or replies_link:
             any_active = True
         messages.extend(m for m in [root, *inline] if wanted(m))
         if replies_link:
