@@ -47,6 +47,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 import structlog
+
 # R2Config is defined in tools/storage.py and was used here without being
 # imported: an unresolved name the port left behind, masked until the
 # platform-storage residue above stopped shadowing it at import time.
@@ -62,18 +63,11 @@ from urllib.parse import urlparse
 import httpx
 
 
-
-
-
-
-
 # `_split_storage_path`, `_engine` and the platform_files import were removed.
 # They resolved a PLATFORM file id to an object key, which moved to the private
 # overlay with `upload_file_by_id`. Left here they were dead, and one of them
 # built a SQLAlchemy engine to the platform's own database from inside a public
 # connector - the exact coupling the boundary gate exists to refuse.
-
-
 
 
 _R2_HEADERS = [
@@ -124,10 +118,12 @@ _COMMON_PROPS = {
     },
 }
 
+
 def _filename_from_url(source_url: str) -> str:
     path = urlparse(source_url).path
     tail = unquote(path.rsplit("/", 1)[-1]) if path else ""
     return sanitize_filename(tail, fallback="download")
+
 
 def _decode_base64(file_base64: str) -> bytes:
     value = (file_base64 or "").strip()
@@ -147,7 +143,9 @@ def _decode_base64(file_base64: str) -> bytes:
         raise ValueError("File exceeds the 100 MB upload limit.")
     return content
 
-async def _store(credentials: dict,
+
+async def _store(
+    credentials: dict,
     content: bytes,
     filename: str,
     content_type: str | None,
@@ -175,6 +173,7 @@ async def _store(credentials: dict,
         "expires_in": expiry,
     }
 
+
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024  # 100 MB
 
 MIN_PRESIGNED_EXPIRES = 60
@@ -195,6 +194,7 @@ _S3_CONFIG = Config(
 
 _FILENAME_SAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
 
+
 def _cred(credentials: dict, key: str, env_key: str) -> str:
     """Read a credential from the per-request dict, falling back to an env var.
 
@@ -203,6 +203,7 @@ def _cred(credentials: dict, key: str, env_key: str) -> str:
     S3-compatible endpoint (e.g. MinIO).
     """
     return (credentials.get(key) or os.getenv(env_key) or "").strip()
+
 
 def build_r2_config(credentials: dict) -> R2Config:
     """Build a validated R2Config from a tool credentials dict (env fallback).
@@ -244,6 +245,7 @@ def build_r2_config(credentials: dict) -> R2Config:
         endpoint_url=endpoint_url,
     )
 
+
 def _session(cfg: R2Config) -> aioboto3.Session:
     return aioboto3.Session(
         aws_access_key_id=cfg.access_key_id,
@@ -251,16 +253,19 @@ def _session(cfg: R2Config) -> aioboto3.Session:
         region_name=_R2_REGION,
     )
 
+
 def sanitize_filename(name: str, fallback: str = "file") -> str:
     """Return an object-key-safe filename (no slashes, control chars, spaces)."""
     cleaned = _FILENAME_SAFE_RE.sub("-", (name or "").strip()).strip("-.")
     return cleaned[:200] or fallback
+
 
 def guess_content_type(filename: str, explicit: str | None = None) -> str:
     if explicit and explicit.strip():
         return explicit.strip()
     guessed, _ = mimetypes.guess_type(filename)
     return guessed or "application/octet-stream"
+
 
 def build_object_key(filename: str, prefix: str | None = None) -> str:
     """Build a collision-free object key: ``<prefix>/<YYYY/MM/DD>/<uuid>_<name>``."""
@@ -269,16 +274,19 @@ def build_object_key(filename: str, prefix: str | None = None) -> str:
     date = datetime.now(timezone.utc).strftime("%Y/%m/%d")
     return f"{safe_prefix}/{date}/{uuid.uuid4().hex}_{safe_name}"
 
+
 def clamp_expiry(expires_in: int | None) -> int:
     if not expires_in:
         return DEFAULT_PRESIGNED_EXPIRES
     return max(MIN_PRESIGNED_EXPIRES, min(int(expires_in), MAX_PRESIGNED_EXPIRES))
+
 
 def public_url(cfg: R2Config, key: str) -> str | None:
     """Permanent public URL when a public base is configured, else None."""
     if not cfg.public_base_url:
         return None
     return f"{cfg.public_base_url}/{key}"
+
 
 async def upload_and_link(
     cfg: R2Config,
@@ -313,15 +321,15 @@ async def upload_and_link(
         )
         return url, False, expiry
 
+
 _MAX_REDIRECTS = 5
 
 # One pattern across connectors: the connector, its version, and where to read
 # about it, in the `Mozilla/5.0 (compatible; ...)` form crawlers use, which many
 # hosts accept where they refuse an unfamiliar string.
-USER_AGENT = (
-    f"Mozilla/5.0 (compatible; magoneai-{SERVER_NAME}/{SERVER_VERSION}; +https://github.com/magurelabs/magoneai-mcp)"
-)
+USER_AGENT = f"Mozilla/5.0 (compatible; magoneai-{SERVER_NAME}/{SERVER_VERSION}; +https://github.com/magurelabs/magoneai-mcp)"
 _DEFAULT_HEADERS = {"User-Agent": USER_AGENT}
+
 
 def _is_blocked_ip(ip: ipaddress._BaseAddress) -> bool:
     """The shared check (`magone_mcp_core.net`), not a private copy.
@@ -370,6 +378,7 @@ def _validate_url(url: str) -> None:
         if _is_blocked_ip(ip):
             raise RemoteFetchError("URL resolves to a private or reserved IP")
 
+
 def _reject_private_peer(response: httpx.Response) -> None:
     """Re-check the IP we actually connected to (defeats DNS rebinding)."""
     stream = response.extensions.get("network_stream")
@@ -384,6 +393,7 @@ def _reject_private_peer(response: httpx.Response) -> None:
         return
     if _is_blocked_ip(ip):
         raise RemoteFetchError("URL connected to a private or reserved IP")
+
 
 async def fetch_remote_file(
     url: str,
@@ -429,60 +439,92 @@ async def fetch_remote_file(
     raise RemoteFetchError("Too many redirects")
 
 
-
 # credential_headers: ['X-R2-Account-Id', 'X-R2-Access-Key-Id', 'X-R2-Secret-Access-Key', 'X-R2-Bucket', 'X-R2-Public-Base-Url', 'X-R2-Endpoint-Url']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: _store() -> upload_and_link() -> object upload to R2. Writes a new
 # key; destructiveHint stays False because it does not delete.
 @server.tool(
-    name='upload_file',
+    name="upload_file",
     description="Upload a file to Cloudflare R2 and return a shareable download URL. Pass the file content as base64 (or a data: URL). NOTE: if you already have a file_id, use upload_file_by_id instead - passing file content as base64 through the model can corrupt it. Use this only for content you generated inline. Returns a permanent public URL when the connection has a public base URL configured, otherwise a presigned URL. Max 100 MB.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-R2-Account-Id', 'X-R2-Access-Key-Id', 'X-R2-Secret-Access-Key', 'X-R2-Bucket', 'X-R2-Public-Base-Url', 'X-R2-Endpoint-Url'],
-    permission_group='default',
+    credential_headers=[
+        "X-R2-Account-Id",
+        "X-R2-Access-Key-Id",
+        "X-R2-Secret-Access-Key",
+        "X-R2-Bucket",
+        "X-R2-Public-Base-Url",
+        "X-R2-Endpoint-Url",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'required': ['filename', 'file_base64'],
-     'properties': {'filename': {'type': 'string',
-                                 'description': 'Filename with extension, e.g. '
-                                                "'report.pdf'. Drives the stored name and "
-                                                'inferred content type.'},
-                    'file_base64': {'type': 'string',
-                                    'description': 'File content as base64, optionally a '
-                                                   "'data:<mime>;base64,...' URL."},
-                    'content_type': {'type': 'string',
-                                     'description': 'MIME type override, e.g. '
-                                                    "'application/pdf'. Inferred from the "
-                                                    'filename when omitted.'},
-                    'prefix': {'type': 'string',
-                               'description': 'Optional key prefix / folder inside the '
-                                              "bucket (default 'uploads')."},
-                    'expires_in': {'type': 'integer',
-                                   'description': 'Presigned URL lifetime in seconds (60 '
-                                                  'to 604800, default 3600). Ignored when '
-                                                  'the bucket has a public base URL '
-                                                  'configured.'}}})
-@declare_output_schema({'description': "The stored object's shareable URL and metadata.",
-                        'properties': {'bucket': {'type': 'string'},
-                                       'content_type': {'type': 'string'},
-                                       'expires_in': {'description': 'Presigned URL lifetime in seconds, or null when '
-                                                                     'the URL is public.',
-                                                      'type': ['integer', 'null']},
-                                       'file_id': {'description': 'Source workflow file id, when uploaded via '
-                                                                  'upload_file_by_id.',
-                                                   'type': 'string'},
-                                       'is_public': {'description': 'True for a permanent public URL, False for a '
-                                                                    'time-limited presigned URL.',
-                                                     'type': 'boolean'},
-                                       'key': {'description': 'Object key within the bucket.', 'type': 'string'},
-                                       'size_bytes': {'type': 'integer'},
-                                       'url': {'description': 'Public or presigned download URL.', 'type': 'string'}},
-                        'type': 'object'})
-async def upload_file(credentials: dict,
+@declare_schema(
+    {
+        "type": "object",
+        "required": ["filename", "file_base64"],
+        "properties": {
+            "filename": {
+                "type": "string",
+                "description": "Filename with extension, e.g. "
+                "'report.pdf'. Drives the stored name and "
+                "inferred content type.",
+            },
+            "file_base64": {
+                "type": "string",
+                "description": "File content as base64, optionally a 'data:<mime>;base64,...' URL.",
+            },
+            "content_type": {
+                "type": "string",
+                "description": "MIME type override, e.g. "
+                "'application/pdf'. Inferred from the "
+                "filename when omitted.",
+            },
+            "prefix": {
+                "type": "string",
+                "description": "Optional key prefix / folder inside the "
+                "bucket (default 'uploads').",
+            },
+            "expires_in": {
+                "type": "integer",
+                "description": "Presigned URL lifetime in seconds (60 "
+                "to 604800, default 3600). Ignored when "
+                "the bucket has a public base URL "
+                "configured.",
+            },
+        },
+    }
+)
+@declare_output_schema(
+    {
+        "description": "The stored object's shareable URL and metadata.",
+        "properties": {
+            "bucket": {"type": "string"},
+            "content_type": {"type": "string"},
+            "expires_in": {
+                "description": "Presigned URL lifetime in seconds, or null when the URL is public.",
+                "type": ["integer", "null"],
+            },
+            "file_id": {
+                "description": "Source workflow file id, when uploaded via upload_file_by_id.",
+                "type": "string",
+            },
+            "is_public": {
+                "description": "True for a permanent public URL, False for a "
+                "time-limited presigned URL.",
+                "type": "boolean",
+            },
+            "key": {"description": "Object key within the bucket.", "type": "string"},
+            "size_bytes": {"type": "integer"},
+            "url": {"description": "Public or presigned download URL.", "type": "string"},
+        },
+        "type": "object",
+    }
+)
+async def upload_file(
+    credentials: dict,
     filename: str,
     file_base64: str,
     content_type: str | None = None,
@@ -491,15 +533,9 @@ async def upload_file(credentials: dict,
 ) -> dict:
     try:
         content = _decode_base64(file_base64)
-        return await _store(
-            credentials, content, filename, content_type, prefix, expires_in
-        )
+        return await _store(credentials, content, filename, content_type, prefix, expires_in)
     except ValueError as exc:
         return {"error": str(exc)}
-
-
-
-
 
 
 # credential_headers: ['X-R2-Account-Id', 'X-R2-Access-Key-Id', 'X-R2-Secret-Access-Key', 'X-R2-Bucket', 'X-R2-Public-Base-Url', 'X-R2-Endpoint-Url']
@@ -508,52 +544,85 @@ async def upload_file(credentials: dict,
 # Evidence: fetch_remote_file() then _store() -> upload_and_link(). The fetch is
 # a read of someone else's URL; the upload is the write.
 @server.tool(
-    name='upload_from_url',
+    name="upload_from_url",
     description="Fetch a file from a public https URL and upload it to Cloudflare R2, returning a shareable download URL. The source URL is fetched with SSRF protection (https only, no private/internal hosts). Max 100 MB.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-R2-Account-Id', 'X-R2-Access-Key-Id', 'X-R2-Secret-Access-Key', 'X-R2-Bucket', 'X-R2-Public-Base-Url', 'X-R2-Endpoint-Url'],
-    permission_group='default',
+    credential_headers=[
+        "X-R2-Account-Id",
+        "X-R2-Access-Key-Id",
+        "X-R2-Secret-Access-Key",
+        "X-R2-Bucket",
+        "X-R2-Public-Base-Url",
+        "X-R2-Endpoint-Url",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'required': ['source_url'],
-     'properties': {'source_url': {'type': 'string',
-                                   'description': 'Public https URL of the file to mirror '
-                                                  'into R2.'},
-                    'filename': {'type': 'string',
-                                 'description': 'Optional stored filename. Derived from '
-                                                'the source URL when omitted.'},
-                    'content_type': {'type': 'string',
-                                     'description': 'MIME type override, e.g. '
-                                                    "'application/pdf'. Inferred from the "
-                                                    'filename when omitted.'},
-                    'prefix': {'type': 'string',
-                               'description': 'Optional key prefix / folder inside the '
-                                              "bucket (default 'uploads')."},
-                    'expires_in': {'type': 'integer',
-                                   'description': 'Presigned URL lifetime in seconds (60 '
-                                                  'to 604800, default 3600). Ignored when '
-                                                  'the bucket has a public base URL '
-                                                  'configured.'}}})
-@declare_output_schema({'description': "The stored object's shareable URL and metadata.",
-                        'properties': {'bucket': {'type': 'string'},
-                                       'content_type': {'type': 'string'},
-                                       'expires_in': {'description': 'Presigned URL lifetime in seconds, or null when '
-                                                                     'the URL is public.',
-                                                      'type': ['integer', 'null']},
-                                       'file_id': {'description': 'Source workflow file id, when uploaded via '
-                                                                  'upload_file_by_id.',
-                                                   'type': 'string'},
-                                       'is_public': {'description': 'True for a permanent public URL, False for a '
-                                                                    'time-limited presigned URL.',
-                                                     'type': 'boolean'},
-                                       'key': {'description': 'Object key within the bucket.', 'type': 'string'},
-                                       'size_bytes': {'type': 'integer'},
-                                       'url': {'description': 'Public or presigned download URL.', 'type': 'string'}},
-                        'type': 'object'})
-async def upload_from_url(credentials: dict,
+@declare_schema(
+    {
+        "type": "object",
+        "required": ["source_url"],
+        "properties": {
+            "source_url": {
+                "type": "string",
+                "description": "Public https URL of the file to mirror into R2.",
+            },
+            "filename": {
+                "type": "string",
+                "description": "Optional stored filename. Derived from "
+                "the source URL when omitted.",
+            },
+            "content_type": {
+                "type": "string",
+                "description": "MIME type override, e.g. "
+                "'application/pdf'. Inferred from the "
+                "filename when omitted.",
+            },
+            "prefix": {
+                "type": "string",
+                "description": "Optional key prefix / folder inside the "
+                "bucket (default 'uploads').",
+            },
+            "expires_in": {
+                "type": "integer",
+                "description": "Presigned URL lifetime in seconds (60 "
+                "to 604800, default 3600). Ignored when "
+                "the bucket has a public base URL "
+                "configured.",
+            },
+        },
+    }
+)
+@declare_output_schema(
+    {
+        "description": "The stored object's shareable URL and metadata.",
+        "properties": {
+            "bucket": {"type": "string"},
+            "content_type": {"type": "string"},
+            "expires_in": {
+                "description": "Presigned URL lifetime in seconds, or null when the URL is public.",
+                "type": ["integer", "null"],
+            },
+            "file_id": {
+                "description": "Source workflow file id, when uploaded via upload_file_by_id.",
+                "type": "string",
+            },
+            "is_public": {
+                "description": "True for a permanent public URL, False for a "
+                "time-limited presigned URL.",
+                "type": "boolean",
+            },
+            "key": {"description": "Object key within the bucket.", "type": "string"},
+            "size_bytes": {"type": "integer"},
+            "url": {"description": "Public or presigned download URL.", "type": "string"},
+        },
+        "type": "object",
+    }
+)
+async def upload_from_url(
+    credentials: dict,
     source_url: str,
     filename: str | None = None,
     content_type: str | None = None,

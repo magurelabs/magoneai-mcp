@@ -35,6 +35,7 @@ BODY = {
         "metrics": {
             "LARGEST_CONTENTFUL_PAINT_MS": {"percentile": 2800, "category": "AVERAGE"},
             "CUMULATIVE_LAYOUT_SHIFT_SCORE": {"percentile": 12, "category": "AVERAGE"},
+            "INTERACTION_TO_NEXT_PAINT": {"percentile": 180, "category": "FAST"},
         },
     },
     "originLoadingExperience": {
@@ -50,7 +51,12 @@ BODY = {
         "categories": {
             "performance": {
                 "score": 0.87,
-                "auditRefs": [{"id": "render-blocking-resources"}, {"id": "unused-css-rules"}],
+                "auditRefs": [
+                    {"id": "render-blocking-resources"},
+                    {"id": "unused-css-rules"},
+                    {"id": "informative"},
+                    {"id": "first-contentful-paint"},
+                ],
             },
             "seo": {"score": 1, "auditRefs": [{"id": "meta-description"}]},
         },
@@ -155,6 +161,8 @@ async def test_run_shapes_scores_lab_and_field_data(psi):
     assert page["metrics"]["largest_contentful_paint_ms"] == {"p75": 2800, "rating": "AVERAGE"}
     # Google sends the layout-shift percentile times 100.
     assert page["metrics"]["cumulative_layout_shift"]["p75"] == 0.12
+    assert page["metrics"]["interaction_to_next_paint_ms"] == {"p75": 180, "rating": "FAST"}
+    assert page["is_site_wide_fallback"] is False
     assert result["field_data"]["site"]["overall"] == "FAST"
 
 
@@ -201,6 +209,29 @@ async def test_bad_arguments_are_refused_without_a_request(psi, kwargs, message)
     with pytest.raises(ValueError, match=message):
         await server_module.run_pagespeed(credentials=CREDS, **kwargs)
     assert not psi.calls
+
+
+async def test_a_site_wide_fallback_is_flagged_not_passed_off_as_the_page(psi):
+    psi.state["data"] = {
+        **BODY,
+        "loadingExperience": {**BODY["loadingExperience"], "origin_fallback": True},
+    }
+    result = await server_module.get_field_data(credentials=CREDS, url=URL)
+    assert result["page"]["is_site_wide_fallback"] is True
+    assert result["site"]["is_site_wide_fallback"] is False
+
+
+async def test_a_page_lighthouse_could_not_load_is_an_error_not_an_empty_result(psi):
+    runtime = {"code": "FAILED_DOCUMENT_REQUEST", "message": f"Could not load {KEY} page"}
+    psi.state["data"] = {"id": URL, "lighthouseResult": {"runtimeError": runtime}}
+    for call in (
+        server_module.run_pagespeed,
+        server_module.get_failed_audits,
+        server_module.get_field_data,
+    ):
+        with pytest.raises(ValueError, match="could not test that page") as err:
+            await call(credentials=CREDS, url=URL)
+        assert KEY not in str(err.value)
 
 
 # --- get_failed_audits ------------------------------------------------------

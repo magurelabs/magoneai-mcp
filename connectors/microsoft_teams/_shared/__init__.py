@@ -40,7 +40,6 @@ GRAPH_API_URL = "https://graph.microsoft.com/v1.0"
 TOKEN_URL = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
 
 
-
 async def _get_access_token(credentials: Dict[str, str]) -> str:
     """Exchange refresh token for access token."""
     refresh_token = credentials.get("microsoft_refresh_token")
@@ -52,9 +51,7 @@ async def _get_access_token(credentials: Dict[str, str]) -> str:
     tenant_id = credentials.get("microsoft_tenant_id") or "common"
 
     if not client_id or not client_secret:
-        raise ValueError(
-            "Missing OAuth credentials. Pass client_id and client_secret via headers."
-        )
+        raise ValueError("Missing OAuth credentials. Pass client_id and client_secret via headers.")
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
@@ -81,7 +78,9 @@ async def _get_access_token(credentials: Dict[str, str]) -> str:
             raise ValueError("Token endpoint returned unexpected response (no access_token)")
         return token_data["access_token"]
 
-async def _graph_request(credentials: Dict[str, str],
+
+async def _graph_request(
+    credentials: Dict[str, str],
     method: str,
     endpoint: str,
     json_data: Optional[Dict] = None,

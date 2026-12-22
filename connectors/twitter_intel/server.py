@@ -65,6 +65,7 @@ MAX_TWEETS_PER_CALL = 100
 
 _CREATED_AT_FORMAT = "%a %b %d %H:%M:%S %z %Y"
 
+
 def resolve_api_key(credentials: dict | None) -> str:
     """Credential from the platform/playground wins; env var is the fallback."""
     if credentials:
@@ -73,11 +74,13 @@ def resolve_api_key(credentials: dict | None) -> str:
             return str(from_caller)
     return os.getenv("TWITTERAPIIO_API_KEY", "")
 
+
 def parse_created_at(value: str) -> datetime | None:
     try:
         return datetime.strptime(value, _CREATED_AT_FORMAT)
     except (ValueError, TypeError):
         return None
+
 
 def normalize_tweet(tweet: dict) -> dict:
     """Flatten a raw twitterapi.io tweet into the shape all tools return."""
@@ -100,6 +103,7 @@ def normalize_tweet(tweet: dict) -> dict:
         "lang": tweet.get("lang", ""),
     }
 
+
 def sort_newest_first(tweets: list[dict]) -> list[dict]:
     epoch = datetime.min.replace(tzinfo=timezone.utc)
     return sorted(
@@ -108,12 +112,14 @@ def sort_newest_first(tweets: list[dict]) -> list[dict]:
         reverse=True,
     )
 
+
 def time_window_operators(hours_back: float) -> str:
     """since_time:/until_time: operators for a trailing window, or '' for all-time."""
     if hours_back <= 0:
         return ""
     now = datetime.now(timezone.utc).timestamp()
     return f"since_time:{int(now - hours_back * 3600)} until_time:{int(now)}"
+
 
 def _error_message(status_code: int, body: str) -> str:
     if status_code == 401:
@@ -124,8 +130,8 @@ def _error_message(status_code: int, body: str) -> str:
         return "twitterapi.io rate limit hit. Retry in a moment."
     return f"twitterapi.io error {status_code}: {body[:300]}"
 
-async def _twitter_get_page(api_key: str, path: str, params: dict[str, Any]
-) -> dict[str, Any]:
+
+async def _twitter_get_page(api_key: str, path: str, params: dict[str, Any]) -> dict[str, Any]:
     async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
         response = await client.get(
             f"{BASE_URL}{path}",
@@ -150,7 +156,9 @@ async def _twitter_get_page(api_key: str, path: str, params: dict[str, Any]
         raise TwitterAPIError(f"twitterapi.io error: {data.get('msg', 'unknown error')}")
     return data
 
-async def _twitter_fetch_tweets(api_key: str,
+
+async def _twitter_fetch_tweets(
+    api_key: str,
     path: str,
     params: dict[str, Any],
     max_results: int,
@@ -223,8 +231,8 @@ LENS_TOPICS = {
 
 DEFAULT_LENS = "tech"
 
-async def _search(api_key: str, query: str, query_type: str, max_results: int
-) -> list[dict]:
+
+async def _search(api_key: str, query: str, query_type: str, max_results: int) -> list[dict]:
     raw = await _twitter_fetch_tweets(
         api_key,
         ADVANCED_SEARCH_PATH,
@@ -234,52 +242,71 @@ async def _search(api_key: str, query: str, query_type: str, max_results: int
     return [normalize_tweet(t) for t in raw]
 
 
-
 # credential_headers: ['X-TwitterApiIo-Api-Key', 'X-Default-Accounts']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: _twitter_get_page() -> httpx.get against the advanced-search path.
 # The module contains no POST, PUT, PATCH or DELETE at all.
 @server.tool(
-    name='get_account_tweets',
+    name="get_account_tweets",
     description="Latest tweets from one or more accounts (competitors, thought leaders), grouped per account. Multiple accounts are batched into single search calls, so monitoring a list is cheap. Call this on a schedule with hours_back matching the schedule interval to monitor accounts. Results are newest-first across the whole batch, so a high-volume account (e.g. a news wire) can crowd quieter accounts out of max_results — query firehose accounts separately from occasional posters.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-TwitterApiIo-Api-Key', 'X-Default-Accounts'],
-    permission_group='default',
+    credential_headers=["X-TwitterApiIo-Api-Key", "X-Default-Accounts"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'accounts': {'type': 'array',
-                                 'items': {'type': 'string'},
-                                 'description': 'Twitter handles without @, e.g. '
-                                                "['openai', 'anthropicai']. Omit to use "
-                                                'the Default Accounts list configured on '
-                                                'the platform connection.'},
-                    'hours_back': {'type': 'number',
-                                   'description': 'Only tweets from the last N hours '
-                                                  '(default 24, 0 = no limit)',
-                                   'default': 24},
-                    'include_retweets': {'type': 'boolean',
-                                         'description': "Include the accounts' retweets "
-                                                        '(default true)',
-                                         'default': True},
-                    'include_replies': {'type': 'boolean',
-                                        'description': "Include the accounts' replies "
-                                                       '(default false)',
-                                        'default': False},
-                    'max_results': {'type': 'integer',
-                                    'description': 'Maximum tweets per batch of 10 '
-                                                   'accounts (default 50, max 100)',
-                                    'default': 50}}})
-@declare_output_schema({'properties': {'accounts': {'description': "Handle (lowercase) -> list of that account's "
-                                                                   'tweets, newest first',
-                                                    'type': 'object'},
-                                       'accounts_with_no_tweets': {'type': 'array'},
-                                       'total_results': {'type': 'integer'}},
-                        'type': 'object'})
-async def get_account_tweets(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "accounts": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Twitter handles without @, e.g. "
+                "['openai', 'anthropicai']. Omit to use "
+                "the Default Accounts list configured on "
+                "the platform connection.",
+            },
+            "hours_back": {
+                "type": "number",
+                "description": "Only tweets from the last N hours (default 24, 0 = no limit)",
+                "default": 24,
+            },
+            "include_retweets": {
+                "type": "boolean",
+                "description": "Include the accounts' retweets (default true)",
+                "default": True,
+            },
+            "include_replies": {
+                "type": "boolean",
+                "description": "Include the accounts' replies (default false)",
+                "default": False,
+            },
+            "max_results": {
+                "type": "integer",
+                "description": "Maximum tweets per batch of 10 accounts (default 50, max 100)",
+                "default": 50,
+            },
+        },
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "accounts": {
+                "description": "Handle (lowercase) -> list of that account's tweets, newest first",
+                "type": "object",
+            },
+            "accounts_with_no_tweets": {"type": "array"},
+            "total_results": {"type": "integer"},
+        },
+        "type": "object",
+    }
+)
+async def get_account_tweets(
+    credentials: dict[str, str],
     accounts: list[str] | None = None,
     hours_back: float = 24,
     include_retweets: bool = True,
@@ -342,36 +369,50 @@ async def get_account_tweets(credentials: dict[str, str],
     }
 
 
-
 # credential_headers: ['X-TwitterApiIo-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: _twitter_get_page() -> httpx.get against the advanced-search path.
 # The module contains no POST, PUT, PATCH or DELETE at all.
 @server.tool(
-    name='get_tweet_thread',
+    name="get_tweet_thread",
     description="Fetch a single tweet plus its replies — for deep-diving a competitor announcement or a thought leader's thread found via the search tools.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-TwitterApiIo-Api-Key'],
-    permission_group='default',
+    credential_headers=["X-TwitterApiIo-Api-Key"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'tweet_id': {'type': 'string',
-                                 'description': 'The tweet ID (the number at the end of a '
-                                                'tweet URL)'},
-                    'max_replies': {'type': 'integer',
-                                    'description': 'Maximum replies to fetch (default 20, '
-                                                   'max 100)',
-                                    'default': 20}},
-     'required': ['tweet_id']})
-@declare_output_schema({'properties': {'replies': {'description': 'Replies, newest first', 'type': 'array'},
-                                       'total_replies': {'type': 'integer'},
-                                       'tweet': {'description': 'The requested tweet', 'type': 'object'}},
-                        'type': 'object'})
-async def get_tweet_thread(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "tweet_id": {
+                "type": "string",
+                "description": "The tweet ID (the number at the end of a tweet URL)",
+            },
+            "max_replies": {
+                "type": "integer",
+                "description": "Maximum replies to fetch (default 20, max 100)",
+                "default": 20,
+            },
+        },
+        "required": ["tweet_id"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "replies": {"description": "Replies, newest first", "type": "array"},
+            "total_replies": {"type": "integer"},
+            "tweet": {"description": "The requested tweet", "type": "object"},
+        },
+        "type": "object",
+    }
+)
+async def get_tweet_thread(
+    credentials: dict[str, str],
     tweet_id: str,
     max_replies: int = 20,
 ) -> dict[str, Any]:
@@ -408,56 +449,77 @@ async def get_tweet_thread(credentials: dict[str, str],
     }
 
 
-
 # credential_headers: ['X-TwitterApiIo-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: _twitter_get_page() -> httpx.get against the advanced-search path.
 # The module contains no POST, PUT, PATCH or DELETE at all.
 @server.tool(
-    name='search_ai_trends',
+    name="search_ai_trends",
     description="High-engagement tweets about AI trends through a chosen lens — tech (models/tooling), business (enterprise adoption, analyst calls), or marketing (AI in marketing/ads/content) — or a custom topic. Filtered to tweets above an engagement threshold and ranked by engagement. Good for 'what's the AI world talking about today'.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-TwitterApiIo-Api-Key'],
-    permission_group='default',
+    credential_headers=["X-TwitterApiIo-Api-Key"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'lens': {'type': 'string',
-                             'enum': ['tech', 'business', 'marketing'],
-                             'description': 'Curated topic set to use: tech = '
-                                            'models/tooling/research, business = '
-                                            'enterprise adoption/strategy/analyst calls, '
-                                            'marketing = AI in marketing/ads/content '
-                                            '(default tech). Ignored when topic is set.',
-                             'default': 'tech'},
-                    'topic': {'type': 'string',
-                              'description': "Optional custom topic, e.g. 'multimodal "
-                                             "models' or 'AI coding agents'. Overrides "
-                                             'lens when set.',
-                              'default': ''},
-                    'min_likes': {'type': 'integer',
-                                  'description': 'Minimum likes for a tweet to qualify '
-                                                 '(default 100)',
-                                  'default': 100},
-                    'hours_back': {'type': 'number',
-                                   'description': 'Look-back window in hours (default 24)',
-                                   'default': 24},
-                    'language': {'type': 'string',
-                                 'description': "Language filter (default 'en', '' = any)",
-                                 'default': 'en'},
-                    'max_results': {'type': 'integer',
-                                    'description': 'Maximum tweets to return (default 30, '
-                                                   'max 100)',
-                                    'default': 30}}})
-@declare_output_schema({'properties': {'query': {'type': 'string'},
-                                       'total_results': {'type': 'integer'},
-                                       'tweets': {'description': 'Tweets sorted by likes, highest first',
-                                                  'type': 'array'}},
-                        'type': 'object'})
-async def search_ai_trends(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "lens": {
+                "type": "string",
+                "enum": ["tech", "business", "marketing"],
+                "description": "Curated topic set to use: tech = "
+                "models/tooling/research, business = "
+                "enterprise adoption/strategy/analyst calls, "
+                "marketing = AI in marketing/ads/content "
+                "(default tech). Ignored when topic is set.",
+                "default": "tech",
+            },
+            "topic": {
+                "type": "string",
+                "description": "Optional custom topic, e.g. 'multimodal "
+                "models' or 'AI coding agents'. Overrides "
+                "lens when set.",
+                "default": "",
+            },
+            "min_likes": {
+                "type": "integer",
+                "description": "Minimum likes for a tweet to qualify (default 100)",
+                "default": 100,
+            },
+            "hours_back": {
+                "type": "number",
+                "description": "Look-back window in hours (default 24)",
+                "default": 24,
+            },
+            "language": {
+                "type": "string",
+                "description": "Language filter (default 'en', '' = any)",
+                "default": "en",
+            },
+            "max_results": {
+                "type": "integer",
+                "description": "Maximum tweets to return (default 30, max 100)",
+                "default": 30,
+            },
+        },
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "query": {"type": "string"},
+            "total_results": {"type": "integer"},
+            "tweets": {"description": "Tweets sorted by likes, highest first", "type": "array"},
+        },
+        "type": "object",
+    }
+)
+async def search_ai_trends(
+    credentials: dict[str, str],
     lens: str = DEFAULT_LENS,
     topic: str = "",
     min_likes: int = 100,
@@ -496,47 +558,65 @@ async def search_ai_trends(credentials: dict[str, str],
     return {"tweets": tweets, "total_results": len(tweets), "query": query}
 
 
-
 # credential_headers: ['X-TwitterApiIo-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: _twitter_get_page() -> httpx.get against the advanced-search path.
 # The module contains no POST, PUT, PATCH or DELETE at all.
 @server.tool(
-    name='search_tweets',
+    name="search_tweets",
     description="Search tweets with Twitter advanced-search syntax (from:, min_faves:, lang:, exact phrases, OR, -filter:replies, etc.). The general-purpose tool when the curated ones don't fit. Costs scale with tweets returned, so keep max_results modest.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-TwitterApiIo-Api-Key'],
-    permission_group='default',
+    credential_headers=["X-TwitterApiIo-Api-Key"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'query': {'type': 'string',
-                              'description': "Advanced search query, e.g. 'from:openai' or "
-                                             '\'"AI agents" min_faves:500 lang:en\''},
-                    'query_type': {'type': 'string',
-                                   'enum': ['Latest', 'Top'],
-                                   'description': 'Latest = chronological, Top = highest '
-                                                  'engagement (default Latest)',
-                                   'default': 'Latest'},
-                    'hours_back': {'type': 'number',
-                                   'description': 'Only tweets from the last N hours. 0 '
-                                                  '(default) = no time filter. Ignored if '
-                                                  'the query already contains since/until '
-                                                  'operators.',
-                                   'default': 0},
-                    'max_results': {'type': 'integer',
-                                    'description': 'Maximum tweets to return (default 30, '
-                                                   'max 100)',
-                                    'default': 30}},
-     'required': ['query']})
-@declare_output_schema({'properties': {'query': {'description': 'The final query sent to the API', 'type': 'string'},
-                                       'total_results': {'type': 'integer'},
-                                       'tweets': {'description': 'Normalized tweets, newest first', 'type': 'array'}},
-                        'type': 'object'})
-async def search_tweets(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "Advanced search query, e.g. 'from:openai' or "
+                "'\"AI agents\" min_faves:500 lang:en'",
+            },
+            "query_type": {
+                "type": "string",
+                "enum": ["Latest", "Top"],
+                "description": "Latest = chronological, Top = highest engagement (default Latest)",
+                "default": "Latest",
+            },
+            "hours_back": {
+                "type": "number",
+                "description": "Only tweets from the last N hours. 0 "
+                "(default) = no time filter. Ignored if "
+                "the query already contains since/until "
+                "operators.",
+                "default": 0,
+            },
+            "max_results": {
+                "type": "integer",
+                "description": "Maximum tweets to return (default 30, max 100)",
+                "default": 30,
+            },
+        },
+        "required": ["query"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "query": {"description": "The final query sent to the API", "type": "string"},
+            "total_results": {"type": "integer"},
+            "tweets": {"description": "Normalized tweets, newest first", "type": "array"},
+        },
+        "type": "object",
+    }
+)
+async def search_tweets(
+    credentials: dict[str, str],
     query: str,
     query_type: str = "Latest",
     hours_back: float = 0,

@@ -56,7 +56,12 @@ import re
 from typing import Optional
 import sys
 from pathlib import Path
-from .tools._availability import DEFAULT_INTERVAL_MINUTES, DEFAULT_WINDOW_DAYS, MAX_PEOPLE, MAX_WINDOW_DAYS
+from .tools._availability import (
+    DEFAULT_INTERVAL_MINUTES,
+    DEFAULT_WINDOW_DAYS,
+    MAX_PEOPLE,
+    MAX_WINDOW_DAYS,
+)
 from .tools._constants import CREDENTIAL_HEADERS
 from .tools._when import WhenError
 from .tools._constants import CREDENTIAL_HEADERS, DEFAULT_EVENT_MINUTES, MAX_RESULTS_CAP
@@ -83,6 +88,7 @@ AVAILABILITY_CODES = {
     "4": "working_elsewhere",
 }
 
+
 def clean_emails(emails: Optional[List[str]]) -> List[str]:
     """Trim, lowercase, dedupe, and refuse an empty or oversized list."""
     seen: List[str] = []
@@ -98,16 +104,19 @@ def clean_emails(emails: Optional[List[str]]) -> List[str]:
         raise WhenError(f"At most {MAX_PEOPLE} people per call; got {len(seen)}")
     return seen
 
+
 def clamp_interval(minutes: Optional[int]) -> int:
     if minutes is None:
         return DEFAULT_INTERVAL_MINUTES
     return max(MIN_INTERVAL_MINUTES, min(int(minutes), MAX_INTERVAL_MINUTES))
+
 
 def check_window(start: datetime, end: datetime) -> None:
     if end <= start:
         raise WhenError("end_time must be after start_time")
     if end - start > timedelta(days=MAX_WINDOW_DAYS):
         raise WhenError(f"The window must be {MAX_WINDOW_DAYS} days or less")
+
 
 def build_payload(
     emails: List[str], start: datetime, end: datetime, tz_name: str, interval: int
@@ -120,6 +129,7 @@ def build_payload(
         "availabilityViewInterval": interval,
     }
 
+
 def _working_hours(raw: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     if not raw:
         return None
@@ -130,6 +140,7 @@ def _working_hours(raw: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
         "timezone": (raw.get("timeZone") or {}).get("name"),
     }
 
+
 def _busy_block(item: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "start": (item.get("start") or {}).get("dateTime"),
@@ -138,6 +149,7 @@ def _busy_block(item: Dict[str, Any]) -> Dict[str, Any]:
         # Present only when the caller may see the other person's details.
         "title": item.get("subject"),
     }
+
 
 def person_view(entry: Dict[str, Any]) -> Dict[str, Any]:
     """One getSchedule entry to a compact, honest view.
@@ -158,6 +170,7 @@ def person_view(entry: Dict[str, Any]) -> Dict[str, Any]:
         "working_hours": _working_hours(entry.get("workingHours")),
         "error": (error or {}).get("message") if error else None,
     }
+
 
 CREDENTIAL_HEADERS = [
     "X-Microsoft-Refresh-Token",
@@ -195,6 +208,7 @@ _OFFSET_RE = re.compile(r"^([+-])\s*(\d+)\s*([a-z]+)$", re.IGNORECASE)
 
 _IN_RE = re.compile(r"^in\s+(\d+)\s*([a-z]+)$", re.IGNORECASE)
 
+
 def zone(tz: Optional[str]):
     """The tzinfo for an IANA name, falling back to UTC on anything unusable."""
     name = (tz or DEFAULT_TZ).strip() or DEFAULT_TZ
@@ -208,14 +222,17 @@ def zone(tz: Optional[str]):
             f"Unknown timezone {name!r}. Pass an IANA name such as 'Asia/Dubai'."
         ) from None
 
+
 def now_in(tz: Optional[str]) -> datetime:
     return datetime.now(zone(tz))
+
 
 def _delta(amount: int, unit: str) -> timedelta:
     key = _UNITS.get(unit.lower())
     if not key:
         raise WhenError(f"Unknown time unit {unit!r}. Use minutes, hours, days or weeks.")
     return timedelta(**{key: amount})
+
 
 def resolve(value: str, tz: Optional[str], *, base: Optional[datetime] = None) -> datetime:
     """One expression to an aware datetime in `tz`.
@@ -261,6 +278,7 @@ def resolve(value: str, tz: Optional[str], *, base: Optional[datetime] = None) -
     # 14:00+05:30 as 14:00 UTC.
     return parsed.replace(tzinfo=tzinfo) if parsed.tzinfo is None else parsed.astimezone(tzinfo)
 
+
 def resolve_window(
     start: str,
     end: Optional[str],
@@ -297,6 +315,7 @@ def resolve_window(
         raise WhenError("end_time must be after start_time")
     return start_dt, end_dt
 
+
 _WHEN_DOC = (
     "ISO datetime (2026-08-21T09:00:00), or a relative expression resolved on the "
     "server: 'now', '+30m', '+2h', '+1d', or 'in 30 minutes'. Prefer the relative "
@@ -309,6 +328,7 @@ _TZ_DOC = (
     "relative offsets are measured from now in it, and results come back in it. "
     "Pass the user's own zone; it defaults to UTC only when unknown."
 )
+
 
 def _event_view(e: Dict[str, Any]) -> Dict[str, Any]:
     return {
@@ -333,62 +353,83 @@ def _event_view(e: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/calendar/events
 @server.tool(
-    name='create_event',
+    name="create_event",
     description="Create a calendar event. `start_time` accepts a relative expression, so a reminder 30 minutes out is start_time='+30m' - never compute that time yourself. Give the length with `duration_minutes` OR `end_time`, not both; with neither it is 30 minutes. Leave `attendees` empty for a personal slot: an attendee turns it into an invitation sent to someone else's inbox.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
-    permission_group='default',
+    credential_headers=[
+        "X-Microsoft-Refresh-Token",
+        "X-Microsoft-Client-Id",
+        "X-Microsoft-Client-Secret",
+        "X-Microsoft-Tenant-Id",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'title': {'type': 'string', 'description': 'Event title'},
-                    'start_time': {'type': 'string',
-                                   'description': 'ISO datetime (2026-08-21T09:00:00), or '
-                                                  'a relative expression resolved on the '
-                                                  "server: 'now', '+30m', '+2h', '+1d', or "
-                                                  "'in 30 minutes'. Prefer the relative "
-                                                  'form for anything expressed relative to '
-                                                  'now - do NOT compute the clock time '
-                                                  'yourself. Read in `timezone`.'},
-                    'end_time': {'type': 'string',
-                                 'description': 'Optional end. ISO datetime '
-                                                '(2026-08-21T09:00:00), or a relative '
-                                                "expression resolved on the server: 'now', "
-                                                "'+30m', '+2h', '+1d', or 'in 30 minutes'. "
-                                                'Prefer the relative form for anything '
-                                                'expressed relative to now - do NOT '
-                                                'compute the clock time yourself. Read in '
-                                                '`timezone`. A relative end is measured '
-                                                'from the START.'},
-                    'duration_minutes': {'type': 'integer',
-                                         'description': 'How long it runs, as an '
-                                                        'alternative to end_time'},
-                    'description': {'type': 'string', 'description': 'Event body'},
-                    'location': {'type': 'string', 'description': 'Event location'},
-                    'attendees': {'type': 'array',
-                                  'items': {'type': 'string'},
-                                  'description': 'Attendee emails. Omit for a personal '
-                                                 'slot.'},
-                    'is_online_meeting': {'type': 'boolean',
-                                          'description': 'Create a Teams meeting',
-                                          'default': False},
-                    'timezone': {'type': 'string',
-                                 'description': 'IANA timezone for this call, e.g. '
-                                                "'Asia/Dubai'. Naive times are read in it, "
-                                                'relative offsets are measured from now in '
-                                                'it, and results come back in it. Pass the '
-                                                "user's own zone; it defaults to UTC only "
-                                                'when unknown.'}},
-     'required': ['title', 'start_time']})
-async def create_event(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "title": {"type": "string", "description": "Event title"},
+            "start_time": {
+                "type": "string",
+                "description": "ISO datetime (2026-08-21T09:00:00), or "
+                "a relative expression resolved on the "
+                "server: 'now', '+30m', '+2h', '+1d', or "
+                "'in 30 minutes'. Prefer the relative "
+                "form for anything expressed relative to "
+                "now - do NOT compute the clock time "
+                "yourself. Read in `timezone`.",
+            },
+            "end_time": {
+                "type": "string",
+                "description": "Optional end. ISO datetime "
+                "(2026-08-21T09:00:00), or a relative "
+                "expression resolved on the server: 'now', "
+                "'+30m', '+2h', '+1d', or 'in 30 minutes'. "
+                "Prefer the relative form for anything "
+                "expressed relative to now - do NOT "
+                "compute the clock time yourself. Read in "
+                "`timezone`. A relative end is measured "
+                "from the START.",
+            },
+            "duration_minutes": {
+                "type": "integer",
+                "description": "How long it runs, as an alternative to end_time",
+            },
+            "description": {"type": "string", "description": "Event body"},
+            "location": {"type": "string", "description": "Event location"},
+            "attendees": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Attendee emails. Omit for a personal slot.",
+            },
+            "is_online_meeting": {
+                "type": "boolean",
+                "description": "Create a Teams meeting",
+                "default": False,
+            },
+            "timezone": {
+                "type": "string",
+                "description": "IANA timezone for this call, e.g. "
+                "'Asia/Dubai'. Naive times are read in it, "
+                "relative offsets are measured from now in "
+                "it, and results come back in it. Pass the "
+                "user's own zone; it defaults to UTC only "
+                "when unknown.",
+            },
+        },
+        "required": ["title", "start_time"],
+    }
+)
+async def create_event(
+    credentials: Dict[str, str],
     title: str,
     start_time: str,
     end_time: Optional[str] = None,
@@ -430,9 +471,7 @@ async def create_event(credentials: Dict[str, str],
         if is_online_meeting:
             event["onlineMeetingProvider"] = "teamsForBusiness"
 
-        created = await _graph_request(
-            credentials, "POST", "/me/calendar/events", json_data=event
-        )
+        created = await _graph_request(credentials, "POST", "/me/calendar/events", json_data=event)
         return {
             "success": True,
             "event_id": created.get("id"),
@@ -456,24 +495,32 @@ async def create_event(credentials: Dict[str, str],
         return {"success": False, "error": f"Failed to create event: {str(e)}"}
 
 
-
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /me/calendar/events/{event_id}
 @server.tool(
-    name='delete_event',
+    name="delete_event",
     description="Delete a calendar event by ID. Cancels it for any attendees.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
-    permission_group='default',
+    credential_headers=[
+        "X-Microsoft-Refresh-Token",
+        "X-Microsoft-Client-Id",
+        "X-Microsoft-Client-Secret",
+        "X-Microsoft-Tenant-Id",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'event_id': {'type': 'string', 'description': 'Event ID to delete'}},
-     'required': ['event_id']})
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {"event_id": {"type": "string", "description": "Event ID to delete"}},
+        "required": ["event_id"],
+    }
+)
 async def delete_event(credentials: Dict[str, str], event_id: str) -> Dict[str, Any]:
     """Delete an event."""
     try:
@@ -484,61 +531,82 @@ async def delete_event(credentials: Dict[str, str], event_id: str) -> Dict[str, 
         return {"success": False, "error": f"Failed to delete event: {str(e)}"}
 
 
-
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/calendar/getSchedule. One of Graph's read-only action
 # endpoints: it returns availability and changes no calendar.
 @server.tool(
-    name='get_free_busy',
+    name="get_free_busy",
     description="Free/busy for OTHER people's calendars, by email, over a window. Returns each person's busy blocks and an availability string, not their event details. Check `visible` per person first: someone outside the tenant or with a hidden calendar comes back not visible, with no blocks, which is NOT the same as free. Use list_events for the caller's own calendar. Up to 20 people and 14 days per call.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
-    permission_group='default',
+    credential_headers=[
+        "X-Microsoft-Refresh-Token",
+        "X-Microsoft-Client-Id",
+        "X-Microsoft-Client-Secret",
+        "X-Microsoft-Tenant-Id",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'emails': {'type': 'array',
-                               'items': {'type': 'string'},
-                               'description': 'Email addresses to check, at most 20'},
-                    'start_time': {'type': 'string',
-                                   'description': 'Window start. ISO datetime '
-                                                  '(2026-08-21T09:00:00), or a relative '
-                                                  'expression resolved on the server: '
-                                                  "'now', '+30m', '+2h', '+1d', or 'in 30 "
-                                                  "minutes'. Prefer the relative form for "
-                                                  'anything expressed relative to now - do '
-                                                  'NOT compute the clock time yourself. '
-                                                  'Read in `timezone`. Defaults to now.'},
-                    'end_time': {'type': 'string',
-                                 'description': 'Window end. ISO datetime '
-                                                '(2026-08-21T09:00:00), or a relative '
-                                                "expression resolved on the server: 'now', "
-                                                "'+30m', '+2h', '+1d', or 'in 30 minutes'. "
-                                                'Prefer the relative form for anything '
-                                                'expressed relative to now - do NOT '
-                                                'compute the clock time yourself. Read in '
-                                                '`timezone`. A relative end is measured '
-                                                'from the START. Defaults to 1 day after '
-                                                'the start.'},
-                    'interval_minutes': {'type': 'integer',
-                                         'description': 'Granularity of '
-                                                        '`availability_view`, one '
-                                                        'character per interval (default: '
-                                                        '30)',
-                                         'default': 30},
-                    'timezone': {'type': 'string',
-                                 'description': 'IANA timezone for this call, e.g. '
-                                                "'Asia/Dubai'. Naive times are read in it, "
-                                                'relative offsets are measured from now in '
-                                                'it, and results come back in it. Pass the '
-                                                "user's own zone; it defaults to UTC only "
-                                                'when unknown.'}},
-     'required': ['emails']})
-async def get_free_busy(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "emails": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Email addresses to check, at most 20",
+            },
+            "start_time": {
+                "type": "string",
+                "description": "Window start. ISO datetime "
+                "(2026-08-21T09:00:00), or a relative "
+                "expression resolved on the server: "
+                "'now', '+30m', '+2h', '+1d', or 'in 30 "
+                "minutes'. Prefer the relative form for "
+                "anything expressed relative to now - do "
+                "NOT compute the clock time yourself. "
+                "Read in `timezone`. Defaults to now.",
+            },
+            "end_time": {
+                "type": "string",
+                "description": "Window end. ISO datetime "
+                "(2026-08-21T09:00:00), or a relative "
+                "expression resolved on the server: 'now', "
+                "'+30m', '+2h', '+1d', or 'in 30 minutes'. "
+                "Prefer the relative form for anything "
+                "expressed relative to now - do NOT "
+                "compute the clock time yourself. Read in "
+                "`timezone`. A relative end is measured "
+                "from the START. Defaults to 1 day after "
+                "the start.",
+            },
+            "interval_minutes": {
+                "type": "integer",
+                "description": "Granularity of "
+                "`availability_view`, one "
+                "character per interval (default: "
+                "30)",
+                "default": 30,
+            },
+            "timezone": {
+                "type": "string",
+                "description": "IANA timezone for this call, e.g. "
+                "'Asia/Dubai'. Naive times are read in it, "
+                "relative offsets are measured from now in "
+                "it, and results come back in it. Pass the "
+                "user's own zone; it defaults to UTC only "
+                "when unknown.",
+            },
+        },
+        "required": ["emails"],
+    }
+)
+async def get_free_busy(
+    credentials: Dict[str, str],
     emails: List[str],
     start_time: Optional[str] = None,
     end_time: Optional[str] = None,
@@ -578,39 +646,53 @@ async def get_free_busy(credentials: Dict[str, str],
         return {"success": False, "error": f"Failed to get free/busy: {str(e)}"}
 
 
-
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/calendar/calendarView
 @server.tool(
-    name='list_events',
+    name="list_events",
     description="List calendar events for a date range. Day boundaries are computed in `timezone`, and times are returned in it, so 'today' means the caller's today rather than UTC's.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
-    permission_group='default',
+    credential_headers=[
+        "X-Microsoft-Refresh-Token",
+        "X-Microsoft-Client-Id",
+        "X-Microsoft-Client-Secret",
+        "X-Microsoft-Tenant-Id",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'date': {'type': 'string',
-                             'description': 'Start date YYYY-MM-DD (default: today in '
-                                            '`timezone`)'},
-                    'days': {'type': 'integer',
-                             'description': 'Days to fetch (default: 1)',
-                             'default': 1},
-                    'max_results': {'type': 'integer',
-                                    'description': 'Max events (default: 50)',
-                                    'default': 50},
-                    'timezone': {'type': 'string',
-                                 'description': 'IANA timezone for this call, e.g. '
-                                                "'Asia/Dubai'. Naive times are read in it, "
-                                                'relative offsets are measured from now in '
-                                                'it, and results come back in it. Pass the '
-                                                "user's own zone; it defaults to UTC only "
-                                                'when unknown.'}}})
-async def list_events(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "date": {
+                "type": "string",
+                "description": "Start date YYYY-MM-DD (default: today in `timezone`)",
+            },
+            "days": {"type": "integer", "description": "Days to fetch (default: 1)", "default": 1},
+            "max_results": {
+                "type": "integer",
+                "description": "Max events (default: 50)",
+                "default": 50,
+            },
+            "timezone": {
+                "type": "string",
+                "description": "IANA timezone for this call, e.g. "
+                "'Asia/Dubai'. Naive times are read in it, "
+                "relative offsets are measured from now in "
+                "it, and results come back in it. Pass the "
+                "user's own zone; it defaults to UTC only "
+                "when unknown.",
+            },
+        },
+    }
+)
+async def list_events(
+    credentials: Dict[str, str],
     date: Optional[str] = None,
     days: int = 1,
     max_results: int = 50,
@@ -656,7 +738,6 @@ async def list_events(credentials: Dict[str, str],
         return {"success": False, "error": f"Failed to list events: {str(e)}"}
 
 
-
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -665,32 +746,46 @@ async def list_events(credentials: Dict[str, str],
 # appending, and that attendees=[] removes everyone.
 # Evidence: PATCH /me/calendar/events/{event_id}
 @server.tool(
-    name='update_event_details',
+    name="update_event_details",
     description="Change an existing event's title, description, location, who is invited, or online-meeting status (`is_online_meeting`, e.g. to add or remove a Teams link). Needs the `event_id` from list_events. Send only the fields that change. `attendees` REPLACES the whole guest list, so to add someone send everyone who should be on the event, not just the new person - sending only the new person removes everybody else. This tool CANNOT move or resize an event - it has no time parameters at all, on purpose. To change when an event happens, call `update_event_time` instead, in a separate call. Renaming a meeting is never a reason to touch its time.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
-    permission_group='default',
+    credential_headers=[
+        "X-Microsoft-Refresh-Token",
+        "X-Microsoft-Client-Id",
+        "X-Microsoft-Client-Secret",
+        "X-Microsoft-Tenant-Id",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'event_id': {'type': 'string',
-                                 'description': 'Event ID from list_events'},
-                    'title': {'type': 'string', 'description': 'New title'},
-                    'description': {'type': 'string', 'description': 'New body'},
-                    'location': {'type': 'string', 'description': 'New location'},
-                    'attendees': {'type': 'array',
-                                  'items': {'type': 'string'},
-                                  'description': 'The COMPLETE guest list after the '
-                                                 'change, as email addresses. Replaces the '
-                                                 'existing list; omit to leave it '
-                                                 'untouched.'},
-                    'is_online_meeting': {'type': 'boolean',
-                                          'description': 'Turn this event into (true) or '
-                                                         'out of (false) a Teams meeting'}},
-     'required': ['event_id']})
-async def update_event_details(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string", "description": "Event ID from list_events"},
+            "title": {"type": "string", "description": "New title"},
+            "description": {"type": "string", "description": "New body"},
+            "location": {"type": "string", "description": "New location"},
+            "attendees": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "The COMPLETE guest list after the "
+                "change, as email addresses. Replaces the "
+                "existing list; omit to leave it "
+                "untouched.",
+            },
+            "is_online_meeting": {
+                "type": "boolean",
+                "description": "Turn this event into (true) or out of (false) a Teams meeting",
+            },
+        },
+        "required": ["event_id"],
+    }
+)
+async def update_event_details(
+    credentials: Dict[str, str],
     event_id: str,
     title: Optional[str] = None,
     description: Optional[str] = None,
@@ -771,7 +866,6 @@ async def update_event_details(credentials: Dict[str, str],
         return {"success": False, "error": f"Failed to update event: {str(e)}"}
 
 
-
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -779,47 +873,65 @@ async def update_event_details(credentials: Dict[str, str],
 # end are gone.
 # Evidence: PATCH /me/calendar/events/{event_id}
 @server.tool(
-    name='update_event_time',
+    name="update_event_time",
     description="Move or resize an existing event: start time, end time, or duration. Needs the `event_id` from list_events. `start_time` accepts the same relative expressions as create_event. To shift an event, pass the new absolute start rather than an offset - a relative offset here is measured from NOW, not from the event's current time. This tool has no title/description/location/is_online_meeting parameters at all - for those, call `update_event_details` instead, in a separate call. Never call this tool just because a title, description or location changed.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
-    permission_group='default',
+    credential_headers=[
+        "X-Microsoft-Refresh-Token",
+        "X-Microsoft-Client-Id",
+        "X-Microsoft-Client-Secret",
+        "X-Microsoft-Tenant-Id",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'event_id': {'type': 'string',
-                                 'description': 'Event ID from list_events'},
-                    'start_time': {'type': 'string',
-                                   'description': 'ISO datetime (2026-08-21T09:00:00), or '
-                                                  'a relative expression resolved on the '
-                                                  "server: 'now', '+30m', '+2h', '+1d', or "
-                                                  "'in 30 minutes'. Prefer the relative "
-                                                  'form for anything expressed relative to '
-                                                  'now - do NOT compute the clock time '
-                                                  'yourself. Read in `timezone`.'},
-                    'end_time': {'type': 'string',
-                                 'description': 'New end. ISO datetime '
-                                                '(2026-08-21T09:00:00), or a relative '
-                                                "expression resolved on the server: 'now', "
-                                                "'+30m', '+2h', '+1d', or 'in 30 minutes'. "
-                                                'Prefer the relative form for anything '
-                                                'expressed relative to now - do NOT '
-                                                'compute the clock time yourself. Read in '
-                                                '`timezone`.'},
-                    'duration_minutes': {'type': 'integer',
-                                         'description': 'New length, as an alternative to '
-                                                        'end_time (requires start_time)'},
-                    'timezone': {'type': 'string',
-                                 'description': 'IANA timezone for this call, e.g. '
-                                                "'Asia/Dubai'. Naive times are read in it, "
-                                                'relative offsets are measured from now in '
-                                                'it, and results come back in it. Pass the '
-                                                "user's own zone; it defaults to UTC only "
-                                                'when unknown.'}},
-     'required': ['event_id']})
-async def update_event_time(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string", "description": "Event ID from list_events"},
+            "start_time": {
+                "type": "string",
+                "description": "ISO datetime (2026-08-21T09:00:00), or "
+                "a relative expression resolved on the "
+                "server: 'now', '+30m', '+2h', '+1d', or "
+                "'in 30 minutes'. Prefer the relative "
+                "form for anything expressed relative to "
+                "now - do NOT compute the clock time "
+                "yourself. Read in `timezone`.",
+            },
+            "end_time": {
+                "type": "string",
+                "description": "New end. ISO datetime "
+                "(2026-08-21T09:00:00), or a relative "
+                "expression resolved on the server: 'now', "
+                "'+30m', '+2h', '+1d', or 'in 30 minutes'. "
+                "Prefer the relative form for anything "
+                "expressed relative to now - do NOT "
+                "compute the clock time yourself. Read in "
+                "`timezone`.",
+            },
+            "duration_minutes": {
+                "type": "integer",
+                "description": "New length, as an alternative to end_time (requires start_time)",
+            },
+            "timezone": {
+                "type": "string",
+                "description": "IANA timezone for this call, e.g. "
+                "'Asia/Dubai'. Naive times are read in it, "
+                "relative offsets are measured from now in "
+                "it, and results come back in it. Pass the "
+                "user's own zone; it defaults to UTC only "
+                "when unknown.",
+            },
+        },
+        "required": ["event_id"],
+    }
+)
+async def update_event_time(
+    credentials: Dict[str, str],
     event_id: str,
     start_time: Optional[str] = None,
     end_time: Optional[str] = None,
@@ -903,7 +1015,7 @@ async def update_event_time(credentials: Dict[str, str],
 # check is a query, not a memory: look for the quoted name in
 # `use_cases.workflow_json` and `agents.config_json` on every cluster.
 @server.tool(
-    name='update_event',
+    name="update_event",
     description=(
         "Deprecated alias for update_event_details and update_event_time; "
         "prefer those. Change an existing event: time, title, description, "
@@ -922,27 +1034,42 @@ async def update_event_time(credentials: Dict[str, str],
     ),
     # Without these the alias received no credentials and failed on every
     # call with "Missing X-Microsoft-Refresh-Token header".
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
-    permission_group='default',
+    credential_headers=[
+        "X-Microsoft-Refresh-Token",
+        "X-Microsoft-Client-Id",
+        "X-Microsoft-Client-Secret",
+        "X-Microsoft-Tenant-Id",
+    ],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {
-        'event_id': {'type': 'string', 'description': 'Event ID from list_events'},
-        'title': {'type': 'string', 'description': 'New title'},
-        'start_time': {'type': 'string', 'description': 'New start time.'},
-        'end_time': {'type': 'string', 'description': 'New end time.'},
-        'duration_minutes': {'type': 'integer',
-                             'description': 'New length, as an alternative to '
-                                            'end_time (requires start_time)'},
-        'description': {'type': 'string', 'description': 'New body'},
-        'location': {'type': 'string', 'description': 'New location'},
-        'attendees': {'type': 'array', 'items': {'type': 'string'},
-                      'description': 'The COMPLETE guest list after the change, as '
-                                     'email addresses. Replaces the existing list; '
-                                     'omit to leave it untouched.'},
-        'timezone': {'type': 'string', 'description': 'IANA timezone name.'}},
-     'required': ['event_id']})
-async def update_event(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string", "description": "Event ID from list_events"},
+            "title": {"type": "string", "description": "New title"},
+            "start_time": {"type": "string", "description": "New start time."},
+            "end_time": {"type": "string", "description": "New end time."},
+            "duration_minutes": {
+                "type": "integer",
+                "description": "New length, as an alternative to end_time (requires start_time)",
+            },
+            "description": {"type": "string", "description": "New body"},
+            "location": {"type": "string", "description": "New location"},
+            "attendees": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "The COMPLETE guest list after the change, as "
+                "email addresses. Replaces the existing list; "
+                "omit to leave it untouched.",
+            },
+            "timezone": {"type": "string", "description": "IANA timezone name."},
+        },
+        "required": ["event_id"],
+    }
+)
+async def update_event(
+    credentials: Dict[str, str],
     event_id: str,
     title: Optional[str] = None,
     start_time: Optional[str] = None,

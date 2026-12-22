@@ -61,7 +61,9 @@ def filename_from_disposition(header: str) -> Optional[str]:
             return name
     plain = re.search(r'(?<![\w*])filename\s*=\s*("([^"]*)"|[^;]*)', header, re.IGNORECASE)
     if plain:
-        name = (plain.group(2) if plain.group(2) is not None else plain.group(1)).strip().strip("\"'")
+        name = (
+            (plain.group(2) if plain.group(2) is not None else plain.group(1)).strip().strip("\"'")
+        )
         if name:
             return name
     return None

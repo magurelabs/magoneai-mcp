@@ -25,8 +25,20 @@ ISSUE = {
     "children": {"nodes": []},
     "comments": {
         "nodes": [
-            {"id": "c-2", "body": "second", "url": "u2", "createdAt": "2026-09-21", "user": {"name": "b"}},
-            {"id": "c-1", "body": "first", "url": "u1", "createdAt": "2026-09-20", "user": {"name": "a"}},
+            {
+                "id": "c-2",
+                "body": "second",
+                "url": "u2",
+                "createdAt": "2026-09-21",
+                "user": {"name": "b"},
+            },
+            {
+                "id": "c-1",
+                "body": "first",
+                "url": "u1",
+                "createdAt": "2026-09-20",
+                "user": {"name": "a"},
+            },
         ]
     },
 }

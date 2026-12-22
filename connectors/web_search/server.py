@@ -95,6 +95,7 @@ WEB_FOCUS_READ_CHARS = int(os.getenv("WEB_FOCUS_READ_CHARS", "120000"))
 def _crawl4ai_configured() -> bool:
     return bool(CRAWL4AI_URL.strip())
 
+
 _MARKDOWN_GENERATOR_CONFIG = {
     "type": "DefaultMarkdownGenerator",
     "params": {
@@ -104,15 +105,19 @@ _MARKDOWN_GENERATOR_CONFIG = {
 
 _DOT_LINE = re.compile(r"^\s*[-*]\s*\d+\s*$")
 
+
 def _strip_slider_dots(md: str) -> str:
     """Drop slider/carousel pagination-dot lines that survive extraction."""
     return "\n".join(line for line in md.splitlines() if not _DOT_LINE.match(line))
 
+
 _EMPTY_BULLET = re.compile(r"^\s*[-*+]\s*$")
+
 
 def _strip_empty_bullets(md: str) -> str:
     """Drop bullet-marker lines with no content after them."""
     return "\n".join(line for line in md.splitlines() if not _EMPTY_BULLET.match(line))
+
 
 SERPER_API_KEY = os.getenv("SERPER_API_KEY", "")
 
@@ -122,6 +127,7 @@ _SERPER_PAGE_SIZE = 10
 
 _SERPER_MAX_PAGES = 3
 
+
 def _serper_key(credentials: dict | None = None) -> str:
     if credentials:
         from_caller = credentials.get("serper_api_key")
@@ -129,11 +135,13 @@ def _serper_key(credentials: dict | None = None) -> str:
             return str(from_caller)
     return os.getenv("SERPER_API_KEY", "") or SERPER_API_KEY
 
+
 def _web_search_provider(credentials: dict | None = None) -> str:
     explicit = os.getenv("WEB_SEARCH_PROVIDER", "").strip().lower()
     if explicit:
         return explicit
     return "serper" if _serper_key(credentials) else "searxng"
+
 
 PERPLEXITY_API_KEY = os.getenv("PERPLEXITY_API_KEY", "")
 
@@ -156,6 +164,7 @@ _ENGINE_FAILS: dict[str, dict[str, float]] = {}
 _ENGINE_FAIL_THRESHOLD = int(os.getenv("SEARXNG_ENGINE_FAIL_THRESHOLD", "2"))
 
 _ENGINE_FAIL_COOLDOWN_SEC = int(os.getenv("SEARXNG_ENGINE_COOLDOWN_SEC", "600"))
+
 
 def _enrich_result(item: dict) -> dict:
     """Add a usable ``image_url`` and ``source_domain`` to a result dict.
@@ -185,6 +194,7 @@ def _enrich_result(item: dict) -> dict:
         item["image_url"] = img
     return item
 
+
 def _finalize(
     results: list[dict], query: str, provider: str, reported_total: int | None = None
 ) -> dict[str, Any]:
@@ -207,6 +217,7 @@ def _finalize(
     if not results:
         out["note"] = "no_results"
     return out
+
 
 def _serper_error(exc: BaseException) -> str:
     """Map a Serper failure to a message the agent can act on.
@@ -237,6 +248,7 @@ def _serper_error(exc: BaseException) -> str:
             detail = ""
         return f"Serper rejected the query{': ' + detail if detail else ''}."
     return f"Serper search failed: {type(exc).__name__}"
+
 
 async def _serper_web_search(
     api_key: str,
@@ -322,10 +334,12 @@ async def _serper_web_search(
 
     return _finalize(_build_results(raw, num_results), query, "serper", len(raw))
 
+
 def _build_results(raw: list[dict], num_results: int) -> list[dict]:
     """Return deduped + enriched SearXNG results, sliced to the requested count."""
     deduped = _dedupe_results(raw)
     return [_enrich_result(r) for r in deduped[:num_results]]
+
 
 def _normalize_url(url: str) -> str:
     if not url:
@@ -352,6 +366,7 @@ def _normalize_url(url: str) -> str:
     except Exception:
         return ""
 
+
 def _dedupe_results(results: list[dict]) -> list[dict]:
     seen: set[str] = set()
     output: list[dict] = []
@@ -364,6 +379,7 @@ def _dedupe_results(results: list[dict]) -> list[dict]:
         output.append(item)
     return output
 
+
 def _record_engine_fail(engine: str) -> None:
     if not engine:
         return
@@ -374,9 +390,11 @@ def _record_engine_fail(engine: str) -> None:
         entry["until"] = now + _ENGINE_FAIL_COOLDOWN_SEC
     _ENGINE_FAILS[engine] = entry
 
+
 def _engine_cooldown_list() -> list[str]:
     now = time.time()
     return [name for name, v in _ENGINE_FAILS.items() if v.get("until", 0) > now]
+
 
 async def _searxng_request(params: dict[str, Any]) -> dict[str, Any]:
     import httpx
@@ -399,6 +417,7 @@ async def _searxng_request(params: dict[str, Any]) -> dict[str, Any]:
                 continue
             raise
 
+
 def _prepare_language(language: str | None, region: str | None) -> str:
     lang = (language or "").strip() or DEFAULT_LANGUAGE
     reg = (region or "").strip() or DEFAULT_REGION
@@ -406,16 +425,19 @@ def _prepare_language(language: str | None, region: str | None) -> str:
         return f"{lang.lower()}-{reg.upper()}"
     return lang
 
+
 def _prepare_categories(categories: list[str] | None, default_category: str) -> str:
     if not categories:
         return default_category
     return ",".join([c.strip() for c in categories if c and c.strip()])
+
 
 def _prepare_engines(engines: list[str] | None) -> str | None:
     if not engines:
         return None
     joined = ",".join([e.strip() for e in engines if e and e.strip()])
     return joined or None
+
 
 def _truncate_content(content: str, max_chars: int) -> str:
     """Truncate content at the last full stop within max_chars."""
@@ -424,7 +446,9 @@ def _truncate_content(content: str, max_chars: int) -> str:
     cut = content.rfind(".", 0, max_chars)
     return content[: cut + 1] if cut != -1 else content[:max_chars]
 
+
 _MIN_CONTENT_LENGTH = 50
+
 
 class RedirectBlocked(Exception):
     """A fetch was redirected to an address the SSRF check refuses."""
@@ -474,7 +498,7 @@ def _pinning_args(url: str, extra_args: list[str] | None) -> list[str]:
                 "extra_args accepts only --host-resolver-rules pinning the URL's host; "
                 f"refused: {str(arg)[:80]!r}"
             )
-        for rule in arg[len(_RESOLVER_FLAG):].split(","):
+        for rule in arg[len(_RESOLVER_FLAG) :].split(","):
             parts = rule.strip().split()
             if len(parts) != 3 or parts[0].upper() != "MAP" or parts[1].lower() != host:
                 raise ValueError(
@@ -485,7 +509,9 @@ def _pinning_args(url: str, extra_args: list[str] | None) -> list[str]:
             try:
                 validate_url(f"http://{literal}/")
             except (SSRFBlocked, InvalidURL) as exc:
-                raise ValueError(f"extra_args may not pin {host} to a blocked address: {exc}") from exc
+                raise ValueError(
+                    f"extra_args may not pin {host} to a blocked address: {exc}"
+                ) from exc
     return list(extra_args)
 
 
@@ -612,6 +638,7 @@ async def _fetch_via_crawl4ai(url: str, max_chars: int) -> str:
     except Exception:
         return ""
 
+
 async def _fetch_page_content(url: str, max_chars: int = 8000) -> tuple[str, str]:
     """Fetch a URL and extract meaningful content. Returns (content, kind).
 
@@ -641,6 +668,7 @@ async def _fetch_page_content(url: str, max_chars: int = 8000) -> tuple[str, str
     if len(fallback) >= _MIN_CONTENT_LENGTH:
         return fallback, "html"
     raise err
+
 
 async def _fetch_via_crawl4ai_rich(
     url: str,
@@ -752,71 +780,86 @@ async def _fetch_via_crawl4ai_rich(
         return {"success": False, "error": f"crawl4ai call failed: {e}"}
 
 
-
-
-
-
 # credential_headers: ['X-Perplexity-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint corrected to True - POST to a search API; a search POST changes nothing.
 @server.tool(
-    name='perplexity_search',
+    name="perplexity_search",
     description="Search the web via Perplexity's Search API. Returns ranked results with rich pre-extracted content snippets — often eliminates the need for a follow-up scrape_url call. Supports batch queries (up to 5), domain allow/deny lists, and date-range filters.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Perplexity-Api-Key'],
-    permission_group='default',
+    credential_headers=["X-Perplexity-Api-Key"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'query': {'oneOf': [{'type': 'string'},
-                                        {'type': 'array',
-                                         'items': {'type': 'string'},
-                                         'maxItems': 5}],
-                              'description': 'Search query — a single string or up to 5 '
-                                             'strings for batch'},
-                    'max_results': {'type': 'integer',
-                                    'description': 'Max results to return (1-20, default '
-                                                   '10)',
-                                    'default': 10},
-                    'max_tokens_per_page': {'type': 'integer',
-                                            'description': 'Max tokens of content '
-                                                           'extracted per page (default '
-                                                           '4096)',
-                                            'default': 4096},
-                    'country': {'type': 'string',
-                                'description': 'ISO 3166-1 alpha-2 country code, e.g. '
-                                               "'US', 'GB'"},
-                    'search_language_filter': {'type': 'array',
-                                               'items': {'type': 'string'},
-                                               'description': 'ISO 639-1 language codes to '
-                                                              'restrict results to'},
-                    'search_domain_filter': {'type': 'array',
-                                             'items': {'type': 'string'},
-                                             'description': 'Up to 20 domains. Use plain '
-                                                            'domain for allowlist or '
-                                                            "'-domain' prefix for denylist "
-                                                            '— do not mix'},
-                    'search_recency_filter': {'type': 'string',
-                                              'enum': ['hour',
-                                                       'day',
-                                                       'week',
-                                                       'month',
-                                                       'year'],
-                                              'description': 'Recency filter'},
-                    'search_after_date_filter': {'type': 'string',
-                                                 'description': 'Results published after '
-                                                                'this date (MM/DD/YYYY)'},
-                    'search_before_date_filter': {'type': 'string',
-                                                  'description': 'Results published before '
-                                                                 'this date (MM/DD/YYYY)'}},
-     'required': ['query']})
-@declare_output_schema({'properties': {'query': {},
-                                       'results': {'items': {'type': 'object'}, 'type': 'array'},
-                                       'total_results': {'type': 'integer'}},
-                        'type': 'object'})
-async def perplexity_search(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "query": {
+                "oneOf": [
+                    {"type": "string"},
+                    {"type": "array", "items": {"type": "string"}, "maxItems": 5},
+                ],
+                "description": "Search query — a single string or up to 5 strings for batch",
+            },
+            "max_results": {
+                "type": "integer",
+                "description": "Max results to return (1-20, default 10)",
+                "default": 10,
+            },
+            "max_tokens_per_page": {
+                "type": "integer",
+                "description": "Max tokens of content extracted per page (default 4096)",
+                "default": 4096,
+            },
+            "country": {
+                "type": "string",
+                "description": "ISO 3166-1 alpha-2 country code, e.g. 'US', 'GB'",
+            },
+            "search_language_filter": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "ISO 639-1 language codes to restrict results to",
+            },
+            "search_domain_filter": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Up to 20 domains. Use plain "
+                "domain for allowlist or "
+                "'-domain' prefix for denylist "
+                "— do not mix",
+            },
+            "search_recency_filter": {
+                "type": "string",
+                "enum": ["hour", "day", "week", "month", "year"],
+                "description": "Recency filter",
+            },
+            "search_after_date_filter": {
+                "type": "string",
+                "description": "Results published after this date (MM/DD/YYYY)",
+            },
+            "search_before_date_filter": {
+                "type": "string",
+                "description": "Results published before this date (MM/DD/YYYY)",
+            },
+        },
+        "required": ["query"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "query": {},
+            "results": {"items": {"type": "object"}, "type": "array"},
+            "total_results": {"type": "integer"},
+        },
+        "type": "object",
+    }
+)
+async def perplexity_search(
+    credentials: dict[str, str],
     query: str | list[str],
     max_results: int = 10,
     max_tokens_per_page: int = 4096,
@@ -865,9 +908,7 @@ async def perplexity_search(credentials: dict[str, str],
     if search_recency_filter:
         if search_recency_filter not in _ALLOWED_PPLX_RECENCY:
             return {
-                "error": (
-                    f"search_recency_filter must be one of: {sorted(_ALLOWED_PPLX_RECENCY)}"
-                )
+                "error": (f"search_recency_filter must be one of: {sorted(_ALLOWED_PPLX_RECENCY)}")
             }
         payload["search_recency_filter"] = search_recency_filter
     for name, value in (
@@ -911,68 +952,87 @@ async def perplexity_search(credentials: dict[str, str],
     }
 
 
-
 # credential_headers: []
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint corrected to True - fetches a URL; reading a page changes no state.
 @server.tool(
-    name='scrape_url',
+    name="scrape_url",
     description="Fetch a URL and extract its text content. Use this after search_web or search_news to read a specific result. Pass `focus` (what you need from the page, in a few words) to get only the matching sections of a long page or PDF instead of its first pages. Pass return_full=true for KB-style ingestion (full markdown, link graph, title, status).",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    permission_group='default',
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'url': {'type': 'string', 'description': 'The URL to scrape'},
-                    'focus': {'type': 'string',
-                              'description': 'What you need from the page, in a few '
-                                             'words (for example the entity and the '
-                                             'fact). The whole page is read and only '
-                                             'the sections that match are returned, '
-                                             'in page order. Ignored when '
-                                             'return_full=true.'},
-                    'max_chars': {'type': 'integer',
-                                  'description': 'Max characters to return, stopping at '
-                                                 'the last full stop (default 8000, '
-                                                 'capped by the deployment). Ignored when '
-                                                 'return_full=true.',
-                                  'default': 8000},
-                    'return_full': {'type': 'boolean',
-                                    'description': 'When true, return the full markdown '
-                                                   'plus parsed links, title, status code, '
-                                                   'and final post-redirect URL. Used by '
-                                                   'KB URL ingestion to enable multi-page '
-                                                   'BFS crawl. Defaults to false for '
-                                                   'backwards compatibility with search '
-                                                   'flows.',
-                                    'default': False},
-                    'extra_args': {'type': 'array',
-                                   'items': {'type': 'string'},
-                                   'description': 'Optional Chromium flags forwarded to '
-                                                  "Crawl4AI's BrowserConfig.extra_args. "
-                                                  'Used by KB ingestion to pin DNS via '
-                                                  '--host-resolver-rules as SSRF '
-                                                  'defense-in-depth. Ignored when '
-                                                  'return_full=false.'}},
-     'required': ['url']})
-@declare_output_schema({'properties': {'char_count': {'type': 'integer'},
-                                       'content': {'type': 'string'},
-                                       'content_type': {'type': 'string'},
-                                       'error_code': {'type': 'string'},
-                                       'final_url': {'type': 'string'},
-                                       'focused': {'type': 'boolean'},
-                                       'source_char_count': {'type': 'integer'},
-                                       'links': {'items': {'type': 'string'}, 'type': 'array'},
-                                       'matched_terms': {'items': {'type': 'string'},
-                                                         'type': 'array'},
-                                       'markdown': {'type': 'string'},
-                                       'status_code': {'type': 'integer'},
-                                       'title': {'type': 'string'},
-                                       'url': {'type': 'string'}},
-                        'type': 'object'})
-async def scrape_url(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "url": {"type": "string", "description": "The URL to scrape"},
+            "focus": {
+                "type": "string",
+                "description": "What you need from the page, in a few "
+                "words (for example the entity and the "
+                "fact). The whole page is read and only "
+                "the sections that match are returned, "
+                "in page order. Ignored when "
+                "return_full=true.",
+            },
+            "max_chars": {
+                "type": "integer",
+                "description": "Max characters to return, stopping at "
+                "the last full stop (default 8000, "
+                "capped by the deployment). Ignored when "
+                "return_full=true.",
+                "default": 8000,
+            },
+            "return_full": {
+                "type": "boolean",
+                "description": "When true, return the full markdown "
+                "plus parsed links, title, status code, "
+                "and final post-redirect URL. Used by "
+                "KB URL ingestion to enable multi-page "
+                "BFS crawl. Defaults to false for "
+                "backwards compatibility with search "
+                "flows.",
+                "default": False,
+            },
+            "extra_args": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Optional Chromium flags forwarded to "
+                "Crawl4AI's BrowserConfig.extra_args. "
+                "Used by KB ingestion to pin DNS via "
+                "--host-resolver-rules as SSRF "
+                "defense-in-depth. Ignored when "
+                "return_full=false.",
+            },
+        },
+        "required": ["url"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "char_count": {"type": "integer"},
+            "content": {"type": "string"},
+            "content_type": {"type": "string"},
+            "error_code": {"type": "string"},
+            "final_url": {"type": "string"},
+            "focused": {"type": "boolean"},
+            "source_char_count": {"type": "integer"},
+            "links": {"items": {"type": "string"}, "type": "array"},
+            "matched_terms": {"items": {"type": "string"}, "type": "array"},
+            "markdown": {"type": "string"},
+            "status_code": {"type": "integer"},
+            "title": {"type": "string"},
+            "url": {"type": "string"},
+        },
+        "type": "object",
+    }
+)
+async def scrape_url(
+    credentials: dict[str, str],
     url: str,
     max_chars: int = 8000,
     return_full: bool = False,
@@ -998,7 +1058,10 @@ async def scrape_url(credentials: dict[str, str],
         }
     except SSRFBlocked as exc:
         logger.warning("scrape_url.blocked", url=url)
-        return {"error": f"Refused to scrape URL: address is blocked ({exc})", "error_code": BLOCKED_URL}
+        return {
+            "error": f"Refused to scrape URL: address is blocked ({exc})",
+            "error_code": BLOCKED_URL,
+        }
     except InvalidURL as exc:
         return {"error": f"Refused to scrape URL: {exc}", "error_code": FETCH_FAILED}
 
@@ -1068,7 +1131,6 @@ async def scrape_url(credentials: dict[str, str],
         "matched_terms": matched_terms,
         "source_char_count": len(content),
     }
-
 
 
 async def run_web_search(
@@ -1151,7 +1213,6 @@ async def run_web_search(
     return _finalize(results, query, "searxng", data.get("number_of_results"))
 
 
-
 # credential_headers: ['X-Serper-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
@@ -1159,59 +1220,80 @@ async def run_web_search(
 # A search that uses POST is still a read: the only state it touches
 # is an in-process _ENGINE_FAILS dict that is never persisted.
 @server.tool(
-    name='search_web',
+    name="search_web",
     description="Search the web using a self-hosted SearXNG metasearch engine. Aggregates results from Google, Bing, DuckDuckGo and more — no API key needed. Use scrape_url to fetch full content from any result URL.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Serper-Api-Key'],
-    permission_group='default',
+    credential_headers=["X-Serper-Api-Key"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'query': {'type': 'string', 'description': 'Search query'},
-                    'num_results': {'type': 'integer',
-                                    'description': 'Maximum number of results to return '
-                                                   '(default 10, max 50)',
-                                    'default': 10},
-                    'language': {'type': 'string',
-                                 'description': "Language code for results, e.g. 'en', "
-                                                "'de', 'fr' (default 'en')",
-                                 'default': 'en'},
-                    'region': {'type': 'string',
-                               'description': 'Region code to pair with language, e.g. '
-                                              "'US' (optional)"},
-                    'time_range': {'type': 'string',
-                                   'description': 'Recency filter: day, week, month, or '
-                                                  'year. Omit (default) for ALL-TIME '
-                                                  'results - use a range ONLY for '
-                                                  'time-sensitive queries like latest '
-                                                  'news. For '
-                                                  'person/company/definition/evergreen '
-                                                  'lookups do NOT set this, or good older '
-                                                  'pages get filtered out.',
-                                   'default': ''},
-                    'safe_search': {'type': 'integer',
-                                    'description': 'Safe search level: 0 (off), 1 '
-                                                   '(moderate), 2 (strict) (default 1)',
-                                    'default': 1},
-                    'engines': {'type': 'array',
-                                'items': {'type': 'string'},
-                                'description': 'Optional list of engines to use (reduces '
-                                               'requests when set)'},
-                    'categories': {'type': 'array',
-                                   'items': {'type': 'string'},
-                                   'description': 'Optional list of categories to use '
-                                                  '(default: general)'}},
-     'required': ['query']})
-@declare_output_schema({'description': 'Web search results',
-                        'properties': {'note': {'type': 'string'},
-                                       'provider': {'type': 'string'},
-                                       'query': {'type': 'string'},
-                                       'results': {'type': 'array'},
-                                       'total_results': {'type': 'integer'}},
-                        'type': 'object'})
-async def search_web(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "Search query"},
+            "num_results": {
+                "type": "integer",
+                "description": "Maximum number of results to return (default 10, max 50)",
+                "default": 10,
+            },
+            "language": {
+                "type": "string",
+                "description": "Language code for results, e.g. 'en', 'de', 'fr' (default 'en')",
+                "default": "en",
+            },
+            "region": {
+                "type": "string",
+                "description": "Region code to pair with language, e.g. 'US' (optional)",
+            },
+            "time_range": {
+                "type": "string",
+                "description": "Recency filter: day, week, month, or "
+                "year. Omit (default) for ALL-TIME "
+                "results - use a range ONLY for "
+                "time-sensitive queries like latest "
+                "news. For "
+                "person/company/definition/evergreen "
+                "lookups do NOT set this, or good older "
+                "pages get filtered out.",
+                "default": "",
+            },
+            "safe_search": {
+                "type": "integer",
+                "description": "Safe search level: 0 (off), 1 (moderate), 2 (strict) (default 1)",
+                "default": 1,
+            },
+            "engines": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Optional list of engines to use (reduces requests when set)",
+            },
+            "categories": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Optional list of categories to use (default: general)",
+            },
+        },
+        "required": ["query"],
+    }
+)
+@declare_output_schema(
+    {
+        "description": "Web search results",
+        "properties": {
+            "note": {"type": "string"},
+            "provider": {"type": "string"},
+            "query": {"type": "string"},
+            "results": {"type": "array"},
+            "total_results": {"type": "integer"},
+        },
+        "type": "object",
+    }
+)
+async def search_web(
+    credentials: dict[str, str],
     query: str,
     num_results: int = 10,
     language: str = "en",
@@ -1234,14 +1316,13 @@ async def search_web(credentials: dict[str, str],
     )
 
 
-
 # credential_headers: ['X-Serper-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False. Every query goes through
 # run_web_search (a search read) and every page through _fetch_page_content
 # (GET only, SSRF-guarded); the only state touched is an in-process page cache.
 @server.tool(
-    name='web_research',
+    name="web_research",
     description=(
         "Research a question on the web in ONE call: runs up to 5 search queries in "
         "parallel, reads the best few pages in parallel (PDFs and official sites "
@@ -1255,49 +1336,71 @@ async def search_web(credentials: dict[str, str],
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Serper-Api-Key'],
-    permission_group='default',
+    credential_headers=["X-Serper-Api-Key"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'queries': {'type': 'array',
-                                'items': {'type': 'string'},
-                                'minItems': 1,
-                                'maxItems': 5,
-                                'description': '1 to 5 specific search queries covering '
-                                               'everything needed.'},
-                    'max_pages': {'type': 'integer',
-                                  'description': 'How many pages to read (default 5, max 8).',
-                                  'default': 5},
-                    'region': {'type': 'string',
-                               'description': "Optional two-letter region for local "
-                                              "results, e.g. 'ae'."},
-                    'language': {'type': 'string',
-                                 'description': "Language code for results (default 'en').",
-                                 'default': 'en'},
-                    'time_range': {'type': 'string',
-                                   'description': 'Recency filter: day, week, month or '
-                                                  'year. Omit for all-time results; set it '
-                                                  'only for news-type questions.',
-                                   'default': ''}},
-     'required': ['queries']})
-@declare_output_schema({'properties': {'queries': {'type': 'array'},
-                                       'sources': {'type': 'array',
-                                                   'description': 'Pages read, most relevant '
-                                                                  'first: url, title, '
-                                                                  'source_domain, '
-                                                                  'published_date, snippet, '
-                                                                  'content_type, passages[].'},
-                                       'other_results': {'type': 'array',
-                                                         'description': 'Further results not '
-                                                                        'read: url, title, '
-                                                                        'snippet, '
-                                                                        'published_date.'},
-                                       'unread_pages': {'type': 'array'},
-                                       'timing_ms': {'type': 'object'},
-                                       'note': {'type': 'string'},
-                                       'errors': {'type': 'array'}},
-                        'type': 'object'})
-async def web_research(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "queries": {
+                "type": "array",
+                "items": {"type": "string"},
+                "minItems": 1,
+                "maxItems": 5,
+                "description": "1 to 5 specific search queries covering everything needed.",
+            },
+            "max_pages": {
+                "type": "integer",
+                "description": "How many pages to read (default 5, max 8).",
+                "default": 5,
+            },
+            "region": {
+                "type": "string",
+                "description": "Optional two-letter region for local results, e.g. 'ae'.",
+            },
+            "language": {
+                "type": "string",
+                "description": "Language code for results (default 'en').",
+                "default": "en",
+            },
+            "time_range": {
+                "type": "string",
+                "description": "Recency filter: day, week, month or "
+                "year. Omit for all-time results; set it "
+                "only for news-type questions.",
+                "default": "",
+            },
+        },
+        "required": ["queries"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "queries": {"type": "array"},
+            "sources": {
+                "type": "array",
+                "description": "Pages read, most relevant "
+                "first: url, title, "
+                "source_domain, "
+                "published_date, snippet, "
+                "content_type, passages[].",
+            },
+            "other_results": {
+                "type": "array",
+                "description": "Further results not read: url, title, snippet, published_date.",
+            },
+            "unread_pages": {"type": "array"},
+            "timing_ms": {"type": "object"},
+            "note": {"type": "string"},
+            "errors": {"type": "array"},
+        },
+        "type": "object",
+    }
+)
+async def web_research(
+    credentials: dict[str, str],
     queries: list[str],
     max_pages: int = _research.DEFAULT_MAX_PAGES,
     region: str | None = None,
@@ -1352,54 +1455,68 @@ def _log_research_outcome(result: dict[str, Any]) -> None:
     )
 
 
-
 # credential_headers: ['X-Serper-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint corrected to True - POST to a search API; a search POST changes nothing.
 @server.tool(
-    name='serper_search',
+    name="serper_search",
     description="Search Google via the Serper API (paid, fast, reliable). Returns rich results including organic results, knowledge graph, and people also ask. Requires SERPER_API_KEY env var. Use search_web for free SearXNG-based search.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Serper-Api-Key'],
-    permission_group='default',
+    credential_headers=["X-Serper-Api-Key"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'query': {'type': 'string', 'description': 'Search query'},
-                    'search_type': {'type': 'string',
-                                    'enum': ['search',
-                                             'news',
-                                             'images',
-                                             'videos',
-                                             'scholar'],
-                                    'description': 'Type of search (default: search)',
-                                    'default': 'search'},
-                    'num_results': {'type': 'integer',
-                                    'description': 'Number of results to return (default '
-                                                   '10, max 100)',
-                                    'default': 10},
-                    'country': {'type': 'string',
-                                'description': "Country code for results, e.g. 'us', 'in', "
-                                               "'gb' (default 'us')",
-                                'default': 'us'},
-                    'language': {'type': 'string',
-                                 'description': "Language code, e.g. 'en', 'hi', 'de' "
-                                                "(default 'en')",
-                                 'default': 'en'},
-                    'location': {'type': 'string',
-                                 'description': "Specific location for results, e.g. 'New "
-                                                "York' (optional)"}},
-     'required': ['query']})
-@declare_output_schema({'properties': {'credits_used': {'type': 'integer'},
-                                       'knowledge_graph': {'type': 'object'},
-                                       'organic': {'items': {'type': 'object'}, 'type': 'array'},
-                                       'people_also_ask': {'items': {'type': 'object'}, 'type': 'array'},
-                                       'query': {'type': 'string'},
-                                       'related_searches': {'items': {'type': 'object'}, 'type': 'array'}},
-                        'type': 'object'})
-async def serper_search(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "Search query"},
+            "search_type": {
+                "type": "string",
+                "enum": ["search", "news", "images", "videos", "scholar"],
+                "description": "Type of search (default: search)",
+                "default": "search",
+            },
+            "num_results": {
+                "type": "integer",
+                "description": "Number of results to return (default 10, max 100)",
+                "default": 10,
+            },
+            "country": {
+                "type": "string",
+                "description": "Country code for results, e.g. 'us', 'in', 'gb' (default 'us')",
+                "default": "us",
+            },
+            "language": {
+                "type": "string",
+                "description": "Language code, e.g. 'en', 'hi', 'de' (default 'en')",
+                "default": "en",
+            },
+            "location": {
+                "type": "string",
+                "description": "Specific location for results, e.g. 'New York' (optional)",
+            },
+        },
+        "required": ["query"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "credits_used": {"type": "integer"},
+            "knowledge_graph": {"type": "object"},
+            "organic": {"items": {"type": "object"}, "type": "array"},
+            "people_also_ask": {"items": {"type": "object"}, "type": "array"},
+            "query": {"type": "string"},
+            "related_searches": {"items": {"type": "object"}, "type": "array"},
+        },
+        "type": "object",
+    }
+)
+async def serper_search(
+    credentials: dict[str, str],
     query: str,
     search_type: str = "search",
     num_results: int = 10,

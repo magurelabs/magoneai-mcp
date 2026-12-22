@@ -45,18 +45,20 @@ def seen(monkeypatch):
         return real(*args, **kwargs)
 
     monkeypatch.setattr(httpx, "AsyncClient", patched)
-    monkeypatch.setattr(
-        "magone_mcp_core.server._request_headers", lambda ctx: dict(HEADERS)
-    )
+    monkeypatch.setattr("magone_mcp_core.server._request_headers", lambda ctx: dict(HEADERS))
     return requests
 
 
 async def test_a_site_bound_tool_reaches_the_site(seen):
     async with Client(module.server.mcp) as client:
-        result = await client.call_tool("getJiraIssue", json.loads('{"cloudId": "c-1", "issueIdOrKey": "PROJ-1"}'))
+        result = await client.call_tool(
+            "getJiraIssue", json.loads('{"cloudId": "c-1", "issueIdOrKey": "PROJ-1"}')
+        )
 
     assert result.is_error is False, result.content[0].text
-    assert any("/ex/jira/c-1/rest/api/3/issue/PROJ-1" in str(r.url) for r in seen), [str(r.url) for r in seen]
+    assert any("/ex/jira/c-1/rest/api/3/issue/PROJ-1" in str(r.url) for r in seen), [
+        str(r.url) for r in seen
+    ]
 
 
 async def test_the_wrapper_takes_credentials_only():

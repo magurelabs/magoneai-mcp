@@ -126,4 +126,16 @@ async def run(credentials: dict | None, params: dict[str, Any]) -> dict[str, Any
         body = response.json()
     except ValueError as exc:
         raise ValueError("PageSpeed Insights returned a response that was not JSON.") from exc
-    return body if isinstance(body, dict) else {}
+    if not isinstance(body, dict):
+        return {}
+    # Lighthouse can fail to load a page (a 404, a refused connection) and Google still
+    # answers 200 with empty scores. Say so, rather than return what looks like a result.
+    runtime = (body.get("lighthouseResult") or {}).get("runtimeError")
+    if isinstance(runtime, dict):
+        detail = upstream_error(
+            str(runtime.get("message") or runtime.get("code") or "unknown error").replace(
+                key, "[redacted]"
+            )
+        )
+        raise ValueError(f"Lighthouse could not test that page: {detail}")
+    return body

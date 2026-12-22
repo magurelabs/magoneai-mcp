@@ -32,7 +32,9 @@ MAX_PAGE_SIZE = 200
 MAX_TEXT_CHARS = 200
 
 _ID = re.compile(r"^[0-9a-f]{24}$")
-_RFC3339 = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$")
+# Clockify documents one form, in UTC: 2026-01-31T00:00:00Z.
+_RFC3339 = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+MAX_NOTE_CHARS = 500
 
 
 def api_key(credentials: dict | None) -> str:
@@ -75,7 +77,7 @@ def timestamp(value: str | None, name: str) -> str | None:
 
 
 def is_later(first: str, second: str) -> bool:
-    """True when the time `first` is after `second`, whatever offsets they carry."""
+    """True when the time `first` is after `second`."""
     return datetime.fromisoformat(first) > datetime.fromisoformat(second)
 
 
@@ -83,6 +85,13 @@ def within(value: int, low: int, high: int, name: str) -> int:
     """A count the schema also bounds, checked here so a direct call is refused too."""
     if isinstance(value, bool) or not low <= value <= high:
         raise ValueError(f"{name} must be {low} to {high}.")
+    return value
+
+
+def clip(value: Any) -> Any:
+    """Free text a person typed, cut to a sane length for a model to read."""
+    if isinstance(value, str) and len(value) > MAX_NOTE_CHARS:
+        return value[:MAX_NOTE_CHARS] + "..."
     return value
 
 

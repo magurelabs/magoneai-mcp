@@ -164,7 +164,11 @@ async def test_a_hostile_column_name_is_sanitized_into_an_identifier(recording):
         {
             "table_name": "people.csv",
             "columns": [
-                {"name": 'x" TEXT); DROP TABLE users; --', "inferred_type": "TEXT", "nullable": True}
+                {
+                    "name": 'x" TEXT); DROP TABLE users; --',
+                    "inferred_type": "TEXT",
+                    "nullable": True,
+                }
             ],
         },
     )
@@ -187,7 +191,11 @@ async def test_import_into_a_missing_table_says_so(recording):
     recording.existing = False
     failed, body = await call(
         "import_data",
-        {"csv_content": CSV, "table_name": "nope", "columns": [{"name": "name", "inferred_type": "TEXT"}]},
+        {
+            "csv_content": CSV,
+            "table_name": "nope",
+            "columns": [{"name": "name", "inferred_type": "TEXT"}],
+        },
     )
     assert failed and "create_table first" in body["error"]
 
@@ -205,7 +213,10 @@ async def test_writes_are_refused_in_read_only_mode(recording, monkeypatch):
         names = {t.name for t in (await client.list_tools()).tools}
         result = await client.call_tool(
             "create_table",
-            {"table_name": "t", "columns": [{"name": "a", "inferred_type": "TEXT", "nullable": True}]},
+            {
+                "table_name": "t",
+                "columns": [{"name": "a", "inferred_type": "TEXT", "nullable": True}],
+            },
         )
     assert {"create_table", "import_data"}.isdisjoint(names)
     assert result.is_error

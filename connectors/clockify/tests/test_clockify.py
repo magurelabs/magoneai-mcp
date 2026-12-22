@@ -32,8 +32,6 @@ PROJECTS = [
     {
         "id": PROJECT,
         "name": "Site",
-        "clientId": "d" * 24,
-        "clientName": "Client",
         "archived": False,
         "billable": True,
         "public": True,
@@ -184,13 +182,17 @@ async def test_list_projects_passes_filters_and_leaves_out_rates(clockify):
     params = _params(clockify.calls[-1])
     assert params == {"page": "2", "page-size": "10", "name": "Site", "archived": "true"}
     project = result["projects"][0]
-    assert project["client_name"] == "Client" and project["billable"] is True
+    assert project["billable"] is True and project["name"] == "Site"
+    assert "client_name" not in project and "client_id" not in project
     assert "costRate" not in project and "cost_rate" not in project
 
 
 async def test_list_clients_sends_archived_as_text(clockify):
     result = await server_module.list_clients(credentials=CREDS, workspace_id=WS)
-    assert _params(clockify.calls[-1])["archived"] == "false"
+    # Clockify documents archived only as true or left out, so false is not sent.
+    assert "archived" not in _params(clockify.calls[-1])
+    await server_module.list_clients(credentials=CREDS, workspace_id=WS, archived=True)
+    assert _params(clockify.calls[-1])["archived"] == "true"
     assert result["clients"][0]["email"] == "c@example.com"
 
 
@@ -203,7 +205,8 @@ async def test_list_users_filters_and_validates_status(clockify):
     result = await server_module.list_users(
         credentials=CREDS, workspace_id=WS, status="ALL", email="ada"
     )
-    assert _params(clockify.calls[-1])["status"] == "ALL"
+    params = _params(clockify.calls[-1])
+    assert params["status"] == "ALL" and params["email"] == "ada" and "name" not in params
     assert result["users"][0] == {
         "id": USER,
         "name": "Ada",
@@ -308,23 +311,44 @@ async def test_bad_time_entry_arguments_are_refused(clockify, kwargs, message):
     assert not clockify.calls
 
 
-async def test_times_are_compared_as_times_not_text(clockify):
-    # 00:00+05:30 is 18:30 UTC the day before, so it is earlier than 2026-01-01T00:00Z.
+@pytest.mark.parametrize(
+    "bad",
+    ["2026-01-01T00:00:00+05:30", "2026-01-01T00:00:00.123Z", "2026-01-01", "2026-01-01 00:00:00Z"],
+)
+async def test_only_the_documented_utc_form_is_accepted(clockify, bad):
+    with pytest.raises(ValueError, match="start must be a time"):
+        await server_module.list_time_entries(
+            credentials=CREDS, workspace_id=WS, user_id=USER, start=bad
+        )
+    assert not clockify.calls
+
+
+async def test_a_start_after_the_end_is_refused_and_an_equal_one_is_not(clockify):
+    same = "2026-01-01T00:00:00Z"
     await server_module.list_time_entries(
-        credentials=CREDS,
-        workspace_id=WS,
-        user_id=USER,
-        start="2026-01-01T00:00:00+05:30",
-        end="2026-01-01T00:00:00Z",
+        credentials=CREDS, workspace_id=WS, user_id=USER, start=same, end=same
     )
     with pytest.raises(ValueError, match="later than end"):
         await server_module.list_time_entries(
             credentials=CREDS,
             workspace_id=WS,
             user_id=USER,
-            start="2026-01-01T00:00:00Z",
-            end="2026-01-01T00:00:00+05:30",
+            start="2026-01-01T00:00:01Z",
+            end=same,
         )
+
+
+async def test_long_free_text_is_cut_short(clockify):
+    long = "x" * 5000
+    clockify.state["data"] = [{"id": "a" * 24, "description": long, "timeInterval": {}}]
+    entries = await server_module.list_time_entries(
+        credentials=CREDS, workspace_id=WS, user_id=USER
+    )
+    text = entries["time_entries"][0]["description"]
+    assert len(text) < 600 and text.endswith("...")
+    clockify.state["data"] = [{"id": "a" * 24, "name": "p", "note": long}]
+    projects = await server_module.list_projects(credentials=CREDS, workspace_id=WS)
+    assert len(projects["projects"][0]["note"]) < 600
 
 
 # --- errors ------------------------------------------------------------------

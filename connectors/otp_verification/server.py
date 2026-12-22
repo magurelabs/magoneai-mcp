@@ -117,6 +117,7 @@ CREATE INDEX IF NOT EXISTS idx_otp_session
 
 _migrated_dbs: set[str] = set()
 
+
 async def get_connection(credentials: dict[str, str]) -> asyncpg.Connection:
     """Get a database connection from credentials, running migration on first use."""
     db_url = credentials.get("db_connection_string", "")
@@ -134,6 +135,7 @@ async def get_connection(credentials: dict[str, str]) -> asyncpg.Connection:
 
     return conn
 
+
 async def execute_query(
     conn: asyncpg.Connection,
     query: str,
@@ -142,6 +144,7 @@ async def execute_query(
     """Execute a query and return results as list of dicts."""
     rows = await conn.fetch(query, *args)
     return [dict(row) for row in rows]
+
 
 async def execute_one(
     conn: asyncpg.Connection,
@@ -152,6 +155,7 @@ async def execute_one(
     row = await conn.fetchrow(query, *args)
     return dict(row) if row else None
 
+
 async def execute_command(
     conn: asyncpg.Connection,
     query: str,
@@ -159,6 +163,7 @@ async def execute_command(
 ) -> str:
     """Execute a command (INSERT/UPDATE/DELETE) and return status."""
     return await conn.execute(query, *args)
+
 
 TABLE_NAME_PATTERN = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_.]{0,62}$")
 
@@ -196,7 +201,6 @@ def _identifier_ref(identifier: str) -> str:
     return hashlib.sha256(identifier.encode()).hexdigest()[:12]
 
 
-
 # credential_headers: ['X-Db-Connection-String']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint corrected to False, destructiveHint=False.
@@ -210,29 +214,44 @@ def _identifier_ref(identifier: str) -> str:
 # can go back to True; until then the cautious value is the honest one.
 # Evidence: SELECT COUNT(*) as verified_count,
 @server.tool(
-    name='check_verification_status',
+    name="check_verification_status",
     description="Check if an identifier has been verified for a given purpose. Use before initiating a new OTP flow to check if already verified.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Db-Connection-String'],
-    permission_group='default',
+    credential_headers=["X-Db-Connection-String"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'identifier': {'type': 'string',
-                                   'description': 'The identifier to check (email, phone)'},
-                    'purpose': {'type': 'string', 'default': 'general'},
-                    'table_name': {'type': 'string', 'default': 'otp_verifications'},
-                    'days_lookback': {'type': 'integer', 'default': 7}},
-     'required': ['identifier']})
-@declare_output_schema({'properties': {'error': {'type': 'string'},
-                                       'has_verified': {'type': 'boolean'},
-                                       'last_verified_at': {'type': 'string'},
-                                       'success': {'type': 'boolean'},
-                                       'verified_count': {'type': 'integer'}},
-                        'type': 'object'})
-async def check_verification_status(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "identifier": {
+                "type": "string",
+                "description": "The identifier to check (email, phone)",
+            },
+            "purpose": {"type": "string", "default": "general"},
+            "table_name": {"type": "string", "default": "otp_verifications"},
+            "days_lookback": {"type": "integer", "default": 7},
+        },
+        "required": ["identifier"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "error": {"type": "string"},
+            "has_verified": {"type": "boolean"},
+            "last_verified_at": {"type": "string"},
+            "success": {"type": "boolean"},
+            "verified_count": {"type": "integer"},
+        },
+        "type": "object",
+    }
+)
+async def check_verification_status(
+    credentials: Dict[str, str],
     identifier: str,
     purpose: str = "general",
     table_name: str = DEFAULT_TABLE,
@@ -278,7 +297,6 @@ async def check_verification_status(credentials: Dict[str, str],
         await conn.close()
 
 
-
 # credential_headers: ['X-Db-Connection-String']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -287,37 +305,55 @@ async def check_verification_status(credentials: Dict[str, str],
 # Evidence: INSERT INTO {table} of a new code row. Additive, so destructiveHint
 # stays False.
 @server.tool(
-    name='generate_otp',
+    name="generate_otp",
     description="Generate a verification OTP code for an identifier (email, phone). If a valid code already exists it is replaced by a new one (the old one stops working). Max 3 codes per identifier per 2 hours.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Db-Connection-String'],
-    permission_group='default',
+    credential_headers=["X-Db-Connection-String"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'identifier': {'type': 'string',
-                                   'description': 'What to verify (email address, phone '
-                                                  'number)'},
-                    'identifier_type': {'type': 'string',
-                                        'enum': ['email', 'phone', 'user_id'],
-                                        'default': 'email'},
-                    'purpose': {'type': 'string', 'default': 'general'},
-                    'table_name': {'type': 'string', 'default': 'otp_verifications'},
-                    'expiry_minutes': {'type': 'integer', 'default': 5},
-                    'metadata': {'type': 'string',
-                                 'description': 'Optional JSON string with extra context'}},
-     'required': ['identifier']})
-@declare_output_schema({'properties': {'attempts_remaining': {'type': 'integer'},
-                                       'code': {'type': 'string'},
-                                       'error': {'type': 'string'},
-                                       'expires_in_minutes': {'type': 'integer'},
-                                       'is_resend': {'type': 'boolean'},
-                                       'message': {'type': 'string'},
-                                       'success': {'type': 'boolean'}},
-                        'type': 'object'})
-async def generate_otp(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "identifier": {
+                "type": "string",
+                "description": "What to verify (email address, phone number)",
+            },
+            "identifier_type": {
+                "type": "string",
+                "enum": ["email", "phone", "user_id"],
+                "default": "email",
+            },
+            "purpose": {"type": "string", "default": "general"},
+            "table_name": {"type": "string", "default": "otp_verifications"},
+            "expiry_minutes": {"type": "integer", "default": 5},
+            "metadata": {
+                "type": "string",
+                "description": "Optional JSON string with extra context",
+            },
+        },
+        "required": ["identifier"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "attempts_remaining": {"type": "integer"},
+            "code": {"type": "string"},
+            "error": {"type": "string"},
+            "expires_in_minutes": {"type": "integer"},
+            "is_resend": {"type": "boolean"},
+            "message": {"type": "string"},
+            "success": {"type": "boolean"},
+        },
+        "type": "object",
+    }
+)
+async def generate_otp(
+    credentials: Dict[str, str],
     identifier: str,
     identifier_type: str = "email",
     purpose: str = "general",
@@ -440,7 +476,6 @@ async def generate_otp(credentials: Dict[str, str],
         await conn.close()
 
 
-
 # credential_headers: ['X-Db-Connection-String']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -450,30 +485,44 @@ async def generate_otp(credentials: Dict[str, str],
 # status='locked' once attempts run out. The read is what the name
 # suggests; the writes are what make this not read-only.
 @server.tool(
-    name='verify_otp',
+    name="verify_otp",
     description="Verify an OTP code for an identifier. Max 3 attempts before lockout (15 min cooldown).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Db-Connection-String'],
-    permission_group='default',
+    credential_headers=["X-Db-Connection-String"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'identifier': {'type': 'string',
-                                   'description': 'The identifier (email, phone) used when '
-                                                  'generating'},
-                    'code': {'type': 'string', 'description': 'The OTP code to verify'},
-                    'purpose': {'type': 'string', 'default': 'general'},
-                    'table_name': {'type': 'string', 'default': 'otp_verifications'}},
-     'required': ['identifier', 'code']})
-@declare_output_schema({'properties': {'attempts_remaining': {'type': 'integer'},
-                                       'error': {'type': 'string'},
-                                       'metadata': {'type': 'object'},
-                                       'success': {'type': 'boolean'},
-                                       'verified': {'type': 'boolean'}},
-                        'type': 'object'})
-async def verify_otp(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "identifier": {
+                "type": "string",
+                "description": "The identifier (email, phone) used when generating",
+            },
+            "code": {"type": "string", "description": "The OTP code to verify"},
+            "purpose": {"type": "string", "default": "general"},
+            "table_name": {"type": "string", "default": "otp_verifications"},
+        },
+        "required": ["identifier", "code"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "attempts_remaining": {"type": "integer"},
+            "error": {"type": "string"},
+            "metadata": {"type": "object"},
+            "success": {"type": "boolean"},
+            "verified": {"type": "boolean"},
+        },
+        "type": "object",
+    }
+)
+async def verify_otp(
+    credentials: Dict[str, str],
     identifier: str,
     code: str,
     purpose: str = "general",
@@ -530,9 +579,7 @@ async def verify_otp(credentials: Dict[str, str],
 
         if _code_matches(otp_row["code"], code):
             await conn.execute(
-                f"UPDATE {table_name} "
-                f"SET status = 'verified', verified_at = NOW() "
-                f"WHERE id = $1",
+                f"UPDATE {table_name} SET status = 'verified', verified_at = NOW() WHERE id = $1",
                 otp_row["id"],
             )
             logger.info("otp_verified", purpose=purpose)

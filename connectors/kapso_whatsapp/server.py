@@ -53,9 +53,11 @@ REQUEST_TIMEOUT_SECONDS = 30.0
 
 CREDENTIAL_HEADERS = ["X-API-Key", "X-Phone-Number-Id"]
 
+
 def base_url() -> str:
     """Return the Kapso WhatsApp base URL (env-overridable for testing)."""
     return os.getenv("KAPSO_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+
 
 def resolve_api_key(credentials: Dict[str, str]) -> str:
     """Pull the Kapso API key from headers, file credentials, or env."""
@@ -65,6 +67,7 @@ def resolve_api_key(credentials: Dict[str, str]) -> str:
         or os.getenv("KAPSO_API_KEY", "")
     )
 
+
 def resolve_phone_number_id(credentials: Dict[str, str], phone_number_id: Optional[str]) -> str:
     """Per-call phone_number_id wins, else the connection default, else env."""
     return (
@@ -72,6 +75,7 @@ def resolve_phone_number_id(credentials: Dict[str, str], phone_number_id: Option
         or credentials.get("phone_number_id")
         or os.getenv("KAPSO_PHONE_NUMBER_ID", "")
     )
+
 
 def _envelope(resp: httpx.Response) -> Dict[str, Any]:
     """Normalize an httpx response into a uniform success/error envelope."""
@@ -106,6 +110,7 @@ def _error_text(status: int, data: Any) -> str:
         message = data[:300]
     return f"Kapso API error {status}" + (f": {message}" if message else "")
 
+
 async def request(
     credentials: Dict[str, str],
     method: str,
@@ -135,6 +140,7 @@ async def request(
         )
     return _envelope(resp)
 
+
 async def send_message(
     credentials: Dict[str, str],
     phone_number_id: str,
@@ -144,6 +150,7 @@ async def send_message(
     body = {"messaging_product": "whatsapp", **payload}
     path = f"/{GRAPH_VERSION}/{phone_number_id}/messages"
     return await request(credentials, "POST", path, json_body=body)
+
 
 _MISSING_PHONE = {
     "success": False,
@@ -155,16 +162,18 @@ _DEFAULT_LIMIT = 20
 
 _MAX_LIMIT = 100
 
+
 def _clamp_limit(limit: int) -> int:
     """Keep the page size within Kapso's 1-100 bounds."""
     return max(1, min(int(limit), _MAX_LIMIT))
+
 
 def _scoped_path(phone_number_id: str, resource: str) -> str:
     """Build a phone-number-scoped Graph path, e.g. /v24.0/123/conversations."""
     return f"/{GRAPH_VERSION}/{phone_number_id}/{resource}"
 
-_MEDIA_TYPES = ["image", "document", "video", "audio"]
 
+_MEDIA_TYPES = ["image", "document", "video", "audio"]
 
 
 # credential_headers: ['X-API-Key', 'X-Phone-Number-Id']
@@ -172,25 +181,34 @@ _MEDIA_TYPES = ["image", "document", "video", "audio"]
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name='list_contacts',
+    name="list_contacts",
     description="List WhatsApp contacts known to a phone number.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-API-Key', 'X-Phone-Number-Id'],
-    permission_group='default',
+    credential_headers=["X-API-Key", "X-Phone-Number-Id"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'customer_id': {'type': 'string',
-                                    'description': 'Optional Kapso customer id to filter '
-                                                   'contacts'},
-                    'limit': {'type': 'integer', 'default': 20},
-                    'phone_number_id': {'type': 'string',
-                                        'description': 'Phone number id (defaults to the '
-                                                       "connection's)."}},
-     'required': []})
-async def list_contacts(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "customer_id": {
+                "type": "string",
+                "description": "Optional Kapso customer id to filter contacts",
+            },
+            "limit": {"type": "integer", "default": 20},
+            "phone_number_id": {
+                "type": "string",
+                "description": "Phone number id (defaults to the connection's).",
+            },
+        },
+        "required": [],
+    }
+)
+async def list_contacts(
+    credentials: Dict[str, str],
     customer_id: Optional[str] = None,
     limit: int = _DEFAULT_LIMIT,
     phone_number_id: Optional[str] = None,
@@ -202,32 +220,40 @@ async def list_contacts(credentials: Dict[str, str],
     return await request(credentials, "GET", _scoped_path(pnid, "contacts"), params=params)
 
 
-
 # credential_headers: ['X-API-Key', 'X-Phone-Number-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name='list_conversations',
+    name="list_conversations",
     description="List recent WhatsApp conversations for a phone number, newest first.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-API-Key', 'X-Phone-Number-Id'],
-    permission_group='default',
+    credential_headers=["X-API-Key", "X-Phone-Number-Id"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'status': {'type': 'string',
-                               'enum': ['active', 'ended'],
-                               'description': 'Filter by conversation status (omit for '
-                                              'all)'},
-                    'limit': {'type': 'integer', 'default': 20},
-                    'phone_number_id': {'type': 'string',
-                                        'description': 'Phone number id (defaults to the '
-                                                       "connection's)."}},
-     'required': []})
-async def list_conversations(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "status": {
+                "type": "string",
+                "enum": ["active", "ended"],
+                "description": "Filter by conversation status (omit for all)",
+            },
+            "limit": {"type": "integer", "default": 20},
+            "phone_number_id": {
+                "type": "string",
+                "description": "Phone number id (defaults to the connection's).",
+            },
+        },
+        "required": [],
+    }
+)
+async def list_conversations(
+    credentials: Dict[str, str],
     status: Optional[str] = None,
     limit: int = _DEFAULT_LIMIT,
     phone_number_id: Optional[str] = None,
@@ -239,34 +265,44 @@ async def list_conversations(credentials: Dict[str, str],
     return await request(credentials, "GET", _scoped_path(pnid, "conversations"), params=params)
 
 
-
 # credential_headers: ['X-API-Key', 'X-Phone-Number-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name='list_messages',
+    name="list_messages",
     description="List messages, newest first. Pass conversation_id to scope to one chat.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-API-Key', 'X-Phone-Number-Id'],
-    permission_group='default',
+    credential_headers=["X-API-Key", "X-Phone-Number-Id"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'conversation_id': {'type': 'string',
-                                        'description': 'Conversation id to filter by (from '
-                                                       'list_conversations)'},
-                    'direction': {'type': 'string',
-                                  'enum': ['inbound', 'outbound'],
-                                  'description': 'Filter by message direction'},
-                    'limit': {'type': 'integer', 'default': 20},
-                    'phone_number_id': {'type': 'string',
-                                        'description': 'Phone number id (defaults to the '
-                                                       "connection's)."}},
-     'required': []})
-async def list_messages(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "conversation_id": {
+                "type": "string",
+                "description": "Conversation id to filter by (from list_conversations)",
+            },
+            "direction": {
+                "type": "string",
+                "enum": ["inbound", "outbound"],
+                "description": "Filter by message direction",
+            },
+            "limit": {"type": "integer", "default": 20},
+            "phone_number_id": {
+                "type": "string",
+                "description": "Phone number id (defaults to the connection's).",
+            },
+        },
+        "required": [],
+    }
+)
+async def list_messages(
+    credentials: Dict[str, str],
     conversation_id: Optional[str] = None,
     direction: Optional[str] = None,
     limit: int = _DEFAULT_LIMIT,
@@ -283,28 +319,35 @@ async def list_messages(credentials: Dict[str, str],
     return await request(credentials, "GET", _scoped_path(pnid, "messages"), params=params)
 
 
-
 # credential_headers: ['X-API-Key', 'X-Phone-Number-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name='list_templates',
+    name="list_templates",
     description="List approved WhatsApp message templates available to a phone number.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-API-Key', 'X-Phone-Number-Id'],
-    permission_group='default',
+    credential_headers=["X-API-Key", "X-Phone-Number-Id"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'limit': {'type': 'integer', 'default': 20},
-                    'phone_number_id': {'type': 'string',
-                                        'description': 'Phone number id (defaults to the '
-                                                       "connection's)."}},
-     'required': []})
-async def list_templates(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "limit": {"type": "integer", "default": 20},
+            "phone_number_id": {
+                "type": "string",
+                "description": "Phone number id (defaults to the connection's).",
+            },
+        },
+        "required": [],
+    }
+)
+async def list_templates(
+    credentials: Dict[str, str],
     limit: int = _DEFAULT_LIMIT,
     phone_number_id: Optional[str] = None,
 ) -> Dict[str, Any]:
@@ -312,10 +355,7 @@ async def list_templates(credentials: Dict[str, str],
     if not pnid:
         return _MISSING_PHONE
     params = {"limit": _clamp_limit(limit)}
-    return await request(
-        credentials, "GET", _scoped_path(pnid, "message_templates"), params=params
-    )
-
+    return await request(credentials, "GET", _scoped_path(pnid, "message_templates"), params=params)
 
 
 # credential_headers: ['X-API-Key', 'X-Phone-Number-Id']
@@ -324,35 +364,47 @@ async def list_templates(credentials: Dict[str, str],
 # Evidence: send_message() -> request(credentials, "POST", path). Sending a
 # message is additive, so destructiveHint stays False.
 @server.tool(
-    name='send_media_message',
+    name="send_media_message",
     description="Send a media WhatsApp message (image, document, video, or audio) by public URL. Inside the 24-hour window only.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-API-Key', 'X-Phone-Number-Id'],
-    permission_group='default',
+    credential_headers=["X-API-Key", "X-Phone-Number-Id"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'to': {'type': 'string',
-                           'description': 'Recipient WhatsApp number in E.164 digits, e.g. '
-                                          '15551234567'},
-                    'media_type': {'type': 'string',
-                                   'enum': ['image', 'document', 'video', 'audio'],
-                                   'description': 'Kind of media to send'},
-                    'link': {'type': 'string',
-                             'description': 'Public HTTPS URL of the media file'},
-                    'caption': {'type': 'string',
-                                'description': 'Optional caption (image, video, document '
-                                               'only)'},
-                    'filename': {'type': 'string',
-                                 'description': 'Optional display filename (document '
-                                                'only)'},
-                    'phone_number_id': {'type': 'string',
-                                        'description': 'Sender WhatsApp phone number id '
-                                                       "(defaults to the connection's)."}},
-     'required': ['to', 'media_type', 'link']})
-async def send_media_message(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "to": {
+                "type": "string",
+                "description": "Recipient WhatsApp number in E.164 digits, e.g. 15551234567",
+            },
+            "media_type": {
+                "type": "string",
+                "enum": ["image", "document", "video", "audio"],
+                "description": "Kind of media to send",
+            },
+            "link": {"type": "string", "description": "Public HTTPS URL of the media file"},
+            "caption": {
+                "type": "string",
+                "description": "Optional caption (image, video, document only)",
+            },
+            "filename": {
+                "type": "string",
+                "description": "Optional display filename (document only)",
+            },
+            "phone_number_id": {
+                "type": "string",
+                "description": "Sender WhatsApp phone number id (defaults to the connection's).",
+            },
+        },
+        "required": ["to", "media_type", "link"],
+    }
+)
+async def send_media_message(
+    credentials: Dict[str, str],
     to: str,
     media_type: str,
     link: str,
@@ -378,43 +430,54 @@ async def send_media_message(credentials: Dict[str, str],
     return await send_message(credentials, pnid, payload)
 
 
-
 # credential_headers: ['X-API-Key', 'X-Phone-Number-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: send_message() -> request(credentials, "POST", path). Sending a
 # message is additive, so destructiveHint stays False.
 @server.tool(
-    name='send_template_message',
+    name="send_template_message",
     description="Send an approved WhatsApp template message. Required to start a conversation or to message a user outside the 24-hour window.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-API-Key', 'X-Phone-Number-Id'],
-    permission_group='default',
+    credential_headers=["X-API-Key", "X-Phone-Number-Id"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'to': {'type': 'string',
-                           'description': 'Recipient WhatsApp number in E.164 digits, e.g. '
-                                          '15551234567'},
-                    'template_name': {'type': 'string',
-                                      'description': 'Meta-approved template name, e.g. '
-                                                     'order_confirmation'},
-                    'language_code': {'type': 'string',
-                                      'default': 'en_US',
-                                      'description': 'Template language/locale code, e.g. '
-                                                     'en_US, es, pt_BR'},
-                    'body_params': {'type': 'array',
-                                    'items': {'type': 'string'},
-                                    'default': [],
-                                    'description': 'Ordered values for the template body '
-                                                   '{{1}}, {{2}}, ...'},
-                    'phone_number_id': {'type': 'string',
-                                        'description': 'Sender WhatsApp phone number id '
-                                                       "(defaults to the connection's)."}},
-     'required': ['to', 'template_name']})
-async def send_template_message(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "to": {
+                "type": "string",
+                "description": "Recipient WhatsApp number in E.164 digits, e.g. 15551234567",
+            },
+            "template_name": {
+                "type": "string",
+                "description": "Meta-approved template name, e.g. order_confirmation",
+            },
+            "language_code": {
+                "type": "string",
+                "default": "en_US",
+                "description": "Template language/locale code, e.g. en_US, es, pt_BR",
+            },
+            "body_params": {
+                "type": "array",
+                "items": {"type": "string"},
+                "default": [],
+                "description": "Ordered values for the template body {{1}}, {{2}}, ...",
+            },
+            "phone_number_id": {
+                "type": "string",
+                "description": "Sender WhatsApp phone number id (defaults to the connection's).",
+            },
+        },
+        "required": ["to", "template_name"],
+    }
+)
+async def send_template_message(
+    credentials: Dict[str, str],
     to: str,
     template_name: str,
     language_code: str = "en_US",
@@ -435,36 +498,45 @@ async def send_template_message(credentials: Dict[str, str],
     return await send_message(credentials, pnid, payload)
 
 
-
 # credential_headers: ['X-API-Key', 'X-Phone-Number-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: send_message() -> request(credentials, "POST", path). Sending a
 # message is additive, so destructiveHint stays False.
 @server.tool(
-    name='send_text_message',
+    name="send_text_message",
     description="Send a free-text WhatsApp message. Only allowed inside the 24-hour customer-service window; outside it use send_template_message.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-API-Key', 'X-Phone-Number-Id'],
-    permission_group='default',
+    credential_headers=["X-API-Key", "X-Phone-Number-Id"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'to': {'type': 'string',
-                           'description': 'Recipient WhatsApp number in E.164 digits, e.g. '
-                                          '15551234567'},
-                    'text': {'type': 'string', 'description': 'Message body to send'},
-                    'preview_url': {'type': 'boolean',
-                                    'default': False,
-                                    'description': 'Render a link preview for URLs in the '
-                                                   'body'},
-                    'phone_number_id': {'type': 'string',
-                                        'description': 'Sender WhatsApp phone number id '
-                                                       "(defaults to the connection's)."}},
-     'required': ['to', 'text']})
-async def send_text_message(credentials: Dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "to": {
+                "type": "string",
+                "description": "Recipient WhatsApp number in E.164 digits, e.g. 15551234567",
+            },
+            "text": {"type": "string", "description": "Message body to send"},
+            "preview_url": {
+                "type": "boolean",
+                "default": False,
+                "description": "Render a link preview for URLs in the body",
+            },
+            "phone_number_id": {
+                "type": "string",
+                "description": "Sender WhatsApp phone number id (defaults to the connection's).",
+            },
+        },
+        "required": ["to", "text"],
+    }
+)
+async def send_text_message(
+    credentials: Dict[str, str],
     to: str,
     text: str,
     preview_url: bool = False,

@@ -148,7 +148,10 @@ async def test_a_context_name_is_validated_everywhere(monkeypatch):
 
 
 def test_retrieval_ranks_by_shared_words_and_keeps_everything_when_small():
-    items = [{"kind": "ddl", "question": None, "content": f"CREATE TABLE t{i} (x int)"} for i in range(30)]
+    items = [
+        {"kind": "ddl", "question": None, "content": f"CREATE TABLE t{i} (x int)"}
+        for i in range(30)
+    ]
     items.append({"kind": "ddl", "question": None, "content": "CREATE TABLE invoices (amount int)"})
     ranked = store.rank("total invoices amount", items)
     assert ranked[0]["content"].startswith("CREATE TABLE invoices")
@@ -224,7 +227,12 @@ async def test_ask_uses_the_callers_model_and_training_and_runs_read_only(monkey
     conn = FakeConnection(
         [
             {"id": 2, "kind": "ddl", "question": None, "content": "CREATE TABLE orders (id int)"},
-            {"id": 1, "kind": "sql", "question": "how many orders", "content": "SELECT count(*) FROM orders"},
+            {
+                "id": 1,
+                "kind": "sql",
+                "question": "how many orders",
+                "content": "SELECT count(*) FROM orders",
+            },
         ]
     )
 
@@ -266,7 +274,9 @@ async def test_ask_refuses_to_execute_anything_but_select(monkeypatch, model):
         yield conn
 
     monkeypatch.setattr(module, "connect", fake_connect)
-    use_headers(monkeypatch, {"x-db-connection-string": "postgresql://u:p@db/app", "x-llm-api-key": "k"})
+    use_headers(
+        monkeypatch, {"x-db-connection-string": "postgresql://u:p@db/app", "x-llm-api-key": "k"}
+    )
     model.reply = "DELETE FROM orders;"
     failed, body = await call("ask_database", {"question": "remove everything"})
     assert failed and "Only SELECT" in body["error"]
@@ -359,7 +369,9 @@ async def test_train_then_ask_against_postgresql(monkeypatch, model, schema):
     assert not failed and body["count"] == 6
 
     model.reply = f"SELECT name FROM {schema}.customers ORDER BY name;"
-    failed, body = await call("ask_database", {"question": "list customer names", "context": context})
+    failed, body = await call(
+        "ask_database", {"question": "list customer names", "context": context}
+    )
     assert not failed, body
     assert [r["name"] for r in body["results"]] == ["Ada", "Alan"]
     rendered = json.dumps(model.instances[-1].prompts[0]["messages"])

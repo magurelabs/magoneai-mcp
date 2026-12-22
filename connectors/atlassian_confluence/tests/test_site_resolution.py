@@ -36,7 +36,12 @@ def seen(monkeypatch):
             return httpx.Response(
                 200, json=[{"id": "c-1", "url": "https://acme.atlassian.net", "scopes": []}]
             )
-        return httpx.Response(200, json=json.loads('{"id": "123", "title": "t", "body": {"storage": {"value": "<p>x</p>"}}}'))
+        return httpx.Response(
+            200,
+            json=json.loads(
+                '{"id": "123", "title": "t", "body": {"storage": {"value": "<p>x</p>"}}}'
+            ),
+        )
 
     real = httpx.AsyncClient
 
@@ -45,18 +50,20 @@ def seen(monkeypatch):
         return real(*args, **kwargs)
 
     monkeypatch.setattr(httpx, "AsyncClient", patched)
-    monkeypatch.setattr(
-        "magone_mcp_core.server._request_headers", lambda ctx: dict(HEADERS)
-    )
+    monkeypatch.setattr("magone_mcp_core.server._request_headers", lambda ctx: dict(HEADERS))
     return requests
 
 
 async def test_a_site_bound_tool_reaches_the_site(seen):
     async with Client(module.server.mcp) as client:
-        result = await client.call_tool("getConfluencePage", json.loads('{"cloudId": "c-1", "pageId": "123"}'))
+        result = await client.call_tool(
+            "getConfluencePage", json.loads('{"cloudId": "c-1", "pageId": "123"}')
+        )
 
     assert result.is_error is False, result.content[0].text
-    assert any("/ex/confluence/c-1/wiki/api/v2/pages/123" in str(r.url) for r in seen), [str(r.url) for r in seen]
+    assert any("/ex/confluence/c-1/wiki/api/v2/pages/123" in str(r.url) for r in seen), [
+        str(r.url) for r in seen
+    ]
 
 
 async def test_the_wrapper_takes_credentials_only():

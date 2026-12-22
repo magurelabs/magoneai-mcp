@@ -5,7 +5,9 @@ from connectors.outlook_email.server import _strip_html
 
 def test_paragraphs_are_separated_by_one_blank_line():
     html = "<p>Dear Sir,</p><p>My car is still at the garage.</p><p>Best wishes,</p><p>Ahmed</p>"
-    assert _strip_html(html) == "Dear Sir,\n\nMy car is still at the garage.\n\nBest wishes,\n\nAhmed"
+    assert (
+        _strip_html(html) == "Dear Sir,\n\nMy car is still at the garage.\n\nBest wishes,\n\nAhmed"
+    )
 
 
 def test_signature_does_not_run_into_the_closing():

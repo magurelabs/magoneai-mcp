@@ -60,6 +60,7 @@ _token_cache_lock = asyncio.Lock()
 
 _MAX_CACHED_TOKENS = 256
 
+
 def _zoom_error_detail(response: httpx.Response) -> str:
     """Pull Zoom's own explanation out of an error response body."""
     try:
@@ -72,11 +73,13 @@ def _zoom_error_detail(response: httpx.Response) -> str:
     code = body.get("code")
     return f"{message} (code {code})" if code is not None else str(message)
 
+
 def raise_for_zoom_error(response: httpx.Response, context: str) -> None:
     """Raise ValueError carrying Zoom's message when a response is an error."""
     if response.status_code < 400:
         return
     raise ValueError(f"{context} ({response.status_code}): {_zoom_error_detail(response)}")
+
 
 def normalize_meeting_id(meeting_id: Any) -> str:
     """Accept a meeting id as int or str and return it as a path-safe string.
@@ -95,6 +98,7 @@ def normalize_meeting_id(meeting_id: Any) -> str:
         raise ValueError(f"meeting_id must be a numeric Zoom meeting id, got {text!r}.")
     return compact
 
+
 def _prune_expired(now: float) -> None:
     """Drop expired entries; if still oversized, drop the soonest to expire."""
     for key, (_, expires_at) in list(_token_cache.items()):
@@ -103,6 +107,7 @@ def _prune_expired(now: float) -> None:
     if len(_token_cache) >= _MAX_CACHED_TOKENS:
         oldest = min(_token_cache, key=lambda k: _token_cache[k][1])
         _token_cache.pop(oldest, None)
+
 
 async def get_access_token(credentials: Dict[str, str]) -> str:
     """Mint (or reuse) a Zoom access token via Server-to-Server OAuth."""
@@ -164,6 +169,7 @@ async def get_access_token(credentials: Dict[str, str]) -> str:
         _token_cache[cache_key] = (token, time.time() + expires_in)
         return token
 
+
 async def zoom_request(
     credentials: Dict[str, str],
     method: str,
@@ -187,6 +193,7 @@ async def zoom_request(
         return {}
     return resp.json()
 
+
 CREDENTIAL_HEADERS = [
     "X-Zoom-Account-Id",
     "X-Zoom-Client-Id",
@@ -197,6 +204,7 @@ _MEETING_ID_SCHEMA = {
     "type": ["integer", "string"],
     "description": "The Zoom meeting ID (e.g. 82345678901), as a number or string",
 }
+
 
 def _meeting_error(event: str, error: Exception) -> dict[str, Any]:
     """Log a failed call and return it in the tools' error shape.
@@ -212,45 +220,60 @@ def _meeting_error(event: str, error: Exception) -> dict[str, Any]:
     return {"success": False, "error": f"Zoom request failed: {error}"}
 
 
-
 # credential_headers: ['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /users/me/meetings
 @server.tool(
-    name='create_meeting',
+    name="create_meeting",
     description="Create a scheduled Zoom meeting. Returns the join URL, meeting ID, and password. Use for virtual consultations.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret'],
-    permission_group='default',
+    credential_headers=["X-Zoom-Account-Id", "X-Zoom-Client-Id", "X-Zoom-Client-Secret"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'topic': {'type': 'string',
-                              'description': "Meeting title (e.g. 'Consultation with John "
-                                             "Doe')"},
-                    'start_time': {'type': 'string',
-                                   'description': 'Start time in ISO 8601 UTC format (e.g. '
-                                                  "'2026-04-10T14:00:00Z')"},
-                    'duration': {'type': 'integer',
-                                 'description': 'Duration in minutes (default 60)',
-                                 'default': 60},
-                    'agenda': {'type': 'string',
-                               'description': 'Meeting description/agenda (optional)'}},
-     'required': ['topic', 'start_time']})
-@declare_output_schema({'properties': {'duration': {'type': 'integer'},
-                                       'error': {'type': 'string'},
-                                       'join_url': {'type': 'string'},
-                                       'meeting_id': {'type': 'integer'},
-                                       'password': {'type': 'string'},
-                                       'start_time': {'type': 'string'},
-                                       'start_url': {'type': 'string'},
-                                       'success': {'type': 'boolean'},
-                                       'topic': {'type': 'string'}},
-                        'type': 'object'})
-async def create_meeting(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "topic": {
+                "type": "string",
+                "description": "Meeting title (e.g. 'Consultation with John Doe')",
+            },
+            "start_time": {
+                "type": "string",
+                "description": "Start time in ISO 8601 UTC format (e.g. '2026-04-10T14:00:00Z')",
+            },
+            "duration": {
+                "type": "integer",
+                "description": "Duration in minutes (default 60)",
+                "default": 60,
+            },
+            "agenda": {"type": "string", "description": "Meeting description/agenda (optional)"},
+        },
+        "required": ["topic", "start_time"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "duration": {"type": "integer"},
+            "error": {"type": "string"},
+            "join_url": {"type": "string"},
+            "meeting_id": {"type": "integer"},
+            "password": {"type": "string"},
+            "start_time": {"type": "string"},
+            "start_url": {"type": "string"},
+            "success": {"type": "boolean"},
+            "topic": {"type": "string"},
+        },
+        "type": "object",
+    }
+)
+async def create_meeting(
+    credentials: dict[str, str],
     topic: str,
     start_time: str,
     duration: int = 60,
@@ -302,31 +325,44 @@ async def create_meeting(credentials: dict[str, str],
         return _meeting_error("create_meeting_error", e)
 
 
-
 # credential_headers: ['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /meetings/{resolved_id}
 @server.tool(
-    name='delete_meeting',
+    name="delete_meeting",
     description="Delete/cancel an existing Zoom meeting.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret'],
-    permission_group='default',
+    credential_headers=["X-Zoom-Account-Id", "X-Zoom-Client-Id", "X-Zoom-Client-Secret"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'meeting_id': {'type': ['integer', 'string'],
-                                   'description': 'The Zoom meeting ID (e.g. 82345678901), '
-                                                  'as a number or string'}},
-     'required': ['meeting_id']})
-@declare_output_schema({'properties': {'error': {'type': 'string'},
-                                       'meeting_id': {'type': 'string'},
-                                       'success': {'type': 'boolean'}},
-                        'type': 'object'})
-async def delete_meeting(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "meeting_id": {
+                "type": ["integer", "string"],
+                "description": "The Zoom meeting ID (e.g. 82345678901), as a number or string",
+            }
+        },
+        "required": ["meeting_id"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "error": {"type": "string"},
+            "meeting_id": {"type": "string"},
+            "success": {"type": "boolean"},
+        },
+        "type": "object",
+    }
+)
+async def delete_meeting(
+    credentials: dict[str, str],
     meeting_id: int | str,
 ) -> dict[str, Any]:
     """Delete a Zoom meeting."""
@@ -343,39 +379,52 @@ async def delete_meeting(credentials: dict[str, str],
         return _meeting_error("delete_meeting_error", e)
 
 
-
 # credential_headers: ['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /meetings/{resolved_id}
 @server.tool(
-    name='get_meeting',
+    name="get_meeting",
     description="Get details of an existing Zoom meeting by its ID.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=['X-Zoom-Account-Id', 'X-Zoom-Client-Id', 'X-Zoom-Client-Secret'],
-    permission_group='default',
+    credential_headers=["X-Zoom-Account-Id", "X-Zoom-Client-Id", "X-Zoom-Client-Secret"],
+    permission_group="default",
 )
-@declare_schema({'type': 'object',
-     'properties': {'meeting_id': {'type': ['integer', 'string'],
-                                   'description': 'The Zoom meeting ID (e.g. 82345678901), '
-                                                  'as a number or string'}},
-     'required': ['meeting_id']})
-@declare_output_schema({'properties': {'agenda': {'type': 'string'},
-                                       'duration': {'type': 'integer'},
-                                       'error': {'type': 'string'},
-                                       'join_url': {'type': 'string'},
-                                       'meeting_id': {'type': 'integer'},
-                                       'password': {'type': 'string'},
-                                       'start_time': {'type': 'string'},
-                                       'start_url': {'type': 'string'},
-                                       'status': {'type': 'string'},
-                                       'success': {'type': 'boolean'},
-                                       'topic': {'type': 'string'}},
-                        'type': 'object'})
-async def get_meeting(credentials: dict[str, str],
+@declare_schema(
+    {
+        "type": "object",
+        "properties": {
+            "meeting_id": {
+                "type": ["integer", "string"],
+                "description": "The Zoom meeting ID (e.g. 82345678901), as a number or string",
+            }
+        },
+        "required": ["meeting_id"],
+    }
+)
+@declare_output_schema(
+    {
+        "properties": {
+            "agenda": {"type": "string"},
+            "duration": {"type": "integer"},
+            "error": {"type": "string"},
+            "join_url": {"type": "string"},
+            "meeting_id": {"type": "integer"},
+            "password": {"type": "string"},
+            "start_time": {"type": "string"},
+            "start_url": {"type": "string"},
+            "status": {"type": "string"},
+            "success": {"type": "boolean"},
+            "topic": {"type": "string"},
+        },
+        "type": "object",
+    }
+)
+async def get_meeting(
+    credentials: dict[str, str],
     meeting_id: int | str,
 ) -> dict[str, Any]:
     """Get details of a Zoom meeting."""
