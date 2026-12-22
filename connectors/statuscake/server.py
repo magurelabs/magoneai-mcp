@@ -247,7 +247,8 @@ async def statuscake_list_pagespeed_checks(
     name="statuscake_create_uptime_check",
     description=(
         "Create an uptime check: StatusCake starts requesting the address on the "
-        "chosen schedule and alerts the account's contact groups when it goes down."
+        "chosen schedule and alerts the given contact groups when it goes down. "
+        "Without contact_group_ids it alerts nobody."
     ),
     annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
     credential_headers=CREDENTIAL_HEADERS,
@@ -282,7 +283,13 @@ async def statuscake_create_uptime_check(
     tags: Annotated[list[str] | None, Field(description="Tags to group checks by.")] = None,
     contact_group_ids: Annotated[
         list[str] | None,
-        Field(description="Contact groups to alert; omit for the account's default."),
+        Field(
+            description=(
+                "Contact groups to alert when the check goes down. StatusCake adds none "
+                "by default, so without this the check alerts nobody. The ids are in "
+                "StatusCake under Alerting, Contact Groups."
+            )
+        ),
     ] = None,
     paused: Annotated[
         bool, Field(description="Create it paused, so it does not run until resumed.")
@@ -309,7 +316,13 @@ async def statuscake_create_uptime_check(
         return response
     data = data_of(response["result"])
     new_id = data.get("new_id") if isinstance(data, dict) else None
-    return {"created": True, "check_id": new_id, "name": name, "paused": paused}
+    out = {"created": True, "check_id": new_id, "name": name, "paused": paused}
+    if not contact_group_ids:
+        out["warning"] = (
+            "No contact group was set, so this check alerts nobody when it goes down. "
+            "Add one with contact_group_ids, or in StatusCake under Alerting."
+        )
+    return out
 
 
 @server.tool(

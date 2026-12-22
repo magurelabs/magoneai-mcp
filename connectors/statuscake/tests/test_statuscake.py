@@ -314,6 +314,16 @@ async def test_a_tcp_check_takes_a_host_and_port(sc):
     assert form["test_type"] == "TCP" and form["port"] == "5432"
 
 
+async def test_create_without_a_contact_group_warns_that_nobody_is_alerted(sc):
+    # StatusCake attaches no contact group by default, so the check stays silent.
+    sc.route("POST", "uptime", {"data": {"new_id": "8"}}, status=201)
+    result = await server_module.statuscake_create_uptime_check(
+        credentials=CREDS, name="Home", website_url="https://example.com"
+    )
+    assert result["created"] is True and "alerts nobody" in result["warning"]
+    assert "contact_groups[]" not in dict(sc.last_form())
+
+
 async def test_update_sends_only_what_changes(sc):
     sc.route("PUT", "uptime/1000001", None, status=204)
     result = await server_module.statuscake_update_uptime_check(
