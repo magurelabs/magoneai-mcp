@@ -59,11 +59,19 @@ _AT_TAG_RE = re.compile(r'<at\s+id="(\d+)"', re.IGNORECASE)
 _AT_TAG_FULL_RE = re.compile(r'<at\s+id="\d+"\s*>.*?</at>', re.IGNORECASE | re.DOTALL)
 
 
+# Characters that would change the request an ID is placed in: a path
+# separator, a query or fragment start, or whitespace and control characters.
+# `#` or `?` cut the path short, so a chat id ending in one would read the chat
+# itself instead of its messages and return an empty, "complete" result. No
+# Teams or Graph id contains any of them.
+_ID_FORBIDDEN_RE = re.compile(r"[/\\?#\s\x00-\x1f\x7f]")
+
+
 def validate_id(value: str, label: str = "ID") -> Optional[str]:
     """Validate an ID used in URL paths. Returns error string or None on success."""
     if not value or not value.strip():
         return f"{label} cannot be empty"
-    if "/" in value or ".." in value:
+    if ".." in value or _ID_FORBIDDEN_RE.search(value):
         return f"{label} contains invalid characters"
     if len(value) > MAX_ID_LENGTH:
         return f"{label} is too long (max {MAX_ID_LENGTH} chars)"

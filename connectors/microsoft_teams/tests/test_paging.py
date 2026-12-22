@@ -169,6 +169,56 @@ async def test_chat_bad_dates_are_refused_before_graph(monkeypatch, arguments):
     assert seen.requests == []
 
 
+# A `#` or `?` would cut `/messages` off the request path, so Graph would answer
+# with the chat itself and the export would read as empty and complete.
+BAD_IDS = [f"{CHAT}\n\n", f"{CHAT} ", f" {CHAT}", f"{CHAT}#", f"{CHAT}?x=1", f"{CHAT}\t", "19:a\\b@thread.v2"]
+
+
+@pytest.mark.parametrize("chat_id", BAD_IDS)
+async def test_chat_id_that_would_change_the_request_is_refused_before_graph(monkeypatch, chat_id):
+    seen = install(monkeypatch, pages())
+
+    out = await call("list_chat_messages", {"chat_id": chat_id})
+
+    assert out == {
+        "success": False,
+        "error": "chat_id contains invalid characters",
+        "error_code": "invalid_argument",
+    }
+    assert seen.requests == []
+
+
+@pytest.mark.parametrize("channel_id", [f"{CHANNEL}#", f"{CHANNEL}\n"])
+async def test_channel_id_that_would_change_the_request_is_refused_before_graph(monkeypatch, channel_id):
+    seen = install(monkeypatch, pages())
+
+    out = await call("list_channel_messages", {"team_id": TEAM, "channel_id": channel_id})
+
+    assert out["error_code"] == "invalid_argument"
+    assert seen.requests == []
+
+
+@pytest.mark.parametrize("chat_id", BAD_IDS)
+async def test_existing_tools_refuse_the_same_ids(monkeypatch, chat_id):
+    seen = install(monkeypatch, pages())
+
+    out = await call("read_chat_messages", {"chat_id": chat_id})
+
+    assert out["success"] is False
+    assert "chat_id contains invalid characters" in out["error"]
+    assert seen.requests == []
+
+
+@pytest.mark.parametrize("chat_id", [CHAT, "19:meeting_Zm9vYmFy@thread.v2", "48:notes"])
+async def test_real_chat_ids_are_accepted(monkeypatch, chat_id):
+    seen = install(monkeypatch, pages({"value": []}))
+
+    out = await call("list_chat_messages", {"chat_id": chat_id})
+
+    assert out["success"] is True
+    assert len(seen.requests) == 1
+
+
 async def test_chat_cursor_from_another_chat_is_refused(monkeypatch):
     install(monkeypatch, pages({"value": [message("1", "2025-11-01T00:00:00Z")],
                                 "@odata.nextLink": f"{GRAPH}/chats/{CHAT}/messages?$skiptoken=x"}))

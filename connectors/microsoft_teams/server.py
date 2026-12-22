@@ -44,6 +44,7 @@ from .tools._constants import (
     is_listed,
     message_time,
     parse_utc,
+    validate_id,
 )
 
 SERVER_NAME = "microsoft-teams"
@@ -123,16 +124,6 @@ _TAG_RE = re.compile(r"<[^>]+>")
 _AT_TAG_RE = re.compile(r'<at\s+id="(\d+)"', re.IGNORECASE)
 
 _AT_TAG_FULL_RE = re.compile(r'<at\s+id="\d+"\s*>.*?</at>', re.IGNORECASE | re.DOTALL)
-
-def validate_id(value: str, label: str = "ID") -> Optional[str]:
-    """Validate an ID used in URL paths. Returns error string or None on success."""
-    if not value or not value.strip():
-        return f"{label} cannot be empty"
-    if "/" in value or ".." in value:
-        return f"{label} contains invalid characters"
-    if len(value) > MAX_ID_LENGTH:
-        return f"{label} is too long (max {MAX_ID_LENGTH} chars)"
-    return None
 
 def validate_message_content(content: str, content_type: str) -> Optional[str]:
     """Validate message content/type. Returns error string or None on success."""

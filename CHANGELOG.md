@@ -212,6 +212,12 @@ ahead of the first release.
   504. Writes do not, since a 504 can come back for a write Graph applied, and
   resending it could post a message twice. Before, a 429 failed the call
   immediately. Error messages are unchanged.
+- `microsoft_teams`: every tool refuses a team, channel, chat or message id
+  that holds whitespace, a control character, `?`, `#` or `\`, with
+  `contains invalid characters`, before calling Graph. Before, such an id was
+  sent: a trailing newline failed with a generic error, and a `#` or `?` cut
+  the request path short, so a read of a chat's messages read the chat itself
+  and came back empty. No Teams id contains these characters.
 - `outlook_email`: `reply_email` takes an optional `mailbox`, so a reply to a
   message in an allowed shared mailbox is sent from that mailbox, with or
   without attachments. Existing properties are unchanged.
