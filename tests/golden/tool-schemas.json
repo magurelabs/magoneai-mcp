@@ -5904,6 +5904,11 @@
           "description": "Message ID returned by list_emails or search_emails",
           "type": "string"
         },
+        "include_html": {
+          "default": false,
+          "description": "Also return `body_html`: the message's original HTML, cut only at a tag boundary within a large budget, beside `body` exactly as strip_html makes it, from the same read. Lets one call serve both a reader of the text and a renderer of the message as sent. Empty string when the message has no HTML body.",
+          "type": "boolean"
+        },
         "mailbox": {
           "description": "Shared mailbox address to read via app-only auth, instead of /me. Omit to read the signed-in user's own mailbox.",
           "type": "string"
