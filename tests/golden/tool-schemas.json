@@ -1,4 +1,67 @@
 {
+  "apify/apify_abort_run": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "apify/apify_get_account": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "apify/apify_get_actor": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "apify/apify_get_dataset_items": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "apify/apify_get_run": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "apify/apify_get_run_log": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "apify/apify_list_runs": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "apify/apify_run_actor": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "apify/apify_search_store": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "atlassian_confluence/addConfluenceLabel": {
     "annotations": {
       "destructiveHint": false,
@@ -3444,6 +3507,118 @@
       ],
       "type": "object"
     }
+  },
+  "keycloak/keycloak_add_user_to_group": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_assign_realm_roles": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_create_user": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_delete_user": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_get_user": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_get_user_access": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_list_group_members": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_list_groups": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_list_realm_roles": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_list_user_sessions": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_list_users": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_logout_user": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_remove_realm_roles": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_remove_user_from_group": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_send_account_email": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "keycloak/keycloak_update_user": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "linear/create_comment": {
     "annotations": {
