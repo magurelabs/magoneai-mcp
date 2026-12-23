@@ -15,6 +15,10 @@
   "connectors": {
     "atlassian_confluence": { "status": "ready" },
     "atlassian_jira": { "status": "ready" },
+    "clockify": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Clockify workspace. Run each tool with a real API key first (and, for a regional workspace, the matching region), and record the result in the pull request that unblocks it."
+    },
     "cloudflare_r2": { "status": "ready" },
     "csv_to_sql": {
       "status": "blocked",
@@ -30,6 +34,10 @@
     "google_cloud_vision": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Google Cloud project. Run each tool with a real API key first (billing on, Cloud Vision API enabled), and record the result in the pull request that unblocks it."
+    },
+    "google_pagespeed": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live PageSpeed Insights API key. Run each tool with a real key first, and record the result in the pull request that unblocks it."
     },
     "google_drive": {
       "status": "blocked",
