@@ -124,6 +124,21 @@ ahead of the first release.
   Images come back as an MCP image content block with metadata in the
   structured output; input images are sent as base64. Blocked from publication
   until it has run end to end.
+- `google_pagespeed` connector: 3 read-only tools over the PageSpeed Insights API
+  v5 with the caller's own API key (`X-Pagespeed-Api-Key`): `run_pagespeed`
+  (Lighthouse scores, lab timings and real-user Core Web Vitals for a public
+  page), `get_failed_audits` (what to fix, biggest saving first) and
+  `get_field_data` (Chrome UX Report data for a page and its site). Google loads
+  the page, not this server, and a call takes 10 to 60 seconds. The key goes to
+  Google in a header, never in the URL. Blocked from publication until it has run
+  end to end.
+- `clockify` connector: 7 read-only tools over the Clockify API with the caller's
+  own API key (`X-Clockify-Api-Key`): `get_current_user`, `list_workspaces`,
+  `list_projects`, `list_clients`, `list_tags`, `list_users` and
+  `list_time_entries`. A `region` argument picks the global host or one of four
+  fixed regional hosts; the host never comes from a header or caller text. It
+  cannot start or stop a timer or change anything. Blocked from publication
+  until it has run end to end.
 - `playwright` connector: relays the browser tools of an operator-run Microsoft
   Playwright MCP server (one browser session per caller run, idle and per-caller
   limits, a reviewed allowlist with a checked-in schema snapshot), plus three
@@ -153,6 +168,29 @@ ahead of the first release.
   `docker.io/magureai/mcp-<name>:<version>`, as an `oci` package, so a
   registry entry can be installed. The publish workflow builds and pushes
   exactly that tag.
+- `microsoft_teams`: three read-only tools that page through a complete
+  history, one Microsoft Graph page per call, returning Graph's own
+  `chatMessage` objects (HTML body, attachments, mentions, reactions, edit and
+  delete times; deleted messages kept) and an opaque `next_cursor`.
+  `list_chat_messages` and `list_channel_messages` take `created_after` /
+  `created_before` and return a flat `messages` list. Channel messages cannot
+  be filtered by date in Graph, so `list_channel_messages` walks the channel
+  behind one cursor: pages of threads until a page has no activity since
+  `created_after` (a thread whose replies did not all come inline counts as
+  active, since its newest reply may not be among them), the rest of any long thread's replies, then the threads
+  active since the first call again, so a thread that gained a reply while
+  paging is not missed. A message can therefore come back twice; the later
+  copy is the newer. `list_channel_message_replies` reads one thread's
+  replies. Every Graph link a cursor carries is refused unless it names
+  `graph.microsoft.com` and the same chat, channel or message as the call.
+  Failures carry a stable `error_code` (`throttled` and `unavailable` with
+  `retry_after_seconds`). No new Graph permissions are needed.
+- [docs/writing-a-connector.md](docs/writing-a-connector.md) describes the
+  shape a tool that pages through a whole history should follow (`cursor`,
+  an array of items with an `id`, `next_cursor`, `complete`, `error_code`,
+  `retry_after_seconds`), so a host can page any such tool the same way.
+  `tests/test_paging_contract.py` holds every tool that takes `cursor` to
+  it: read-only, and an output schema with `next_cursor` and an array.
 - `outlook_email`: `set_email_categories` adds and removes Outlook categories
   on a message, in the signed-in user's mailbox or an allowed shared mailbox,
   and `get_email` returns a message's `categories`.
@@ -195,6 +233,20 @@ ahead of the first release.
   Chrome string, on both the direct fetch and Crawl4AI. `scrape_url` with
   `return_full=true` checks the site's robots.txt first, per RFC 9309, and
   refuses a page it disallows; a single-page fetch does not.
+- `microsoft_teams`: every tool now waits out Microsoft Graph throttling. A
+  429 is retried after Graph's `Retry-After` (an exponential backoff when it
+  sends none), up to three retries and 10 seconds of waiting, well inside the
+  30 seconds hosts commonly give a tool call; a longer wait ends the call with
+  Graph's `Retry-After` rather than retrying early. Reads also retry 503 and
+  504. Writes do not, since a 504 can come back for a write Graph applied, and
+  resending it could post a message twice. Before, a 429 failed the call
+  immediately. Error messages are unchanged.
+- `microsoft_teams`: every tool refuses a team, channel, chat or message id
+  that holds whitespace, a control character, `?`, `#` or `\`, with
+  `contains invalid characters`, before calling Graph. Before, such an id was
+  sent: a trailing newline failed with a generic error, and a `#` or `?` cut
+  the request path short, so a read of a chat's messages read the chat itself
+  and came back empty. No Teams id contains these characters.
 - `outlook_email`: `reply_email` takes an optional `mailbox`, so a reply to a
   message in an allowed shared mailbox is sent from that mailbox, with or
   without attachments. Existing properties are unchanged.

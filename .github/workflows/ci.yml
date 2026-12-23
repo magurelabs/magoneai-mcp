@@ -70,7 +70,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          ALL="atlassian_confluence atlassian_jira cloudflare_r2 constant_contact csv_to_sql database docusign fedex filesystem google_calendar google_drive google_gmail google_meet google_search_console image_generation kapso_whatsapp linear linkedin microsoft_sharepoint microsoft_teams microsoft_todo onedrive otp_verification outlook_calendar outlook_email playwright sendgrid stability_ai surveymonkey telegram trino twitter_intel vanna web_search zoom"
+          ALL="atlassian_confluence atlassian_jira clockify cloudflare_r2 constant_contact csv_to_sql database docusign fedex filesystem google_calendar google_drive google_gmail google_meet google_pagespeed google_search_console image_generation kapso_whatsapp linear linkedin microsoft_sharepoint microsoft_teams microsoft_todo onedrive otp_verification outlook_calendar outlook_email playwright sendgrid stability_ai surveymonkey telegram trino twitter_intel vanna web_search zoom"
           to_json() { printf '%s' "$1" | tr ' ' '\n' | grep -v '^$' | sed 's/.*/"&"/' | paste -sd, - | sed 's/^/[/;s/$/]/'; }
 
           pick="$ALL"
@@ -219,10 +219,14 @@ jobs:
         run: python scripts/tool_contract_lint.py --max-undescribed 152
 
       # Pinned. An unpinned linter can turn every open pull request red on the
-      # day it releases, for a change nobody in this repository made.
+      # day it releases, for a change nobody in this repository made. The pin is
+      # read from the `dev` extra in pyproject.toml, so there is one place to
+      # change it and a ruff bump there is linted with the version it proposes.
       - name: Install ruff
         if: ${{ !cancelled() }}
-        run: pip install ruff==0.17.5
+        run: |
+          pin=$(python -c "import re, tomllib; dev = tomllib.load(open('pyproject.toml', 'rb'))['project']['optional-dependencies']['dev']; print(next(d for d in dev if re.match(r'ruff\s*==', d)))")
+          pip install "$pin"
 
       - name: Lint
         if: ${{ !cancelled() }}
