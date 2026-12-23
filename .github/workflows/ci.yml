@@ -219,10 +219,14 @@ jobs:
         run: python scripts/tool_contract_lint.py --max-undescribed 152
 
       # Pinned. An unpinned linter can turn every open pull request red on the
-      # day it releases, for a change nobody in this repository made.
+      # day it releases, for a change nobody in this repository made. The pin is
+      # read from the `dev` extra in pyproject.toml, so there is one place to
+      # change it and a ruff bump there is linted with the version it proposes.
       - name: Install ruff
         if: ${{ !cancelled() }}
-        run: pip install ruff==0.17.5
+        run: |
+          pin=$(python -c "import re, tomllib; dev = tomllib.load(open('pyproject.toml', 'rb'))['project']['optional-dependencies']['dev']; print(next(d for d in dev if re.match(r'ruff\s*==', d)))")
+          pip install "$pin"
 
       - name: Lint
         if: ${{ !cancelled() }}
