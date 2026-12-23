@@ -57,7 +57,7 @@ from .tools._constants import MAX_TOTAL_ATTACHMENT_SIZE
 import base64
 import os
 import re
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 import io
 import zipfile
 from typing import List
@@ -80,7 +80,7 @@ from typing import Any, Dict, Optional
 from .tools._constants import CREDENTIAL_HEADERS, EMAIL_RE, MAX_ATTACHMENT_SIZE
 from urllib.parse import urlparse
 from .tools._budget import SizeBudget
-from .tools.download import download_attachments
+from .tools.download import download_attachments, redact_urls
 from .tools._constants import INLINE_ATTACHMENT_LIMIT, MAX_DOWNLOAD_SIZE
 from .tools._constants import CREDENTIAL_HEADERS, MAX_ATTACHMENTS, MAX_BODY_SIZE, MAX_RESULTS_CAP, MAX_SUBJECT_LEN, VALID_IMPORTANCE_LIST
 from typing import Any, Dict
@@ -88,14 +88,20 @@ from .tools._constants import CREDENTIAL_HEADERS, MAX_RESULTS_CAP, VALID_FOLDERS
 from typing import Any, Dict, List
 from .tools._constants import CREDENTIAL_HEADERS, MAX_BATCH_SIZE
 import html as _html_module
+from email import message_from_bytes as _message_from_bytes
+from email import policy as _email_policy
 from .tools._constants import CREDENTIAL_HEADERS, EMAIL_RE, MAX_RESULTS_CAP, VALID_FOLDERS, VALID_FOLDERS_LIST
 from .tools._constants import CREDENTIAL_HEADERS, MAX_BODY_SIZE
 from .tools._constants import CREDENTIAL_HEADERS, INLINE_ATTACHMENT_LIMIT, MAX_ATTACHMENTS, VALID_IMPORTANCE_LIST
 from datetime import datetime, timedelta, timezone
 from datetime import timezone as _dt_timezone
 from ._shared.microsoft_graph import (
+    SEND_UNCONFIRMED,
+    SEND_UNCONFIRMED_UNSAVED,
     GraphAuthError,
     GraphNotFoundError,
+    GraphServerError,
+    SendUnconfirmed,
     auth_reason,
     graph_failure,
     graph_reason,
@@ -535,6 +541,55 @@ def _extract_zip(filename: str, content_bytes: bytes) -> str:
 
         return _truncate("\n".join(lines))
 
+# An email attached from Outlook ("Attach item") is an itemAttachment: it has no
+# contentBytes, and its headers and body are read through $expand instead.
+_ITEM_ATTACHMENT = "#microsoft.graph.itemAttachment"
+
+
+def message_text(headers: List[Tuple[str, str]], body: str, body_is_html: bool) -> str:
+    """An email as text: its header lines, a blank line, then the body.
+
+    Shared by an attached Outlook item and an attached .eml file, so an
+    attached email reads the same whichever way it was attached. The headers
+    are what an attached email is usually opened for (who it went to, who was
+    copied), so they come first and are never truncated away.
+    """
+    head = "\n".join(f"{name}: {value}" for name, value in headers if value)
+    text = _strip_html(body or "") if body_is_html else (body or "").strip()
+    return _truncate(f"{head}\n\n{text}" if head else text) or "(empty email)"
+
+
+def _extract_eml(content_bytes: bytes) -> str:
+    msg = _message_from_bytes(content_bytes, policy=_email_policy.default)
+    headers = [(h, str(msg.get(h, ""))) for h in ("From", "To", "Cc", "Date", "Subject")]
+    part = msg.get_body(preferencelist=("plain", "html"))
+    if part is None:
+        return message_text(headers, "", False)
+    try:
+        content = part.get_content()
+    except LookupError:
+        # A charset Python does not know: read it as UTF-8 rather than lose
+        # the whole email to one unknown label.
+        content = (part.get_payload(decode=True) or b"").decode("utf-8", errors="replace")
+    return message_text(headers, content, part.get_content_subtype() == "html")
+
+
+def _item_text(item: Dict[str, Any]) -> str:
+    """Text of the Outlook item inside an itemAttachment (usually an email)."""
+    body = item.get("body") or {}
+    sender = item.get("from")
+    headers = [
+        ("From", _fmt_addr(sender) if isinstance(sender, dict) else ""),
+        ("To", _fmt_addr_list(item.get("toRecipients"))),
+        ("Cc", _fmt_addr_list(item.get("ccRecipients"))),
+        ("Date", item.get("sentDateTime") or item.get("receivedDateTime") or ""),
+        ("Subject", item.get("subject") or ""),
+    ]
+    return message_text(
+        headers, body.get("content") or "", (body.get("contentType") or "").lower() == "html"
+    )
+
+
 def extract_text(
     filename: str, content_bytes: bytes, content_type: str = "", _depth: int = 0
 ) -> str:
@@ -554,6 +609,11 @@ def extract_text(
 
         if name.endswith(".xlsx") or "spreadsheetml" in ct:
             return _extract_xlsx(content_bytes)
+
+        # Before the text branch: message/rfc822 is not text/*, and an .eml read
+        # as raw text would bury the headers in MIME boundaries and base64.
+        if name.endswith(".eml") or ct == "message/rfc822":
+            return _extract_eml(content_bytes)
 
         if name.endswith(_TEXT_EXTS) or ct.startswith("text/") or "json" in ct or "xml" in ct:
             return _truncate(content_bytes.decode("utf-8", errors="replace"))
@@ -614,6 +674,53 @@ def build_message_body(fields: Dict[str, Any]) -> Tuple[Optional[str], Optional[
 
     return None, message_body
 
+_BODY_OPEN_RE = re.compile(r"<body[^>]*>", re.IGNORECASE)
+_PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
+# Graph-built HTML has no default font, and Outlook desktop then falls back to
+# Times New Roman. Match Outlook's own compose default instead.
+_REPLY_FONT_STYLE = (
+    "font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:11pt;color:#000000"
+)
+
+
+def text_to_html(text: str) -> str:
+    """Plain text to HTML: blank lines become paragraphs, single newlines <br>."""
+    normalised = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    paragraphs = [p for p in _PARAGRAPH_SPLIT_RE.split(normalised) if p.strip()]
+    return "".join(
+        '<p style="margin:0 0 12pt 0">' + _html_module.escape(p).replace("\n", "<br>") + "</p>"
+        for p in paragraphs
+    )
+
+
+def reply_body(new_body: str, is_html: bool, quoted: Optional[Dict[str, Any]]) -> Dict[str, str]:
+    """The reply's full body: the new text above the thread createReply quoted."""
+    piece = new_body if is_html else text_to_html(new_body)
+    piece = f'<div style="{_REPLY_FONT_STYLE}">{piece}</div><br>'
+    quoted = quoted or {}
+    content = quoted.get("content") or ""
+    if content and str(quoted.get("contentType", "")).lower() != "html":
+        content = f'<div style="{_REPLY_FONT_STYLE}">{text_to_html(content)}</div>'
+    match = _BODY_OPEN_RE.search(content)
+    if match:
+        content = content[: match.end()] + piece + content[match.end() :]
+    else:
+        content = piece + content
+    return {"contentType": "HTML", "content": content}
+
+
+def _union_recipients(existing: Any, extra: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Keep createReply(All)'s recipients and add the extra ones, no duplicates."""
+    merged: List[Dict[str, Any]] = []
+    seen = set()
+    for r in list(existing or []) + list(extra or []):
+        address = str(((r or {}).get("emailAddress") or {}).get("address") or "").lower()
+        if address and address not in seen:
+            seen.add(address)
+            merged.append(r)
+    return merged
+
+
 async def reply_via_draft(
     graph: Any,
     credentials: Dict[str, str],
@@ -623,8 +730,26 @@ async def reply_via_draft(
     inline_attachments: List[Dict[str, Any]],
     large_attachments: List[Dict[str, Any]],
     mailbox: Optional[str] = None,
-) -> Optional[str]:
-    """Create a reply draft, attach, send. Returns the sent message id.
+    body: Optional[str] = None,
+    is_html: bool = False,
+    send: bool = True,
+    action: Optional[str] = None,
+    drop_draft_attachments: bool = False,
+    replace_to: bool = False,
+) -> Dict[str, Optional[str]]:
+    """Create a reply draft, fill it, attach, and send it unless `send` is False.
+
+    Returns {"id", "web_link"}: the reply's immutable id (the sent message when
+    sent, the draft otherwise) and its Outlook web link.
+
+    Every reply takes this path. The one-call `/reply` takes the new text as a
+    plain-text `comment`, and Outlook drops its line breaks when it lands in an
+    HTML thread, so a five-paragraph reply arrived as one block. Here `body`
+    goes into the draft as HTML, above the quoted thread createReply already
+    put there, so paragraphs survive and the thread stays. to/cc/bcc in
+    `message_patch` are added to the ones createReply(All) set rather than
+    replacing them, so a reply-all keeps everyone; anything else in it
+    (subject, importance) overrides.
 
     Attachments are POSTed to the draft one at a time rather than PATCHed onto
     it: Graph does not accept an `attachments` collection on a message PATCH,
@@ -633,13 +758,22 @@ async def reply_via_draft(
     of failure this whole function exists to fix.
 
     Any failure deletes the half-built draft, so a failed reply never leaves an
-    orphan sitting in the user's Drafts folder.
+    orphan sitting in the user's Drafts folder; except a send that failed in
+    transit, which may have gone out (SendUnconfirmed): that draft is kept.
 
     Pass `mailbox` (an address) to run the whole sequence, including the
     large-attachment upload and the cleanup, against a shared mailbox via
     app-only auth (`/users/{mailbox}/...`) instead of the signed-in user's
     `/me`. A reply triggered by a change notification has no signed-in user.
     The caller has already checked `mailbox` against the allowlist.
+
+    `action` overrides the Graph draft-creating action (default createReply /
+    createReplyAll by `reply_all`); forward_email passes "createForward".
+    `replace_to` makes a `toRecipients` in `message_patch` replace the To that
+    createReply(All) set, instead of being added to it (the reply `to` override).
+    `drop_draft_attachments` deletes whatever files Graph copied onto the draft
+    from the source message, so the caller's explicit attachment list is the
+    whole truth (a forward whose author unticked a file must not carry it).
     """
     request_fn, base_path = resolve_graph_scope(graph, mailbox)
     is_shared = bool(mailbox)
@@ -657,7 +791,7 @@ async def reply_via_draft(
             credentials, method, path, json_data=json_data, access_token=access_token, prefer=prefer
         )
 
-    action = "createReplyAll" if reply_all else "createReply"
+    action = action or ("createReplyAll" if reply_all else "createReply")
     draft_id: Optional[str] = None
     try:
         created = await _request(
@@ -665,10 +799,31 @@ async def reply_via_draft(
         )
         draft_id = created.get("id")
         if not draft_id:
-            raise ValueError("createReply returned no draft id")
+            raise ValueError(f"{action} returned no draft id")
 
-        if message_patch:
-            await _request("PATCH", f"{base_path}/messages/{draft_id}", json_data=message_patch)
+        patch: Dict[str, Any] = dict(message_patch or {})
+        for key in ("toRecipients", "ccRecipients", "bccRecipients"):
+            if key == "toRecipients" and replace_to:
+                continue  # an explicit `to` replaces the draft's To, it is not added to it
+            if key in patch:
+                patch[key] = _union_recipients(created.get(key), patch[key])
+        if body is not None:
+            patch["body"] = reply_body(body, is_html, created.get("body"))
+        if patch:
+            await _request("PATCH", f"{base_path}/messages/{draft_id}", json_data=patch)
+
+        if drop_draft_attachments:
+            existing = await _request(
+                "GET", f"{base_path}/messages/{draft_id}/attachments?$select=id,isInline"
+            )
+            for att in (existing or {}).get("value", []):
+                # An inline image belongs to the quoted body; deleting it
+                # leaves a broken image in the forwarded message.
+                if att.get("isInline"):
+                    continue
+                await _request(
+                    "DELETE", f"{base_path}/messages/{draft_id}/attachments/{att['id']}"
+                )
 
         for att in inline_attachments:
             await _request("POST", f"{base_path}/messages/{draft_id}/attachments", json_data=att)
@@ -685,8 +840,11 @@ async def reply_via_draft(
                 base_path=base_path,
             )
 
-        await _request("POST", f"{base_path}/messages/{draft_id}/send")
-        return draft_id
+        if send:
+            await _post_send(lambda: _request("POST", f"{base_path}/messages/{draft_id}/send"))
+        return {"id": draft_id, "web_link": created.get("webLink")}
+    except SendUnconfirmed:
+        raise
     except (ValueError, httpx.HTTPError):
         if draft_id:
             await _cleanup_draft(
@@ -704,6 +862,7 @@ async def gather_attachments(
     attachment_urls: Optional[List[str]],
     attachment_filename: Optional[str],
     attachments: Optional[List[Dict[str, Any]]],
+    skipped: Optional[List[Dict[str, str]]] = None,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], Optional[str]]:
     """Merge attachment_urls (fetched here) and attachments (pre-fetched
     base64, e.g. from the platform's file_id resolver) into one Graph-ready
@@ -711,6 +870,10 @@ async def gather_attachments(
 
     The budget is charged as bytes arrive, not tallied at the end, so an
     over-limit batch aborts before the rest of it is resident.
+
+    *skipped*: pass a list to send without a URL attachment that cannot be fetched; each
+    one is recorded there ({"name", "reason"}) for the caller to report. Omitted, a failed
+    URL fails the whole call, as before. Size-budget errors always fail it.
 
     Returns (inline_attachments, large_attachments, attachments_info, error).
     On error the first three are empty and the caller should return it as-is.
@@ -725,13 +888,14 @@ async def gather_attachments(
 
     if attachment_urls:
         try:
+            extra = {} if skipped is None else {"skipped": skipped}
             url_inline, url_large, url_info = await download_attachments(
-                attachment_urls, attachment_filename, budget
+                attachment_urls, attachment_filename, budget, **extra
             )
         except AttachmentBudgetExceeded as e:
             return [], [], [], str(e)
         except (ValueError, httpx.HTTPError) as e:
-            return [], [], [], f"Failed to download attachment: {e}"
+            return [], [], [], f"Failed to download attachment: {redact_urls(str(e))}"
         inline += url_inline
         large += url_large
         info += url_info
@@ -752,6 +916,15 @@ async def gather_attachments(
             large.append(large_attachment)
 
     return inline, large, info, None
+
+def skipped_note(skipped: Optional[List[Dict[str, str]]]) -> str:
+    """Suffix for a send's message when attachments were left out, so a reader of the
+    message alone never assumes every file went."""
+    if not skipped:
+        return ""
+    names = ", ".join(item["name"] for item in skipped)
+    return f"; {len(skipped)} attachment(s) could NOT be fetched and were left out: {names}"
+
 
 def _attachment_label(item: Any, position: int) -> str:
     """Name an attachment for error messages, by filename when it has a usable
@@ -776,8 +949,8 @@ async def _cleanup_draft(
     """Best-effort delete of an unsent draft after a failed send.
 
     `request_fn` and `base_path` route the delete to a shared mailbox via
-    app-only auth instead of the default delegated `/me`; reply_via_draft is
-    the caller that passes them."""
+    app-only auth instead of the default delegated `/me`; reply_via_draft and
+    send_email are the callers that pass them."""
     try:
         request = request_fn or graph._graph_request
         await request(credentials, "DELETE", f"{base_path}/messages/{draft_id}")
@@ -788,17 +961,27 @@ async def send_via_sendmail(
     graph: Any,
     credentials: Dict[str, str],
     message_body: Dict[str, Any],
+    request_fn: Optional[Callable] = None,
+    base_path: str = "/me",
 ) -> Optional[str]:
-    """Send via /me/sendMail (used when save_to_sent is False).
+    """Send via {base_path}/sendMail (used when save_to_sent is False).
 
     Graph returns 202 with no body, so no message id is available; returns
-    None. saveToSentItems is False here by construction.
+    None. saveToSentItems is False here by construction. A send whose outcome
+    is unknown raises SendUnconfirmed like the draft path, with no draft to
+    keep and no Sent Items copy to check. `request_fn` and `base_path` default
+    to the delegated `/me` path; a shared mailbox passes the app-only request
+    function and `/users/{mailbox}`.
     """
-    await graph._graph_request(
-        credentials,
-        "POST",
-        "/me/sendMail",
-        json_data={"message": message_body, "saveToSentItems": False},
+    request = request_fn or graph._graph_request
+    await _post_send(
+        lambda: request(
+            credentials,
+            "POST",
+            f"{base_path}/sendMail",
+            json_data={"message": message_body, "saveToSentItems": False},
+        ),
+        unconfirmed=SEND_UNCONFIRMED_UNSAVED,
     )
     return None
 
@@ -807,26 +990,38 @@ async def send_via_draft(
     credentials: Dict[str, str],
     message_body: Dict[str, Any],
     large_attachments: List[Dict[str, Any]],
+    request_fn: Optional[Callable] = None,
+    base_path: str = "/me",
 ) -> Optional[str]:
     """Create a draft (requesting an immutable id), stream any large
     attachments into it, then send it. Returns the immutable message id.
 
     On any failure the partially-built draft is deleted before re-raising, so
-    no orphan draft is left behind. Sending a draft always lands it in Sent
-    Items, so this path is only used when save_to_sent is True.
+    no orphan draft is left behind, except when the send itself failed in
+    transit (SendUnconfirmed): the message may have gone out, and deleting the
+    draft would then delete the sent copy. Sending a draft always lands it in
+    Sent Items, so this path is only used when save_to_sent is True.
+
+    With `request_fn`/`base_path` (a shared mailbox, app-only) the token is
+    managed by that request function, and large attachments are streamed into
+    the draft under `/users/{mailbox}` through the same request function.
     """
-    # Fetch the token once and reuse it across create + upload(s) + send
-    # instead of refreshing on each call.
-    access_token = await graph._get_access_token(credentials)
+    delegated = request_fn is None
+    request = request_fn or graph._graph_request
+    extra: Dict[str, Any] = {}
+    if delegated:
+        # Fetch the token once and reuse it across create + upload(s) + send
+        # instead of refreshing on each call.
+        extra["access_token"] = await graph._get_access_token(credentials)
     draft_id: Optional[str] = None
     try:
-        created = await graph._graph_request(
+        created = await request(
             credentials,
             "POST",
-            "/me/messages",
+            f"{base_path}/messages",
             json_data=message_body,
-            access_token=access_token,
             prefer=IMMUTABLE_ID_PREFER,
+            **extra,
         )
         draft_id = created.get("id")
         for large in large_attachments:
@@ -836,19 +1031,42 @@ async def send_via_draft(
                 large["filename"],
                 large["content"],
                 large["content_type"],
-                access_token=access_token,
+                access_token=extra.get("access_token"),
+                request_fn=request_fn,
+                base_path=base_path,
             )
-        await graph._graph_request(
-            credentials,
-            "POST",
-            f"/me/messages/{draft_id}/send",
-            access_token=access_token,
+        await _post_send(
+            lambda: request(
+                credentials,
+                "POST",
+                f"{base_path}/messages/{draft_id}/send",
+                **extra,
+            )
         )
         return draft_id
+    except SendUnconfirmed:
+        raise
     except (ValueError, httpx.HTTPError):
         if draft_id:
-            await _cleanup_draft(graph, credentials, draft_id)
+            await _cleanup_draft(graph, credentials, draft_id, request_fn, base_path)
         raise
+
+
+async def _post_send(
+    send: Callable[[], Awaitable[Any]], unconfirmed: str = SEND_UNCONFIRMED
+) -> None:
+    """Run a send (a draft's /send, or /sendMail). A timeout or dropped
+    connection after the request went out, or a 5xx, leaves the outcome
+    unknown (Graph may have sent it), so it is raised as SendUnconfirmed with
+    `unconfirmed` as its message: the caller must not delete the draft, whose
+    id may now be the sent message. A failure to connect never reached Graph,
+    and a 4xx is a refusal, so both stay plain failures."""
+    try:
+        await send()
+    except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):
+        raise
+    except (httpx.TransportError, GraphServerError) as exc:
+        raise SendUnconfirmed(unconfirmed) from exc
 
 _SCRIPT_STYLE_RE = re.compile(r"<(script|style)[^>]*>.*?</\1>", re.DOTALL | re.IGNORECASE)
 
@@ -985,8 +1203,10 @@ def _strip_html(html: str) -> str:
     text = _SCRIPT_STYLE_RE.sub(" ", html)
     # 2. Convert <br>, </p>, </div>, </li> to newlines before stripping tags
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"</p>", "\n", text, flags=re.IGNORECASE)
-    text = re.sub(r"</div>", "\n", text, flags=re.IGNORECASE)
+    # A paragraph ends with a blank line; a run of nested closing divs is ONE
+    # line break, so Outlook's div-per-line markup does not balloon into gaps.
+    text = re.sub(r"</p>", "\n\n", text, flags=re.IGNORECASE)
+    text = re.sub(r"(?:</div>\s*)+", "\n", text, flags=re.IGNORECASE)
     text = re.sub(r"</li>", "\n", text, flags=re.IGNORECASE)
     # 3. Strip remaining HTML tags
     text = _HTML_TAG_RE.sub(" ", text)
@@ -998,9 +1218,9 @@ def _strip_html(html: str) -> str:
     text = _QUOTE_MARKER_RE.sub("", text)
     # 7. Collapse horizontal whitespace
     text = _WHITESPACE_RE.sub(" ", text)
-    # 8. Normalize line breaks
+    # 8. Trim each line but keep the empty ones: they are the paragraph gaps
     lines = [line.strip() for line in text.split("\n")]
-    text = "\n".join(line for line in lines if line)
+    text = "\n".join(lines)
     # 9. Collapse 3+ newlines to 2
     text = _NEWLINE_RE.sub("\n\n", text)
     return text.strip()
@@ -1017,6 +1237,19 @@ def _fmt_addr(email_address: dict) -> str:
 def _fmt_addr_list(recipients: list) -> str:
     """Format a list of recipients as a comma-separated string."""
     return ", ".join(_fmt_addr(r) for r in (recipients or []))
+
+_GRAPH_HELPER_MESSAGES = ("Graph API error", "Rate limit exceeded")
+
+
+def _is_graph_helper_error(exc: Exception) -> bool:
+    """True for an error the Graph helpers raised with a message written for the caller.
+
+    A ValueError alone is not enough: a 2xx response that is not JSON also raises one, and its text
+    is a parser detail, not a reason. So the message has to be one the helpers write."""
+    if isinstance(exc, GraphNotFoundError):
+        return True
+    return isinstance(exc, ValueError) and str(exc).strip().startswith(_GRAPH_HELPER_MESSAGES)
+
 
 def _header_value(result: dict, header_name: str) -> Optional[str]:
     """Pull one RFC 5322 header's raw value out of Graph's internetMessageHeaders
@@ -1184,7 +1417,8 @@ async def _graph_request(credentials: Dict[str, str],
             except Exception:
                 error_data = {}
             error_msg = graph_reason(error_data)
-            raise ValueError(f"Graph API error ({response.status_code}): {error_msg}")
+            error_cls = GraphServerError if response.status_code >= 500 else ValueError
+            raise error_cls(f"Graph API error ({response.status_code}): {error_msg}")
 
         if response.status_code in (204, 202):
             return {}
@@ -1433,7 +1667,8 @@ async def _graph_request_app_only(credentials: Dict[str, str],
             except Exception:
                 error_data = {}
             error_msg = graph_reason(error_data)
-            raise ValueError(f"Graph API error ({response.status_code}): {error_msg}")
+            error_cls = GraphServerError if response.status_code >= 500 else ValueError
+            raise error_cls(f"Graph API error ({response.status_code}): {error_msg}")
 
         if response.status_code in (204, 202):
             return {}
@@ -1447,7 +1682,7 @@ async def _graph_request_app_only(credentials: Dict[str, str],
 # Evidence: POST /me/messages
 @server.tool(
     name='create_draft',
-    description="Create a draft email (saved, not sent). Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `is_html` (true for HTML body), `importance` (low/normal/high), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Returns the draft_id for use with send_draft.",
+    description="Create a draft email (saved, not sent). Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `is_html` (true for HTML body), `importance` (low/normal/high), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. To draft a REPLY inside an existing thread, also pass `reply_to_id` (the message id being answered, from list_emails or search_emails) and optionally `reply_all`; the draft then carries the quoted thread like a reply typed in Outlook. Returns the draft_id for use with send_draft, and `web_link` to open it in Outlook.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
@@ -1511,7 +1746,14 @@ async def _graph_request_app_only(credentials: Dict[str, str],
                                                    'without an attachment and say so - do '
                                                    'not improvise one, and do not retype '
                                                    'data from the conversation into a '
-                                                   'file.'}},
+                                                   'file.'},
+                    'reply_to_id': {'type': 'string',
+                                    'description': 'Message id to reply to; makes this a '
+                                                   'reply draft in that thread'},
+                    'reply_all': {'type': 'boolean',
+                                  'description': 'With reply_to_id: reply to all '
+                                                 'recipients',
+                                  'default': False}},
      'required': ['to', 'subject', 'body']})
 async def create_draft(credentials: Dict[str, str],
     to: str,
@@ -1523,8 +1765,10 @@ async def create_draft(credentials: Dict[str, str],
     attachment_urls: Optional[List[str]] = None,
     attachment_filename: Optional[str] = None,
     attachments: Optional[List[Dict[str, Any]]] = None,
+    reply_to_id: str = "",
+    reply_all: bool = False,
 ) -> Dict[str, Any]:
-    """Create a draft email."""
+    """Create a draft email, or a reply draft in a thread when reply_to_id is set."""
     try:
         if len(subject) > MAX_SUBJECT_LEN:
             return {"success": False, "error": f"Subject exceeds {MAX_SUBJECT_LEN} characters"}
@@ -1561,6 +1805,39 @@ async def create_draft(credentials: Dict[str, str],
         ) = await gather_attachments(attachment_urls, attachment_filename, attachments)
         if attachment_error:
             return {"success": False, "error": attachment_error}
+
+        if reply_to_id:
+            err = validate_id(reply_to_id, "reply_to_id")
+            if err:
+                return {"success": False, "error": err}
+            # createReply builds the draft with the quoted thread; the fields
+            # the caller gave then override its defaults.
+            patch = {k: v for k, v in message.items() if k != "body"}
+            reply = await reply_via_draft(
+                _GRAPH_SCOPE_OWNER,
+                credentials,
+                reply_to_id,
+                reply_all,
+                patch,
+                inline_attachments,
+                large_attachments,
+                body=body,
+                is_html=is_html,
+                send=False,
+            )
+            reply_result: Dict[str, Any] = {
+                "success": True,
+                "draft_id": reply["id"],
+                "web_link": reply["web_link"],
+                "subject": subject,
+                "message": "Reply draft created",
+            }
+            if attachments_info:
+                reply_result["attachments"] = attachments_info
+                reply_result["message"] = (
+                    f"Reply draft created with {len(attachments_info)} attachment(s)"
+                )
+            return reply_result
 
         if inline_attachments:
             message["attachments"] = inline_attachments
@@ -1607,6 +1884,7 @@ async def create_draft(credentials: Dict[str, str],
         draft_result: Dict[str, Any] = {
             "success": True,
             "draft_id": draft_id,
+            "web_link": result.get("webLink"),
             "subject": subject,
             "message": "Draft created",
         }
@@ -1779,7 +2057,7 @@ async def download_attachment(credentials: Dict[str, str],
 # Evidence: POST /me/messages/{email_id}/forward
 @server.tool(
     name='forward_email',
-    description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (text added above forwarded content).",
+    description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (plain text above the forwarded content). For a full forward like Outlook's: `body` (REPLACES the forwarded content with your own, so put the quoted thread in it), `is_html`, `subject`, `cc`, `bcc`, `attachments` / `attachment_urls` (files to attach; the original message's own files are kept unless you pass `attachments` or `attachment_urls`, which replace them (set `keep_original_attachments` true to keep them as well). `skip_failed_attachments` (true) leaves out an attachment_urls file that cannot be fetched instead of failing the send, and lists it under `attachments_skipped`), and `mailbox` (send as that shared mailbox via app-only auth; it must be in this connection's allowed_mailboxes). With none of those, behaves exactly as a plain forward. No recipient is added beyond `to`, `cc` and `bcc`. Returns `attachments` listing what was actually attached.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
@@ -1794,43 +2072,188 @@ async def download_attachment(credentials: Dict[str, str],
                     'to': {'type': 'string', 'description': 'Recipients, comma-separated'},
                     'comment': {'type': 'string',
                                 'description': 'Comment above forwarded content',
-                                'default': ''}},
+                                'default': ''},
+                    'body': {'type': 'string',
+                             'description': 'Replaces the forwarded content with this body',
+                             'default': ''},
+                    'is_html': {'type': 'boolean',
+                                'description': 'Body is HTML',
+                                'default': False},
+                    'subject': {'type': 'string',
+                                'description': 'Overrides the subject',
+                                'default': ''},
+                    'cc': {'type': 'string',
+                           'description': 'CC recipients, comma-separated',
+                           'default': ''},
+                    'bcc': {'type': 'string',
+                            'description': 'BCC recipients, comma-separated',
+                            'default': ''},
+                    'attachments': {'type': 'array',
+                                    'items': {'anyOf': [{'type': 'string',
+                                                         'description': 'Platform file_id (UUID) or storage key'},
+                                                        {'type': 'object',
+                                                         'properties': {'file_id': {'type': 'string'}},
+                                                         'required': ['file_id']},
+                                                        {'type': 'object',
+                                                         'properties': {'filename': {'type': 'string'},
+                                                                        'content_base64': {'type': 'string'},
+                                                                        'content_type': {'type': 'string'}},
+                                                         'required': ['content_base64']}]},
+                                    'maxItems': 10,
+                                    'description': 'Files to attach (max 10). Three accepted forms per item: (1) a '
+                                                   'platform file_id UUID or storage key as a plain string, (2) '
+                                                   '{"file_id": "<uuid-or-key>"}, or (3) a pre-fetched {filename, '
+                                                   'content_base64, content_type}. Forms 1 and 2 are replaced with form 3 '
+                                                   'by the platform before this tool runs, so pass the identifier as-is: '
+                                                   'never put it in `filename`, and never send an empty `content_base64`. '
+                                                   'DO NOT ENCODE `content_base64` YOURSELF. Form 3 exists for bytes the '
+                                                   'platform has already fetched, not for base64 you write: a '
+                                                   'hand-encoded attachment arrives as a file that opens and is silently '
+                                                   'corrupt. If you hold no file_id or storage key, send the mail without '
+                                                   'an attachment and say so - do not improvise one, and do not retype '
+                                                   'data from the conversation into a file.'},
+                    'attachment_urls': {'type': 'array',
+                                        'items': {'type': 'string'},
+                                        'description': 'HTTPS URLs of files to attach'},
+                    'attachment_filename': {'type': 'string',
+                                            'description': 'Filename for a single '
+                                                           'attachment_urls entry'},
+                    'keep_original_attachments': {'type': 'boolean',
+                                                  'description': 'Keep the files Graph '
+                                                                 'copies from the original '
+                                                                 'message even when '
+                                                                 '`attachments` or '
+                                                                 '`attachment_urls` is given '
+                                                                 '(default false: your files '
+                                                                 'replace them; without '
+                                                                 'either, the originals are '
+                                                                 'always kept)',
+                                                  'default': False},
+                    'skip_failed_attachments': {'type': 'boolean',
+                                                'description': 'When true, an '
+                                                               'attachment_urls file that '
+                                                               'cannot be fetched is left '
+                                                               'out and the email still '
+                                                               'goes; the result lists '
+                                                               'it under '
+                                                               'attachments_skipped. '
+                                                               'Default false: one failed '
+                                                               'file fails the whole '
+                                                               'call. A single file over '
+                                                               'the per-file size limit '
+                                                               'counts as a failed file; '
+                                                               'only the combined size '
+                                                               'limit still fails the '
+                                                               'call.',
+                                                'default': False},
+                    'mailbox': {'type': 'string',
+                                'description': 'Send as this shared mailbox (app-only); '
+                                               'empty uses the signed-in account'}},
      'required': ['email_id', 'to']})
 async def forward_email(credentials: Dict[str, str],
     email_id: str,
     to: str,
     comment: str = "",
+    body: str = "",
+    is_html: bool = False,
+    subject: str = "",
+    cc: str = "",
+    bcc: str = "",
+    attachments: Optional[List[Dict[str, Any]]] = None,
+    attachment_urls: Optional[List[str]] = None,
+    attachment_filename: Optional[str] = None,
+    keep_original_attachments: bool = False,
+    skip_failed_attachments: bool = False,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Forward an email to specified recipients."""
+    """Forward an email to specified recipients, optionally as a fully edited draft."""
     try:
         err = validate_id(email_id, "email_id")
         if err:
             return {"success": False, "error": err}
 
-        if len(comment) > MAX_BODY_SIZE:
-            return {"success": False, "error": "Comment exceeds 5MB limit"}
+        if len(comment) > MAX_BODY_SIZE or len(body) > MAX_BODY_SIZE:
+            return {"success": False, "error": "Body exceeds 5MB limit"}
 
         err, to_recipients = parse_recipients(to, "email")
         if err:
             return {"success": False, "error": err}
 
-        json_data = {
-            "toRecipients": to_recipients,
-            "comment": comment,
-        }
+        if mailbox and not EMAIL_RE.match(mailbox.strip()):
+            return {"success": False, "error": "mailbox must be a valid email address"}
+        if mailbox:
+            err = check_mailbox_allowed(credentials, mailbox)
+            if err:
+                return {"success": False, "error": err}
 
-        await _graph_request(
-            credentials,
-            "POST",
-            f"/me/messages/{email_id}/forward",
-            json_data=json_data,
+        patch: Dict[str, Any] = {"toRecipients": to_recipients}
+        for field, raw in (("ccRecipients", cc), ("bccRecipients", bcc)):
+            if raw:
+                err, parsed = parse_recipients(raw, "cc" if field == "ccRecipients" else "bcc")
+                if err:
+                    return {"success": False, "error": err}
+                patch[field] = parsed
+        if subject.strip():
+            patch["subject"] = subject.strip()
+        if body:
+            patch["body"] = {"contentType": "HTML" if is_html else "Text", "content": body}
+
+        # The one-call /forward action has nowhere for a body, Cc/Bcc, a file or a
+        # shared mailbox. Any of those means building the forward as a draft
+        # (createForward), patching it, and sending. With none of them the
+        # original call is unchanged.
+        needs_draft = bool(
+            body or subject.strip() or cc or bcc or attachments or attachment_urls or mailbox
         )
+        if not needs_draft:
+            await _graph_request(
+                credentials,
+                "POST",
+                f"/me/messages/{email_id}/forward",
+                json_data={"toRecipients": to_recipients, "comment": comment},
+            )
+            return {
+                "success": True,
+                "email_id": email_id,
+                "forwarded_to": to,
+                "message": "Email forwarded",
+            }
 
+        if comment:
+            # `comment` rides on the one-call /forward action only. A draft's body is
+            # whatever `body` says, so refuse rather than silently drop the note.
+            return {
+                "success": False,
+                "error": "comment cannot be combined with body/cc/bcc/subject/attachments/mailbox; put the note at the top of body",
+            }
+        skipped: Optional[List[Dict[str, str]]] = [] if skip_failed_attachments else None
+        inline, large, info, err = await gather_attachments(
+            attachment_urls, attachment_filename, attachments, skipped
+        )
+        if err:
+            return {"success": False, "error": err}
+        forwarded = await reply_via_draft(
+            _GRAPH_SCOPE_OWNER,
+            credentials,
+            email_id,
+            False,
+            patch,
+            inline,
+            large,
+            mailbox=mailbox,
+            action="createForward",
+            # Drop the original's files only when something was actually attached in their place:
+            # with skip_failed_attachments, every URL can fail and `info` is then empty.
+            drop_draft_attachments=bool(info) and not keep_original_attachments,
+        )
         return {
             "success": True,
             "email_id": email_id,
             "forwarded_to": to,
-            "message": "Email forwarded",
+            "message": f"Email forwarded with {len(info)} attachment(s)" + skipped_note(skipped),
+            "message_id": forwarded["id"],
+            "attachments": info,
+            **({"attachments_skipped": skipped} if skipped else {}),
         }
     except Exception as e:
         logger.exception("forward_email_error", error=str(e))
@@ -2874,7 +3297,7 @@ async def list_mailbox_subscriptions(credentials: Dict[str, str]) -> Dict[str, A
 # Evidence: PATCH /me/messages/{eid}
 @server.tool(
     name='mark_emails',
-    description="Bulk mark emails as read or unread. Pass `email_ids` (array of IDs from list_emails or search_emails, max 50) and `is_read` (true = mark read, false = mark unread). No other parameters. Returns marked_count and any failed IDs.",
+    description="Bulk mark emails as read or unread. Pass `email_ids` (array of IDs from list_emails or search_emails, max 50) and `is_read` (true = mark read, false = mark unread). Optional `mailbox` updates a shared mailbox via app-only auth instead of the signed-in user's own mailbox (must be in this connection's allowed_mailboxes). Returns marked_count and any failed IDs.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
@@ -2888,7 +3311,11 @@ async def list_mailbox_subscriptions(credentials: Dict[str, str]) -> Dict[str, A
                                   'description': 'List of message IDs from list_emails or '
                                                  'search_emails (max 50)'},
                     'is_read': {'type': 'boolean',
-                                'description': 'true=mark read, false=mark unread'}},
+                                'description': 'true=mark read, false=mark unread'},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to update via '
+                                               'app-only auth, instead of /me. Omit to '
+                                               "update the signed-in user's own mailbox."}},
      'required': ['email_ids', 'is_read']})
 @declare_output_schema({'properties': {'failed': {'description': 'Failed email IDs with errors', 'type': 'array'},
                                        'is_read': {'type': 'boolean'},
@@ -2898,6 +3325,7 @@ async def list_mailbox_subscriptions(credentials: Dict[str, str]) -> Dict[str, A
 async def mark_emails(credentials: Dict[str, str],
     email_ids: List[str],
     is_read: bool,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Bulk mark emails as read or unread."""
     try:
@@ -2905,6 +3333,14 @@ async def mark_emails(credentials: Dict[str, str],
             return {"success": False, "error": "No email IDs provided"}
         if len(email_ids) > MAX_BATCH_SIZE:
             return {"success": False, "error": f"Too many IDs, max {MAX_BATCH_SIZE}"}
+
+        if mailbox and not EMAIL_RE.match(mailbox.strip()):
+            return {"success": False, "error": "mailbox must be a valid email address"}
+        if mailbox:
+            err = check_mailbox_allowed(credentials, mailbox)
+            if err:
+                return {"success": False, "error": err}
+        request_fn, base_path = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox)
 
         marked = 0
         failed: List[Dict[str, str]] = []
@@ -2915,10 +3351,10 @@ async def mark_emails(credentials: Dict[str, str],
                 failed.append({"id": eid, "error": err})
                 continue
             try:
-                await _graph_request(
+                await request_fn(
                     credentials,
                     "PATCH",
-                    f"/me/messages/{eid}",
+                    f"{base_path}/messages/{eid}",
                     json_data={"isRead": is_read},
                 )
                 marked += 1
@@ -3241,7 +3677,7 @@ async def move_email(credentials: Dict[str, str],
 # Evidence: GET, path built at runtime
 @server.tool(
     name='read_attachment',
-    description="Read the TEXT CONTENT of an email attachment (PDF, Word .docx, Excel .xlsx, text/csv/json/html/xml, or a .zip archive). Pass `email_id` and `attachment_id` (from list_attachments). Returns the extracted text so you can summarize or answer questions about the attachment. A .zip returns a list of what it contains plus the text of the readable members. Images and other binary types return a short note instead of text. 25MB limit, set via MAX_ATTACHMENT_DOWNLOAD_SIZE_MB.",
+    description="Read the TEXT CONTENT of an email attachment (PDF, Word .docx, Excel .xlsx, text/csv/json/html/xml, an attached email, or a .zip archive). An attached email returns its From/To/Cc/Date/Subject lines and its body. Pass `email_id` and `attachment_id` (from list_attachments). Returns the extracted text so you can summarize or answer questions about the attachment. A .zip returns a list of what it contains plus the text of the readable members. Images and other binary types return a short note instead of text. 25MB limit, set via MAX_ATTACHMENT_DOWNLOAD_SIZE_MB.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
@@ -3292,6 +3728,24 @@ async def read_attachment(credentials: Dict[str, str],
         )
         name = meta.get("name", "attachment")
         size = meta.get("size", 0)
+        # An attached Outlook item has no contentBytes, so the file path below
+        # would read nothing. Its headers and body come back as JSON instead,
+        # and its size counts its own attachments, which are not fetched, so
+        # the size cap does not apply to it.
+        if meta.get("@odata.type") == _ITEM_ATTACHMENT:
+            expanded = await request(
+                credentials,
+                "GET",
+                f"{base}/messages/{email_id}/attachments/{attachment_id}",
+                params={"$expand": "microsoft.graph.itemattachment/item"},
+            )
+            return {
+                "success": True,
+                "name": name,
+                "content_type": "message/rfc822",
+                "size": size,
+                "text": _item_text(expanded.get("item") or {}),
+            }
         if size > MAX_ATTACHMENT_SIZE:
             return {
                 "success": False,
@@ -3381,10 +3835,10 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
-# Evidence: POST {base}/messages/{email_id}/{action}, base /me or /users/{mailbox}
+# Evidence: POST {base}/messages/{email_id}/createReply(All), PATCH the draft, POST its attachments, then POST {base}/messages/{draft_id}/send (via reply_via_draft()); base /me or /users/{mailbox}
 @server.tool(
     name='reply_email',
-    description="Reply to an email, keeping the thread. Pass `email_id` (from list_emails or search_emails) and `body` (reply content). Optional: `reply_all` (true to reply to all recipients), `cc` (comma-separated extra CC recipients), `bcc` (comma-separated extra BCC recipients), `is_html` (true for HTML body), `attachments` (same three forms as send_email: a platform file_id/storage-key string, {\"file_id\": ...}, or a pre-fetched {filename, content_base64, content_type} - never encode content_base64 yourself), `attachment_urls`, and `mailbox` (see its own description). Returns `attachments` listing what was actually attached; if that list is absent or empty, nothing was attached and you must not claim otherwise.",
+    description="Reply to an email, keeping the thread. Pass `email_id` (from list_emails or search_emails) and `body` (reply content). Optional: `reply_all` (true to reply to all recipients), `cc` (comma-separated extra CC recipients), `bcc` (comma-separated extra BCC recipients), `to` (comma-separated; REPLACES the default recipient - the original sender - so the reply goes only to these addresses, still on the same thread; it overrides `reply_all`), `is_html` (true for HTML body), `attachments` (same three forms as send_email: a platform file_id/storage-key string, {\"file_id\": ...}, or a pre-fetched {filename, content_base64, content_type} - never encode content_base64 yourself), `attachment_urls`, `skip_failed_attachments` (true leaves out an attachment_urls file that cannot be fetched instead of failing the send, and lists it under `attachments_skipped`), `subject` (replaces the default 'RE: <original>' while staying on the thread) and `mailbox` (see its own description). Returns `attachments` listing what was actually attached; if that list is absent or empty, nothing was attached and you must not claim otherwise.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
@@ -3406,6 +3860,12 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                     'bcc': {'type': 'string',
                             'description': 'Extra BCC recipients, comma-separated',
                             'default': ''},
+                    'to': {'type': 'string',
+                           'description': 'Replaces the default To (the original sender) with these comma-separated addresses; the reply stays on the same thread. Empty keeps the normal reply-to-sender behaviour. Ignores reply_all.',
+                           'default': ''},
+                    'subject': {'type': 'string',
+                                'description': "Overrides the reply subject (defaults to 'RE: <original>'). Empty keeps that default. The reply stays on the same thread.",
+                                'default': ''},
                     'is_html': {'type': 'boolean',
                                 'description': 'Body is HTML',
                                 'default': False},
@@ -3453,6 +3913,23 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                     'attachment_filename': {'type': 'string',
                                             'description': 'Custom filename for the first '
                                                            "URL's downloaded file"},
+                    'skip_failed_attachments': {'type': 'boolean',
+                                                'description': 'When true, an '
+                                                               'attachment_urls file that '
+                                                               'cannot be fetched is left '
+                                                               'out and the email still '
+                                                               'goes; the result lists '
+                                                               'it under '
+                                                               'attachments_skipped. '
+                                                               'Default false: one failed '
+                                                               'file fails the whole '
+                                                               'call. A single file over '
+                                                               'the per-file size limit '
+                                                               'counts as a failed file; '
+                                                               'only the combined size '
+                                                               'limit still fails the '
+                                                               'call.',
+                                                'default': False},
                     'mailbox': {'type': 'string',
                                 'description': 'Shared mailbox address to reply from via '
                                                'app-only auth, instead of /me - for both '
@@ -3469,8 +3946,7 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
                                                        'type': 'array'},
                                        'email_id': {'description': 'ID of the email replied to', 'type': 'string'},
                                        'message': {'type': 'string'},
-                                       'message_id': {'description': 'Immutable id of the sent reply (attachment path '
-                                                                     'only)',
+                                       'message_id': {'description': 'Immutable id of the sent reply',
                                                       'type': 'string'},
                                        'reply_all': {'type': 'boolean'},
                                        'success': {'type': 'boolean'}},
@@ -3481,10 +3957,13 @@ async def reply_email(credentials: Dict[str, str],
     reply_all: bool = False,
     cc: str = "",
     bcc: str = "",
+    to: str = "",
+    subject: str = "",
     is_html: bool = False,
     attachments: Optional[List[Dict[str, Any]]] = None,
     attachment_urls: Optional[List[str]] = None,
     attachment_filename: Optional[str] = None,
+    skip_failed_attachments: bool = False,
     mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Reply or reply-all to an email, optionally adding extra CC/BCC recipients."""
@@ -3506,8 +3985,6 @@ async def reply_email(credentials: Dict[str, str],
             if err:
                 return {"success": False, "error": err}
 
-        action = "replyAll" if reply_all else "reply"
-
         message: Dict[str, Any] = {}
         if cc:
             err, cc_recipients = parse_recipients(cc, "cc")
@@ -3520,67 +3997,77 @@ async def reply_email(credentials: Dict[str, str],
                 return {"success": False, "error": err}
             message["bccRecipients"] = bcc_recipients
 
-        # With attachments the immediate /reply action cannot be used: it
-        # has nowhere to carry a file. Build the reply as a draft, attach,
-        # then send. Without attachments the original one-call path stays,
-        # so the common case keeps its single round trip.
+        # `to` overrides the default recipient (the original sender). It replaces
+        # reply_all (a draft's To is rewritten wholesale), and reply_via_draft is
+        # told to replace the To the draft was created with instead of adding to it.
+        to_recipients: List[Dict[str, Any]] = []
+        if to and to.strip():
+            err, to_recipients = parse_recipients(to, "to")
+            if err:
+                return {"success": False, "error": err}
+            reply_all = False
+
+        # `subject` overrides the auto "RE: <original>". Graph only lets a createReply
+        # draft carry it, and every reply is a draft now, so it goes in the patch.
+        subject_override = (subject or "").strip()
+
+        inline: List[Dict[str, Any]] = []
+        large: List[Dict[str, Any]] = []
+        info: List[Dict[str, Any]] = []
+        skipped: Optional[List[Dict[str, str]]] = [] if skip_failed_attachments else None
         if attachments or attachment_urls:
             inline, large, info, err = await gather_attachments(
-                attachment_urls, attachment_filename, attachments
+                attachment_urls, attachment_filename, attachments, skipped
             )
             if err:
                 return {"success": False, "error": err}
-            patch: Dict[str, Any] = dict(message)
-            patch["body"] = {
-                "contentType": "HTML" if is_html else "Text",
-                "content": body,
-            }
-            sent_id = await reply_via_draft(
-                _GRAPH_SCOPE_OWNER,
-                credentials,
-                email_id,
-                reply_all,
-                patch,
-                inline,
-                large,
-                mailbox=mailbox,
-            )
-            return {
-                "success": True,
-                "email_id": email_id,
-                "reply_all": reply_all,
-                "message": f"Reply sent with {len(info)} attachment(s)",
-                "message_id": sent_id,
-                "attachments": info,
-            }
 
-        # Use comment for plain text, message.body for HTML — not both.
-        # Extra cc/bcc go on the message object regardless.
-        if is_html:
-            message["body"] = {"contentType": "HTML", "content": body}
-            json_data: Dict[str, Any] = {"message": message}
-        else:
-            json_data = {"comment": body}
-            if message:
-                json_data["message"] = message
-
-        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox)
-        await request(
+        # Always the draft flow (see reply_via_draft): the body goes in as HTML
+        # above the quoted thread, so its paragraphs reach the recipient, and
+        # the sent reply has an id to return.
+        patch: Dict[str, Any] = dict(message)
+        if to_recipients:
+            patch["toRecipients"] = to_recipients
+        if subject_override:
+            patch["subject"] = subject_override
+        reply = await reply_via_draft(
+            _GRAPH_SCOPE_OWNER,
             credentials,
-            "POST",
-            f"{base}/messages/{email_id}/{action}",
-            json_data=json_data,
+            email_id,
+            reply_all,
+            patch,
+            inline,
+            large,
+            mailbox=mailbox,
+            body=body,
+            is_html=is_html,
+            replace_to=bool(to_recipients),
         )
-
-        return {
+        result: Dict[str, Any] = {
             "success": True,
             "email_id": email_id,
             "reply_all": reply_all,
             "message": "Reply sent",
+            "message_id": reply["id"],
         }
+        if info:
+            result["message"] = f"Reply sent with {len(info)} attachment(s)"
+            result["attachments"] = info
+        if skipped:
+            result["message"] += skipped_note(skipped)
+            result["attachments_skipped"] = skipped
+        return result
     except Exception as e:
         logger.exception("reply_email_error", error=str(e))
-        return graph_failure("Failed to reply to email", e)
+        # graph_failure keeps a credential problem or an unconfirmed send readable. Beyond those, say
+        # why the call failed, so a caller does not have to read this server's log to find out. Only
+        # the text the Graph helpers write for a caller is passed on ("Resource not found.", "Graph
+        # API error (400): ...", "Rate limit exceeded. ..."); any other exception, including a
+        # response that is not JSON, stays generic because its text is not vetted.
+        failure = graph_failure("Failed to reply to email", e)
+        if failure["error"] == "Failed to reply to email" and _is_graph_helper_error(e):
+            failure["error"] = f"Failed to reply to email: {str(e).strip()[:300]}"
+        return failure
 
 
 
@@ -3760,10 +4247,12 @@ async def send_draft(credentials: Dict[str, str],
         if err:
             return {"success": False, "error": err}
 
-        await _graph_request(
-            credentials,
-            "POST",
-            f"/me/messages/{draft_id}/send",
+        await _post_send(
+            lambda: _graph_request(
+                credentials,
+                "POST",
+                f"/me/messages/{draft_id}/send",
+            )
         )
 
         return {
@@ -3783,7 +4272,7 @@ async def send_draft(credentials: Dict[str, str],
 # Evidence: POST /me/sendMail (via send_via_sendmail())
 @server.tool(
     name='send_email',
-    description="Send an email. Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `bcc`, `is_html` (true for HTML body), `importance` (low/normal/high), `save_to_sent` (default: true), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Attachments over 3MB require save_to_sent=true. Returns `message_id` (an immutable id for the sent message) when save_to_sent=true; it is null when save_to_sent=false (Graph provides no id for that path).",
+    description="Send an email. Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `bcc`, `is_html` (true for HTML body), `importance` (low/normal/high), `save_to_sent` (default: true), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Attachments over 3MB require save_to_sent=true. Optional `mailbox` sends AS that shared mailbox via app-only auth instead of the signed-in account (it must be in this connection's allowed_mailboxes; attachments over 3MB still need save_to_sent=true); omit it to send as the signed-in user. Returns `message_id` (an immutable id for the sent message) when save_to_sent=true; it is null when save_to_sent=false (Graph provides no id for that path).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
@@ -3854,7 +4343,13 @@ async def send_draft(credentials: Dict[str, str],
                                                    'without an attachment and say so - do '
                                                    'not improvise one, and do not retype '
                                                    'data from the conversation into a '
-                                                   'file.'}},
+                                                   'file.'},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to send AS via '
+                                               'app-only auth, instead of the signed-in '
+                                               "account. Must be in this connection's "
+                                               'allowed_mailboxes. Omit (or leave empty) '
+                                               'to send as the signed-in user.'}},
      'required': ['to', 'subject', 'body']})
 async def send_email(credentials: Dict[str, str],
     to: str,
@@ -3868,6 +4363,7 @@ async def send_email(credentials: Dict[str, str],
     attachment_urls: Optional[List[str]] = None,
     attachment_filename: Optional[str] = None,
     attachments: Optional[List[Dict[str, Any]]] = None,
+    mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Send an email with optional attachments.
 
@@ -3875,8 +4371,20 @@ async def send_email(credentials: Dict[str, str],
     (with an immutable id) and then sent, so a durable `message_id` can be
     returned. When save_to_sent is False it goes via /me/sendMail and no id
     is available, so `message_id` is null.
+
+    `mailbox` (empty/whitespace counts as omitted) sends AS that shared
+    mailbox - app-only auth against /users/{mailbox} - after checking it
+    against the connection's allowed_mailboxes; omitted, behaviour is the
+    unchanged delegated /me path.
     """
     try:
+        mailbox = (mailbox or "").strip() or None
+        if mailbox is not None:
+            if not EMAIL_RE.match(mailbox):
+                return {"success": False, "error": "mailbox must be a valid email address"}
+            err = check_mailbox_allowed(credentials, mailbox)
+            if err:
+                return {"success": False, "error": err}
         error = validate_send_inputs(subject, body, importance)
         if error:
             return {"success": False, "error": error}
@@ -3919,13 +4427,25 @@ async def send_email(credentials: Dict[str, str],
                 ),
             }
 
+        # Shared mailbox: app-only against /users/{mailbox}. Omitted: the
+        # delegated /me path, exactly as before.
+        request_fn, base_path = (
+            resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox) if mailbox else (None, "/me")
+        )
         try:
             if save_to_sent:
                 message_id = await send_via_draft(
-                    _GRAPH_SCOPE_OWNER, credentials, message_body, large_attachments
+                    _GRAPH_SCOPE_OWNER,
+                    credentials,
+                    message_body,
+                    large_attachments,
+                    request_fn,
+                    base_path,
                 )
             else:
-                message_id = await send_via_sendmail(_GRAPH_SCOPE_OWNER, credentials, message_body)
+                message_id = await send_via_sendmail(
+                    _GRAPH_SCOPE_OWNER, credentials, message_body, request_fn, base_path
+                )
         except (ValueError, httpx.HTTPError) as e:
             return {"success": False, "error": f"Failed to send email: {e}"}
 
@@ -3940,7 +4460,11 @@ async def send_email(credentials: Dict[str, str],
             result["attachments"] = attachments_info
             result["message"] = f"Email sent with {len(attachments_info)} attachment(s)"
 
-        logger.info("send_email_sent", message_id=message_id, save_to_sent=save_to_sent)
+        if mailbox:
+            result["mailbox"] = mailbox
+        logger.info(
+            "send_email_sent", message_id=message_id, save_to_sent=save_to_sent, mailbox=mailbox
+        )
         return result
     except Exception as e:
         logger.exception("send_email_error", error=str(e))

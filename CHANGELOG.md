@@ -62,6 +62,15 @@ ahead of the first release.
   tests and an optional dependency extra. [docs/TOOLS.md](docs/TOOLS.md) lists
   every tool, and `connectors/publication.json` records which connectors are
   ready to publish and why the others are not yet.
+- `google_meet` connector: 9 tools over the Google Meet REST API (v2) with
+  the caller's own Google OAuth credentials (`X-Google-*` headers, the same
+  ones the other Google connectors take): create a meeting (a link only,
+  nobody is invited), get a meeting by space name, meeting code or link, end
+  its active conference, list conference records, list and get participants
+  with their sessions, and read transcripts (with the spoken text and
+  speaker names), recordings (as Google Drive links) and smart notes. Scopes
+  `meetings.space.created` and `meetings.space.readonly`. Blocked from
+  publication until it has run end to end.
 - `linkedin` connector: 11 tools to post as a member or a company page, read a
   post's reactions and comments, and report on who engages with an
   organization's posts. Blocked from publication until it has run end to end.
@@ -74,6 +83,48 @@ ahead of the first release.
   arrive per call as `X-Microsoft-*` headers; its own Graph scopes are
   `Files.ReadWrite`, `User.Read` and `offline_access`, and no other connector's
   scopes change. Blocked from publication until it has run end to end.
+- `google_search_console` connector: 6 read-only tools over the caller's own
+  Google Search Console: list and get properties, search analytics (clicks,
+  impressions, CTR and position by query, page, country, device or date, with
+  filters and paging), list and get sitemaps, and URL inspection. Credentials
+  arrive per call as the same `X-Google-*` headers the other Google connectors
+  take; its only scope is `webmasters.readonly`, so nothing here changes a site.
+  Blocked from publication until it has run end to end.
+- `sendgrid` connector: 5 tools over the SendGrid v3 API with the caller's own
+  key (`X-Sendgrid-Api-Key`): `send_mail` (text, HTML or a dynamic template,
+  at most 20 recipients, with a `dry_run` that uses SendGrid's sandbox), list
+  and get templates, list suppressions (bounces, blocks, spam reports, invalid
+  emails, unsubscribes) and global stats. Only `send_mail` writes, and
+  `MCP_READ_ONLY=1` removes it. Blocked from publication until it has run end
+  to end.
+- `microsoft_todo` connector: 7 tools over the signed-in user's own Microsoft To Do
+  (`/me/todo`) through Microsoft Graph's delegated flow: list task lists, list
+  and get tasks, create, update, complete and delete a task. A tool's `list_id`
+  also accepts `default` for the user's Tasks list. Credentials arrive per call
+  as the same `X-Microsoft-*` headers the other Microsoft connectors take; its
+  own Graph scope is `Tasks.ReadWrite` (`Tasks.Read` for the read tools).
+  Blocked from publication until it has run end to end.
+- `stability_ai` connector: 3 tools over the Stability AI REST API with the
+  caller's own key (`X-Stability-Api-Key`): `generate_image` (Stable Image
+  Ultra or Core), `remove_background` and `upscale_image` (the fast upscaler).
+  Images come back as an MCP image content block with metadata in the
+  structured output; input images are sent as base64. Blocked from publication
+  until it has run end to end.
+- `google_pagespeed` connector: 3 read-only tools over the PageSpeed Insights API
+  v5 with the caller's own API key (`X-Pagespeed-Api-Key`): `run_pagespeed`
+  (Lighthouse scores, lab timings and real-user Core Web Vitals for a public
+  page), `get_failed_audits` (what to fix, biggest saving first) and
+  `get_field_data` (Chrome UX Report data for a page and its site). Google loads
+  the page, not this server, and a call takes 10 to 60 seconds. The key goes to
+  Google in a header, never in the URL. Blocked from publication until it has run
+  end to end.
+- `clockify` connector: 7 read-only tools over the Clockify API with the caller's
+  own API key (`X-Clockify-Api-Key`): `get_current_user`, `list_workspaces`,
+  `list_projects`, `list_clients`, `list_tags`, `list_users` and
+  `list_time_entries`. A `region` argument picks the global host or one of four
+  fixed regional hosts; the host never comes from a header or caller text. It
+  cannot start or stop a timer or change anything. Blocked from publication
+  until it has run end to end.
 - `playwright` connector: relays the browser tools of an operator-run Microsoft
   Playwright MCP server (one browser session per caller run, idle and per-caller
   limits, a reviewed allowlist with a checked-in schema snapshot), plus three
@@ -89,12 +140,43 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `telegram` connector: 12 tools over the official Telegram Bot API with the
+  caller's own bot token (`X-Telegram-Bot-Token`): send, edit, delete,
+  forward and pin messages, send a file by link or by bytes, create a poll,
+  get a chat, its administrators and member count, one member, and the
+  updates the bot received recently (read without acknowledging them). The
+  token travels in the Bot API's URL, so the connector keeps httpx's request
+  log below INFO and never puts a URL in an error. Blocked from publication
+  until it has run end to end.
 - `server.json` registry manifests for every publishable connector, derived
   from the connector's own name and version.
 - Each `server.json` names the connector's Docker Hub image,
   `docker.io/magureai/mcp-<name>:<version>`, as an `oci` package, so a
   registry entry can be installed. The publish workflow builds and pushes
   exactly that tag.
+- `microsoft_teams`: three read-only tools that page through a complete
+  history, one Microsoft Graph page per call, returning Graph's own
+  `chatMessage` objects (HTML body, attachments, mentions, reactions, edit and
+  delete times; deleted messages kept) and an opaque `next_cursor`.
+  `list_chat_messages` and `list_channel_messages` take `created_after` /
+  `created_before` and return a flat `messages` list. Channel messages cannot
+  be filtered by date in Graph, so `list_channel_messages` walks the channel
+  behind one cursor: pages of threads until a page has no activity since
+  `created_after` (a thread whose replies did not all come inline counts as
+  active, since its newest reply may not be among them), the rest of any long thread's replies, then the threads
+  active since the first call again, so a thread that gained a reply while
+  paging is not missed. A message can therefore come back twice; the later
+  copy is the newer. `list_channel_message_replies` reads one thread's
+  replies. Every Graph link a cursor carries is refused unless it names
+  `graph.microsoft.com` and the same chat, channel or message as the call.
+  Failures carry a stable `error_code` (`throttled` and `unavailable` with
+  `retry_after_seconds`). No new Graph permissions are needed.
+- [docs/writing-a-connector.md](docs/writing-a-connector.md) describes the
+  shape a tool that pages through a whole history should follow (`cursor`,
+  an array of items with an `id`, `next_cursor`, `complete`, `error_code`,
+  `retry_after_seconds`), so a host can page any such tool the same way.
+  `tests/test_paging_contract.py` holds every tool that takes `cursor` to
+  it: read-only, and an output schema with `next_cursor` and an array.
 - `outlook_email`: `set_email_categories` adds and removes Outlook categories
   on a message, in the signed-in user's mailbox or an allowed shared mailbox,
   and `get_email` returns a message's `categories`.
@@ -137,6 +219,20 @@ ahead of the first release.
   Chrome string, on both the direct fetch and Crawl4AI. `scrape_url` with
   `return_full=true` checks the site's robots.txt first, per RFC 9309, and
   refuses a page it disallows; a single-page fetch does not.
+- `microsoft_teams`: every tool now waits out Microsoft Graph throttling. A
+  429 is retried after Graph's `Retry-After` (an exponential backoff when it
+  sends none), up to three retries and 10 seconds of waiting, well inside the
+  30 seconds hosts commonly give a tool call; a longer wait ends the call with
+  Graph's `Retry-After` rather than retrying early. Reads also retry 503 and
+  504. Writes do not, since a 504 can come back for a write Graph applied, and
+  resending it could post a message twice. Before, a 429 failed the call
+  immediately. Error messages are unchanged.
+- `microsoft_teams`: every tool refuses a team, channel, chat or message id
+  that holds whitespace, a control character, `?`, `#` or `\`, with
+  `contains invalid characters`, before calling Graph. Before, such an id was
+  sent: a trailing newline failed with a generic error, and a `#` or `?` cut
+  the request path short, so a read of a chat's messages read the chat itself
+  and came back empty. No Teams id contains these characters.
 - `outlook_email`: `reply_email` takes an optional `mailbox`, so a reply to a
   message in an allowed shared mailbox is sent from that mailbox, with or
   without attachments. Existing properties are unchanged.
@@ -144,9 +240,41 @@ ahead of the first release.
   calls twitterapi.io, an unofficial third-party provider not affiliated with
   X Corp, rather than the official X API. It still runs from a checkout, and
   whoever runs it is responsible for the terms of X and of twitterapi.io.
+- `outlook_email`: `send_email` and `mark_emails` take an optional `mailbox`
+  and act as that allowed shared mailbox (app-only). `reply_email` takes an
+  optional `to` that replaces the default recipient while keeping the thread.
+  `forward_email` takes optional `body`, `is_html`, `subject`, `cc`, `bcc`,
+  `attachments`, `attachment_urls`, `attachment_filename`,
+  `keep_original_attachments` and `mailbox`, and builds the forward as a draft
+  (createForward) when any of them is given. All new properties are optional;
+  a call that passes none of them behaves as before.
+  A forward keeps the original message's files and inline images unless the
+  caller supplies `attachments` or `attachment_urls`; inline images are never
+  removed. `send_email` from a shared mailbox accepts attachments over 3MB.
+- `outlook_email`: `reply_email` takes an optional `subject` that replaces the
+  default `RE: <original>` while staying on the thread. `reply_email` and
+  `forward_email` take an opt-in `skip_failed_attachments`: an `attachment_urls`
+  file that cannot be fetched is left out and listed under
+  `attachments_skipped` (name and reason, never the URL's query string), instead
+  of failing the whole send. A single file over the per-file size limit counts
+  as a failed file; only the combined size limit still fails the call. Off by
+  default, so a send never silently loses a file unless asked. A forward drops
+  the original message's files only when something was actually attached in
+  their place, so a forward whose every URL failed keeps them.
 
 ### Fixed
 
+- `outlook_email`: a file attached from a URL keeps its original name when the
+  server names it with the extended `Content-Disposition: filename*=UTF-8''...`
+  form (what a presigned S3 URL returns); it used to arrive named after the
+  storage key.
+  The charset the header names is used to decode it (ISO-8859-1 included), and
+  an empty value no longer returns the charset as the file name.
+- `outlook_email`: a failed attachment download no longer puts the URL, with its
+  signature, in the error text; every URL in it is replaced by `<url>`.
+- `outlook_email`: the plain-text form of an HTML email keeps paragraph gaps (a
+  closing `</p>` ends with a blank line, nested closing `</div>`s count as one
+  line break), so a reply no longer reads as one cramped block.
 - `magone-mcp-core`: when `MCP_CREDENTIALS_PATH` supplies values, the file now
   wins over request headers. A header can no longer override a key the file
   sets, and once the file holds a secret it can no longer supply a host, port,
