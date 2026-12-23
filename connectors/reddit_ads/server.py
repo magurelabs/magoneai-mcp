@@ -95,8 +95,9 @@ REPORT_BREAKDOWNS = (
     "GENDER",
     "LANGUAGE",
 )
-# Reddit reports these in millionths of the account currency.
-MICRO_FIELDS = ("spend", "cpc", "ecpm")
+# The OpenAPI spec labels only `spend` as microcurrency; `cpc` and `ecpm` are plain floats
+# there, so they are passed through untouched rather than guessed at.
+MICRO_FIELDS = ("spend",)
 MAX_BREAKDOWNS = 3
 MAX_HOURLY_RANGE_HOURS = 7 * 24
 MAX_PAGE_SIZE = 1000
@@ -436,7 +437,6 @@ async def get_report(
         list[str],
         Field(
             description=f"Metrics to return, from: {', '.join(REPORT_FIELDS)}.",
-            min_length=1,
             max_length=len(REPORT_FIELDS),
         ),
     ],
@@ -503,5 +503,8 @@ async def get_report(
     result = _page("rows", rows, body)
     if inner.get("metrics_updated_at"):
         result["metrics_updated_at"] = inner["metrics_updated_at"]
-    result["amounts_note"] = "spend, cpc and ecpm are in the account currency's own unit."
+    result["amounts_note"] = (
+        "spend is in the account currency's own unit (converted from millionths); "
+        "cpc and ecpm are returned exactly as Reddit sent them."
+    )
     return result

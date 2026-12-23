@@ -48,12 +48,13 @@ def reddit_id(value: str | None, name: str) -> str:
     return text
 
 
-def id_list(values: list[str] | None, name: str, limit: int = 100) -> list[str] | None:
+def id_list(values: list[str] | None, name: str, limit: int = 100) -> str | None:
+    """Ids as one comma-joined value: the spec declares these as `style: form, explode: false`."""
     if not values:
         return None
     if len(values) > limit:
         raise ValueError(f"{name} takes at most {limit} ids.")
-    return [reddit_id(v, name) for v in values]
+    return ",".join(reddit_id(v, name) for v in values)
 
 
 def within(value: int, low: int, high: int, name: str) -> int:

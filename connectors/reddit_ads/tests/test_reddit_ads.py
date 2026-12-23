@@ -245,7 +245,8 @@ async def test_list_campaigns_shapes_pages_and_passes_ids(reddit):
         credentials=CREDS, ad_account_id=ACCOUNT, campaign_ids=["c1", "c2"], page_size=2
     )
     request = reddit.calls[-1]
-    assert request.url.params.get_list("id") == ["c1", "c2"]
+    # One comma-joined value (style: form, explode: false), not a repeated key.
+    assert request.url.params.get_list("id") == ["c1,c2"]
     assert _params(request)["page.size"] == "2"
     campaign = result["campaigns"][0]
     assert campaign["objective"] == "CLICKS" and campaign["goal_value"] == 5000
@@ -285,10 +286,8 @@ async def test_list_ad_groups_and_ads(reddit):
         credentials=CREDS, ad_account_id=ACCOUNT, campaign_ids=["c1"], ad_group_ids=["g1", "g2"]
     )
     params = reddit.calls[-1].url.params
-    assert params.get_list("campaign_id") == ["c1"] and params.get_list("ad_group_id") == [
-        "g1",
-        "g2",
-    ]
+    assert params.get_list("campaign_id") == ["c1"]
+    assert params.get_list("ad_group_id") == ["g1,g2"]
     assert ads["ads"][0]["post_id"] == "t3_p" and "preview_url" not in ads["ads"][0]
 
 
@@ -323,11 +322,12 @@ async def test_report_sends_a_post_body_and_converts_micro_amounts(reddit):
     }
     assert _params(request)["page.size"] == "50"
     first, second = result["rows"]
-    assert first["spend"] == 2.5 and first["cpc"] == 0.125 and first["ecpm"] == 2.5
+    # Only spend is microcurrency in the spec; cpc and ecpm pass through unchanged.
+    assert first["spend"] == 2.5 and first["cpc"] == 125000.0 and first["ecpm"] == 2500000.0
     assert first["impressions"] == 1000 and first["ctr"] == 0.02
     assert second["spend"] is None and second["cpc"] is None
     assert result["metrics_updated_at"] == "2026-01-03T00:00:00Z"
-    assert "own unit" in result["amounts_note"]
+    assert "returned exactly as Reddit sent them" in result["amounts_note"]
 
 
 @pytest.mark.parametrize(
