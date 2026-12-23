@@ -172,9 +172,12 @@ response.headers)` where you would have raised a bare `ValueError`. It is a
 `ValueError`, so existing handlers still catch it and the message is
 unchanged. One that escapes the tool reaches the caller as a refusal with its
 code and the vendor's `Retry-After`; a request that never got an answer is
-reported as `network_error` or `timeout` without you doing anything. A tool
-that catches the error and returns its own `{"success": False, "error": ...}`
-keeps the code by spreading `error_fields(exc)` into it.
+reported as `network_error` or `timeout` without you doing anything, and one
+that could not be sent as built (no URL scheme, an illegal header, a proxy
+that refused it) as `upstream_error`, since sending it again fails the same
+way. A tool that catches the error and returns its own
+`{"success": False, "error": ...}` keeps the code by spreading
+`error_fields(exc)` into it.
 
 Which vendor answers count as throttling belongs in the helper, since vendors
 differ: Google, for one, also signals a rate limit with a 403 whose reason is

@@ -71,7 +71,9 @@ ahead of the first release.
   (`httpx.TransportError`), now reach the caller as a refusal with
   `error_code` and, when the vendor sent one, `retry_after_seconds`. A
   transport failure's message is fixed, so the URL it was sending to is not
-  echoed. Every other exception is still masked.
+  echoed, and a request httpx could not send as built (no URL scheme, an
+  illegal header, a proxy that refused it) is `upstream_error`, not a
+  retryable `network_error`. Every other exception is still masked.
   The request helpers of `onedrive`, `outlook_calendar`, `google_drive`,
   `google_gmail` and `google_calendar` raise it, with their messages
   unchanged; Google's 403 with a `rateLimitExceeded` reason is reported as

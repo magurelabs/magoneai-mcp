@@ -20,7 +20,7 @@ from mcp import Client
 from mcp.types import ToolAnnotations
 
 from magone_mcp_core import ConnectorServer, UpstreamError, code_for_status, retry_after_seconds
-from magone_mcp_core.errors import MAX_RETRY_AFTER_SECONDS, RETRYABLE
+from magone_mcp_core.errors import MAX_RETRY_AFTER_SECONDS, RETRYABLE, transport_refusal
 
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False)
 
@@ -49,6 +49,13 @@ def build() -> ConnectorServer:
     async def slow() -> dict:
         """Fail the way httpx does on a read timeout."""
         raise httpx.ReadTimeout("timed out")
+
+    @server.tool(name="unsendable", description="Fail before sending.", annotations=READ)
+    async def unsendable() -> dict:
+        """Fail the way httpx does for a URL with no scheme."""
+        raise httpx.UnsupportedProtocol(
+            "Request URL is missing an 'http://' or 'https://' protocol."
+        )
 
     @server.tool(name="internal", description="Raise a RuntimeError.", annotations=READ)
     async def internal() -> dict:
@@ -99,6 +106,15 @@ class TestARefusalCarriesItsCode:
     async def test_a_timeout_is_a_timeout(self):
         assert payload(await call("slow"))["error_code"] == "timeout"
 
+    async def test_a_request_that_could_not_be_sent_is_not_retryable(self):
+        body = payload(await call("unsendable"))
+
+        assert (body["error_code"], body["error"]) == (
+            "upstream_error",
+            "The request could not be sent.",
+        )
+        assert body["error_code"] not in RETRYABLE
+
     async def test_any_other_exception_stays_masked(self):
         result = await call("internal")
 
@@ -131,6 +147,27 @@ def test_status_codes(status, code):
 
 def test_only_transient_codes_are_retryable():
     assert RETRYABLE == {"throttled", "unavailable", "network_error", "timeout"}
+
+
+@pytest.mark.parametrize(
+    ("exc", "code"),
+    [
+        (httpx.ConnectTimeout("t"), "timeout"),
+        (httpx.ReadTimeout("t"), "timeout"),
+        (httpx.WriteTimeout("t"), "timeout"),
+        (httpx.PoolTimeout("t"), "timeout"),
+        (httpx.ConnectError("refused"), "network_error"),
+        (httpx.ReadError("reset"), "network_error"),
+        (httpx.WriteError("broken pipe"), "network_error"),
+        (httpx.CloseError("close"), "network_error"),
+        (httpx.RemoteProtocolError("peer closed the connection"), "network_error"),
+        (httpx.UnsupportedProtocol("no scheme"), "upstream_error"),
+        (httpx.LocalProtocolError("illegal header"), "upstream_error"),
+        (httpx.ProxyError("407"), "upstream_error"),
+    ],
+)
+def test_only_a_failed_connection_is_worth_retrying(exc, code):
+    assert transport_refusal(exc)["error_code"] == code
 
 
 def test_retry_after_reads_seconds_and_dates():

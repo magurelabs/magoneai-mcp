@@ -17,7 +17,9 @@ A connector helper raises `UpstreamError` where it used to raise a bare
 existing `except ValueError` still catches it, and its message is unchanged.
 `ConnectorServer` reports one that escapes a tool as a refusal carrying the
 code, and a transport failure (`httpx.TransportError`) as `network_error` or
-`timeout`, instead of the bare "Error executing tool" the SDK would send.
+`timeout`, instead of the bare "Error executing tool" the SDK would send. A
+request this side could not send as built is `upstream_error`, not worth
+retrying.
 """
 
 from __future__ import annotations
@@ -158,13 +160,19 @@ def transport_refusal(exc: BaseException) -> dict[str, Any] | None:
 
     The message is fixed rather than the exception's: a transport error can
     carry the URL it was sending to.
+
+    Only a connection that failed or broke off is worth retrying. A request
+    httpx could not send as built (no URL scheme, an illegal header, a proxy
+    that refused it) fails the same way every time, so it is `upstream_error`.
     """
     import httpx
 
     if isinstance(exc, httpx.TimeoutException):
         return refusal("The service did not answer in time.", TIMEOUT)
-    if isinstance(exc, httpx.TransportError):
+    if isinstance(exc, (httpx.NetworkError, httpx.RemoteProtocolError)):
         return refusal("Could not reach the service.", NETWORK_ERROR)
+    if isinstance(exc, httpx.TransportError):
+        return refusal("The request could not be sent.", UPSTREAM_ERROR)
     return None
 
 
