@@ -1742,6 +1742,69 @@
       "type": "object"
     }
   },
+  "clockify/get_current_user": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_clients": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_projects": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_tags": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_time_entries": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_users": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_workspaces": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "cloudflare_r2/upload_file": {
     "annotations": {
       "destructiveHint": false,
@@ -2992,6 +3055,150 @@
       "type": "object"
     }
   },
+  "google_meet/meet_create_meeting": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "google_meet/meet_end_active_conference": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_meeting": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_meeting_artifacts": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_participant": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_recordings": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_transcripts": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_list_conference_records": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_list_participants": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_pagespeed/get_failed_audits": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_pagespeed/get_field_data": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_pagespeed/run_pagespeed": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/get_site": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/get_sitemap": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/inspect_url": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/list_sitemaps": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/list_sites": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/query_search_analytics": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "image_generation/generate_image": {
     "annotations": {
       "destructiveHint": false,
@@ -4134,6 +4341,93 @@
       "type": "object"
     }
   },
+  "microsoft_teams/list_channel_message_replies": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "channel_id": {
+          "description": "Channel ID from list_channels",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "replies_cursor from list_channel_messages, or next_cursor from this tool. Its settings carry over.",
+          "type": "string"
+        },
+        "include_system_messages": {
+          "default": false,
+          "description": "Also return system events (default: false)",
+          "type": "boolean"
+        },
+        "message_id": {
+          "description": "Root message ID from list_channel_messages or read_channel_messages",
+          "type": "string"
+        },
+        "page_size": {
+          "default": 20,
+          "description": "Replies per page (default: 20, max: 50)",
+          "type": "integer"
+        },
+        "team_id": {
+          "description": "Team ID from list_teams",
+          "type": "string"
+        }
+      },
+      "required": [
+        "team_id",
+        "channel_id",
+        "message_id"
+      ],
+      "type": "object"
+    }
+  },
+  "microsoft_teams/list_channel_messages": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "channel_id": {
+          "description": "Channel ID from list_channels",
+          "type": "string"
+        },
+        "created_after": {
+          "description": "ISO 8601 datetime (no offset means UTC). Only messages created at or after it.",
+          "type": "string"
+        },
+        "created_before": {
+          "description": "ISO 8601 datetime (no offset means UTC). Only messages created before it.",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "next_cursor from a previous call for the same channel. Its settings carry over.",
+          "type": "string"
+        },
+        "include_system_messages": {
+          "default": false,
+          "description": "Also return system events (default: false)",
+          "type": "boolean"
+        },
+        "page_size": {
+          "default": 20,
+          "description": "Threads per page (default: 20, max: 50)",
+          "type": "integer"
+        },
+        "team_id": {
+          "description": "Team ID from list_teams",
+          "type": "string"
+        }
+      },
+      "required": [
+        "team_id",
+        "channel_id"
+      ],
+      "type": "object"
+    }
+  },
   "microsoft_teams/list_channels": {
     "annotations": {
       "destructiveHint": false,
@@ -4148,6 +4442,46 @@
       },
       "required": [
         "team_id"
+      ],
+      "type": "object"
+    }
+  },
+  "microsoft_teams/list_chat_messages": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "chat_id": {
+          "description": "Chat ID from list_chats",
+          "type": "string"
+        },
+        "created_after": {
+          "description": "ISO 8601 datetime (no offset means UTC). Only messages created at or after it.",
+          "type": "string"
+        },
+        "created_before": {
+          "description": "ISO 8601 datetime (no offset means UTC). Only messages created before it.",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "next_cursor from a previous call for the same chat. Its dates and settings carry over.",
+          "type": "string"
+        },
+        "include_system_messages": {
+          "default": false,
+          "description": "Also return system events (default: false)",
+          "type": "boolean"
+        },
+        "page_size": {
+          "default": 20,
+          "description": "Messages per page (default: 20, max: 50)",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chat_id"
       ],
       "type": "object"
     }
@@ -4422,6 +4756,62 @@
       ],
       "type": "object"
     }
+  },
+  "microsoft_todo/complete_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/create_task": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/delete_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/get_task": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/list_task_lists": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/list_tasks": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/update_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "onedrive/onedrive_copy_item": {
     "annotations": {
@@ -5293,6 +5683,73 @@
     },
     "schema": {
       "properties": {
+        "attachment_filename": {
+          "description": "Filename for a single attachment_urls entry",
+          "type": "string"
+        },
+        "attachment_urls": {
+          "description": "HTTPS URLs of files to attach",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "attachments": {
+          "description": "Files to attach (max 10). Three accepted forms per item: (1) a platform file_id UUID or storage key as a plain string, (2) {\"file_id\": \"<uuid-or-key>\"}, or (3) a pre-fetched {filename, content_base64, content_type}. Forms 1 and 2 are replaced with form 3 by the platform before this tool runs, so pass the identifier as-is: never put it in `filename`, and never send an empty `content_base64`. DO NOT ENCODE `content_base64` YOURSELF. Form 3 exists for bytes the platform has already fetched, not for base64 you write: a hand-encoded attachment arrives as a file that opens and is silently corrupt. If you hold no file_id or storage key, send the mail without an attachment and say so - do not improvise one, and do not retype data from the conversation into a file.",
+          "items": {
+            "anyOf": [
+              {
+                "description": "Platform file_id (UUID) or storage key",
+                "type": "string"
+              },
+              {
+                "properties": {
+                  "file_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file_id"
+                ],
+                "type": "object"
+              },
+              {
+                "properties": {
+                  "content_base64": {
+                    "type": "string"
+                  },
+                  "content_type": {
+                    "type": "string"
+                  },
+                  "filename": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "content_base64"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "bcc": {
+          "default": "",
+          "description": "BCC recipients, comma-separated",
+          "type": "string"
+        },
+        "body": {
+          "default": "",
+          "description": "Replaces the forwarded content with this body",
+          "type": "string"
+        },
+        "cc": {
+          "default": "",
+          "description": "CC recipients, comma-separated",
+          "type": "string"
+        },
         "comment": {
           "default": "",
           "description": "Comment above forwarded content",
@@ -5300,6 +5757,30 @@
         },
         "email_id": {
           "description": "Message ID returned by list_emails or search_emails",
+          "type": "string"
+        },
+        "is_html": {
+          "default": false,
+          "description": "Body is HTML",
+          "type": "boolean"
+        },
+        "keep_original_attachments": {
+          "default": false,
+          "description": "Keep the files Graph copies from the original message even when `attachments` or `attachment_urls` is given (default false: your files replace them; without either, the originals are always kept)",
+          "type": "boolean"
+        },
+        "mailbox": {
+          "description": "Send as this shared mailbox (app-only); empty uses the signed-in account",
+          "type": "string"
+        },
+        "skip_failed_attachments": {
+          "default": false,
+          "description": "When true, an attachment_urls file that cannot be fetched is left out and the email still goes; the result lists it under attachments_skipped. Default false: one failed file fails the whole call. A single file over the per-file size limit counts as a failed file; only the combined size limit still fails the call.",
+          "type": "boolean"
+        },
+        "subject": {
+          "default": "",
+          "description": "Overrides the subject",
           "type": "string"
         },
         "to": {
@@ -5637,6 +6118,10 @@
         "is_read": {
           "description": "true=mark read, false=mark unread",
           "type": "boolean"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to update via app-only auth, instead of /me. Omit to update the signed-in user's own mailbox.",
+          "type": "string"
         }
       },
       "required": [
@@ -5859,6 +6344,21 @@
           "default": false,
           "description": "Reply to all recipients",
           "type": "boolean"
+        },
+        "skip_failed_attachments": {
+          "default": false,
+          "description": "When true, an attachment_urls file that cannot be fetched is left out and the email still goes; the result lists it under attachments_skipped. Default false: one failed file fails the whole call. A single file over the per-file size limit counts as a failed file; only the combined size limit still fails the call.",
+          "type": "boolean"
+        },
+        "subject": {
+          "default": "",
+          "description": "Overrides the reply subject (defaults to 'RE: <original>'). Empty keeps that default. The reply stays on the same thread.",
+          "type": "string"
+        },
+        "to": {
+          "default": "",
+          "description": "Replaces the default To (the original sender) with these comma-separated addresses; the reply stays on the same thread. Empty keeps the normal reply-to-sender behaviour. Ignores reply_all.",
+          "type": "string"
         }
       },
       "required": [
@@ -6017,6 +6517,10 @@
           "default": false,
           "description": "Body is HTML",
           "type": "boolean"
+        },
+        "mailbox": {
+          "description": "Shared mailbox address to send AS via app-only auth, instead of the signed-in account. Must be in this connection's allowed_mailboxes. Omit (or leave empty) to send as the signed-in user.",
+          "type": "string"
         },
         "save_to_sent": {
           "default": true,
@@ -6470,6 +6974,78 @@
       ],
       "type": "object"
     }
+  },
+  "sendgrid/get_stats": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "sendgrid/get_template": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "sendgrid/list_suppressions": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "sendgrid/list_templates": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "sendgrid/send_mail": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "stability_ai/generate_image": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "stability_ai/remove_background": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "stability_ai/upscale_image": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "surveymonkey/surveymonkey_add_contacts_bulk": {
     "annotations": {
@@ -8097,6 +8673,90 @@
       "properties": {},
       "type": "object"
     }
+  },
+  "telegram/telegram_create_poll": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_delete_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_edit_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_forward_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat_member": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat_members": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_me": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_updates": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_pin_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_send_file": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_send_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "trino/trino_list_catalogs": {
     "annotations": {
