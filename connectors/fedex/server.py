@@ -272,6 +272,7 @@ async def validate_address(
                 "street_lines": item.get("streetLinesToken"),
                 "city": item.get("city"),
                 "state": item.get("stateOrProvinceCode"),
+                "postal_code": item.get("postalCode"),
                 "country": item.get("countryCode"),
                 "classification": item.get("classification"),
                 "deliverable": item.get("normalizedStatusNameDPV"),
@@ -279,7 +280,7 @@ async def validate_address(
                 "resolution_method": item.get("resolutionMethodName"),
                 "messages": [
                     m if isinstance(m, str) else (m.get("message") or m.get("code"))
-                    for m in item.get("customerMessage") or []
+                    for m in item.get("customerMessages") or []
                 ],
                 "attributes": {
                     k: v

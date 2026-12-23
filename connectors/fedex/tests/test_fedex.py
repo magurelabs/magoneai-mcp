@@ -133,12 +133,13 @@ ADDRESSES = {
                 "streetLinesToken": ["7372 PARKRIDGE BLVD"],
                 "city": "IRVING",
                 "stateOrProvinceCode": "TX",
+                "postalCode": "75063-8659",
                 "countryCode": "US",
                 "classification": "BUSINESS",
                 "normalizedStatusNameDPV": True,
                 "postOfficeBox": False,
                 "resolutionMethodName": "USPS_VALIDATE",
-                "customerMessage": [
+                "customerMessages": [
                     {"code": "INVALID.SUITE.NUMBER"},
                     {"message": "Suite is missing"},
                 ],
@@ -316,6 +317,8 @@ async def test_validate_address_builds_and_reads_back(fedex):
     assert row["deliverable"] is True and row["classification"] == "BUSINESS"
     assert row["attributes"] == {"Resolved": "true", "Matched": "true"}
     assert row["messages"] == ["INVALID.SUITE.NUMBER", "Suite is missing"]
+    # The corrected ZIP+4 is the main thing validation returns.
+    assert row["postal_code"] == "75063-8659"
     assert result["alerts"] == ["Address was changed"]
 
 
