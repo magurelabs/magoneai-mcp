@@ -13,6 +13,10 @@
     "connector has been reviewed for anything else."
   ],
   "connectors": {
+    "apify": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "atlassian_confluence": { "status": "ready" },
     "atlassian_jira": { "status": "ready" },
     "clockify": {
@@ -50,6 +54,10 @@
     },
     "image_generation": { "status": "ready" },
     "kapso_whatsapp": { "status": "ready" },
+    "keycloak": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "linear": { "status": "ready" },
     "linkedin": {
       "status": "blocked",

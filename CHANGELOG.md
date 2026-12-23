@@ -71,6 +71,24 @@ ahead of the first release.
   speaker names), recordings (as Google Drive links) and smart notes. Scopes
   `meetings.space.created` and `meetings.space.readonly`. Blocked from
   publication until it has run end to end.
+- `apify` connector: 9 tools over the Apify API (v2) with the caller's own
+  token (`X-Apify-Token`): search the Apify Store, read an Actor's input
+  fields, run an Actor and abort a run, list and get runs, and read a run's
+  dataset items and log. A run is stopped after 300 seconds unless asked
+  otherwise and takes optional caps on results and charges, since it spends
+  the account's credit. Dataset pages are cut to 100,000 characters and the
+  log is marked untrusted. Blocked from publication until it has run end to
+  end.
+- `keycloak` connector: 16 tools over the Keycloak Admin REST API as the
+  service account of a confidential client in one realm (`X-Keycloak-Url`,
+  `X-Keycloak-Realm`, `X-Keycloak-Client-Id`, `X-Keycloak-Client-Secret`):
+  list and get users, their groups, realm roles and sessions; create, update,
+  enable or disable a user; add and remove group memberships and realm roles;
+  send an account-actions email; sign a user out; and delete a user. Group
+  and role changes, and deleting a user, each have their own permission
+  group. No tool sets or returns a password. A caller-sent server URL must be
+  https and pass the SSRF check; `KEYCLOAK_URL` set by the operator may be
+  private. Blocked from publication until it has run end to end.
 - `linkedin` connector: 11 tools to post as a member or a company page, read a
   post's reactions and comments, and report on who engages with an
   organization's posts. Blocked from publication until it has run end to end.

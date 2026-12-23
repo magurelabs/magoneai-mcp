@@ -102,6 +102,12 @@ Each `web_research` call logs one `web_research.pages` event with the number
 of sources returned and `unread_reasons`, a count per reason a page went
 unread, so a rise in `deadline` or `timeout` can be watched as a metric.
 
+### `apify`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `APIFY_API_BASE` | `https://api.apify.com/v2` | Apify API base URL; override for testing. |
+
 ### `cloudflare_r2`
 
 Fallbacks for the per-call credentials of the same name:
@@ -151,6 +157,18 @@ Fallbacks for the per-call credentials of the same name:
 | `KAPSO_PHONE_NUMBER_ID` | empty | Default sending number, used when neither the call nor the credentials name one. |
 | `KAPSO_BASE_URL` | `https://api.kapso.ai/meta/whatsapp` | API base URL; override for testing. |
 | `KAPSO_GRAPH_VERSION` | `v24.0` | Graph API version used in request paths. |
+
+### `keycloak`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KEYCLOAK_URL` | empty | Keycloak base URL, used when a call sends no `X-Keycloak-Url`. Trusted as configured, so it may be a private address; a caller-sent URL must be https and pass the SSRF check. |
+
+The client needs Client authentication and Service accounts turned on, and its
+service account the `realm-management` roles `view-users`, `query-users`,
+`manage-users`, `query-groups` and `view-realm`. On Keycloak 26.8.2 and later,
+also add the `kc-admin-api` client scope to the client, or the admin API
+refuses its tokens with a 401.
 
 ### `linear`
 
