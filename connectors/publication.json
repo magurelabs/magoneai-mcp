@@ -15,6 +15,10 @@
   "connectors": {
     "atlassian_confluence": { "status": "ready" },
     "atlassian_jira": { "status": "ready" },
+    "clockify": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Clockify workspace. Run each tool with a real API key first (and, for a regional workspace, the matching region), and record the result in the pull request that unblocks it."
+    },
     "cloudflare_r2": { "status": "ready" },
     "csv_to_sql": {
       "status": "blocked",
@@ -27,6 +31,10 @@
       "reason": "Not yet verified against a live deployment, and it exposes the serving host's own disk rather than an API the caller holds an account with, so whether it meets the README rule depends on where it is deployed. Decide that before presenting it."
     },
     "google_calendar": { "status": "ready" },
+    "google_pagespeed": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live PageSpeed Insights API key. Run each tool with a real key first, and record the result in the pull request that unblocks it."
+    },
     "google_drive": {
       "status": "blocked",
       "reason": "Not yet verified against a live deployment. Publishing a connector nobody has run end to end is a claim the maintainers cannot support. Run it end to end first."

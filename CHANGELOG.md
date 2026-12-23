@@ -125,6 +125,21 @@ ahead of the first release.
   Paging carries only the page token from Reddit's `next_url`, never the URL. It
   cannot create, edit, pause or delete anything. Blocked from publication until it
   has run end to end.
+- `google_pagespeed` connector: 3 read-only tools over the PageSpeed Insights API
+  v5 with the caller's own API key (`X-Pagespeed-Api-Key`): `run_pagespeed`
+  (Lighthouse scores, lab timings and real-user Core Web Vitals for a public
+  page), `get_failed_audits` (what to fix, biggest saving first) and
+  `get_field_data` (Chrome UX Report data for a page and its site). Google loads
+  the page, not this server, and a call takes 10 to 60 seconds. The key goes to
+  Google in a header, never in the URL. Blocked from publication until it has run
+  end to end.
+- `clockify` connector: 7 read-only tools over the Clockify API with the caller's
+  own API key (`X-Clockify-Api-Key`): `get_current_user`, `list_workspaces`,
+  `list_projects`, `list_clients`, `list_tags`, `list_users` and
+  `list_time_entries`. A `region` argument picks the global host or one of four
+  fixed regional hosts; the host never comes from a header or caller text. It
+  cannot start or stop a timer or change anything. Blocked from publication
+  until it has run end to end.
 - `playwright` connector: relays the browser tools of an operator-run Microsoft
   Playwright MCP server (one browser session per caller run, idle and per-caller
   limits, a reviewed allowlist with a checked-in schema snapshot), plus three
