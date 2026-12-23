@@ -40,11 +40,7 @@ def seen(monkeypatch):
                 json={
                     "sub": "u-1",
                     "accounts": [
-                        {
-                            "account_id": ACCOUNT,
-                            "base_uri": "https://demo.docusign.net",
-                            "is_default": True,
-                        }
+                        {"account_id": ACCOUNT, "base_uri": "https://demo.docusign.net", "is_default": True}
                     ],
                 },
             )

@@ -79,7 +79,6 @@ CREDENTIAL_HEADERS = [
 
 _HOSTNAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z]{2,}$")
 
-
 def validate_drive_item_id(value: str, label: str = "ID") -> str | None:
     if not value or not value.strip():
         return f"{label} cannot be empty"
@@ -88,7 +87,6 @@ def validate_drive_item_id(value: str, label: str = "ID") -> str | None:
     if len(value) > MAX_ID_LENGTH:
         return f"{label} is too long (max {MAX_ID_LENGTH} chars)"
     return None
-
 
 def validate_site_id(value: str, label: str = "site_id") -> str | None:
     """Site ids from Graph often contain commas; still block path traversal."""
@@ -100,7 +98,6 @@ def validate_site_id(value: str, label: str = "site_id") -> str | None:
         return f"{label} is too long"
     return None
 
-
 def validate_hostname(hostname: str) -> str | None:
     h = (hostname or "").strip().lower()
     if not h:
@@ -110,7 +107,6 @@ def validate_hostname(hostname: str) -> str | None:
     if ".." in h or "/" in h:
         return "invalid hostname"
     return None
-
 
 def validate_site_path(site_path: str) -> str | None:
     if site_path is None:
@@ -124,7 +120,6 @@ def validate_site_path(site_path: str) -> str | None:
         return "site_path is too long"
     return None
 
-
 DEFAULT_DOWNLOAD_MAX_BYTES = 50 * 1024 * 1024  # 50 MB
 
 GRAPH_API_URL = "https://graph.microsoft.com/v1.0"
@@ -135,7 +130,6 @@ _ITEM_SELECT = (
     "id,name,size,file,folder,eTag,cTag,webUrl,lastModifiedDateTime,"
     "createdBy,lastModifiedBy,parentReference"
 )
-
 
 def _file_entry(it: Dict[str, Any]) -> Dict[str, Any]:
     """Project a Graph DriveItem (file) into the flat inventory shape the sync
@@ -162,7 +156,6 @@ def _file_entry(it: Dict[str, Any]) -> Dict[str, Any]:
         "parent_path": (it.get("parentReference") or {}).get("path"),
     }
 
-
 TOKEN_URL = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
 
 _ALLOWED_GRAPH_HOSTS = frozenset({"graph.microsoft.com"})
@@ -185,13 +178,11 @@ class GraphNotFoundError(ValueError):
     never defined here, so every 404 became a NameError.
     """
 
-
 _MAX_THROTTLE_RETRIES = 5
 
 _MAX_BACKOFF_SECONDS = 60.0
 
 _UPLOAD_CHUNK_SIZE = 5 * 1024 * 1024
-
 
 def _throttle_delay_seconds(response: httpx.Response, attempt: int) -> float:
     """Seconds to wait before retrying a 429/503: honor Retry-After when present,
@@ -203,6 +194,8 @@ def _throttle_delay_seconds(response: httpx.Response, attempt: int) -> float:
         except (TypeError, ValueError):
             pass
     return min(2.0**attempt, _MAX_BACKOFF_SECONDS)
+
+
 
 
 async def _get_app_only_token(credentials: Dict[str, str]) -> str:
@@ -268,7 +261,9 @@ async def _get_app_only_token(credentials: Dict[str, str]) -> str:
 
             token_data = response.json()
             if "access_token" not in token_data:
-                raise ValueError("Token endpoint returned unexpected response (no access_token).")
+                raise ValueError(
+                    "Token endpoint returned unexpected response (no access_token)."
+                )
 
             token = token_data["access_token"]
             # `expires_in` is seconds-from-now per OAuth2. Default to 3600
@@ -280,9 +275,7 @@ async def _get_app_only_token(credentials: Dict[str, str]) -> str:
             _app_only_token_cache[cache_key] = (token, expires_at)
             return token
 
-
-async def _graph_request_app_only(
-    credentials: Dict[str, str],
+async def _graph_request_app_only(credentials: Dict[str, str],
     method: str,
     endpoint: str,
     json_data: Optional[Dict] = None,
@@ -368,7 +361,9 @@ async def _graph_request_app_only(
             return {"_error": "delta_expired", "_status": 410}
         elif response.status_code == 429:
             retry_after = response.headers.get("Retry-After", "unknown")
-            raise ValueError(f"Rate limited after {attempt} retries. Retry-After: {retry_after}s")
+            raise ValueError(
+                f"Rate limited after {attempt} retries. Retry-After: {retry_after}s"
+            )
         elif response.status_code >= 400:
             try:
                 error_data = response.json() if response.content else {}
@@ -382,57 +377,39 @@ async def _graph_request_app_only(
         return response.json()
 
 
+
 # credential_headers: ['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /drives/{drive_id}/items/{item_id}
 @server.tool(
-    name="sharepoint_download_file",
+    name='sharepoint_download_file',
     description="Download a SharePoint DriveItem's content by drive_id + item_id. Returns base64-encoded bytes plus size, mime_type, and a SHA-256 hash for change-detection. Rejects files larger than max_size_bytes (default 50 MB) with too_large=true and no content.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Sharepoint-Site-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "drive_id": {"type": "string"},
-            "item_id": {"type": "string"},
-            "max_size_bytes": {
-                "type": "integer",
-                "description": "Maximum allowed file size. Default 50 MB.",
-            },
-        },
-        "required": ["drive_id", "item_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "content_base64": {"type": "string"},
-            "content_hash_sha256": {"type": "string"},
-            "last_modified_at": {"type": "string"},
-            "mime_type": {"type": "string"},
-            "name": {"type": "string"},
-            "size": {"type": "integer"},
-            "too_large": {"type": "boolean"},
-            "web_url": {"type": "string"},
-        },
-        "required": ["too_large"],
-        "type": "object",
-    }
-)
-async def sharepoint_download_file(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'drive_id': {'type': 'string'},
+                    'item_id': {'type': 'string'},
+                    'max_size_bytes': {'type': 'integer',
+                                       'description': 'Maximum allowed file size. Default '
+                                                      '50 MB.'}},
+     'required': ['drive_id', 'item_id']})
+@declare_output_schema({'properties': {'content_base64': {'type': 'string'},
+                                       'content_hash_sha256': {'type': 'string'},
+                                       'last_modified_at': {'type': 'string'},
+                                       'mime_type': {'type': 'string'},
+                                       'name': {'type': 'string'},
+                                       'size': {'type': 'integer'},
+                                       'too_large': {'type': 'boolean'},
+                                       'web_url': {'type': 'string'}},
+                        'required': ['too_large'],
+                        'type': 'object'})
+async def sharepoint_download_file(credentials: Dict[str, str],
     drive_id: str,
     item_id: str,
     max_size_bytes: int = DEFAULT_DOWNLOAD_MAX_BYTES,
@@ -534,37 +511,26 @@ async def sharepoint_download_file(
         return {"success": False, "error": str(e)}
 
 
+
 # credential_headers: ['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /drives/{drive_id}/items/{item_id}
 @server.tool(
-    name="sharepoint_get_drive_item",
+    name='sharepoint_get_drive_item',
     description="Fetch a single DriveItem's metadata by drive_id + item_id. Returns the full Microsoft Graph DriveItem JSON (name, size, eTag, createdBy, lastModifiedBy, parentReference, webUrl, mimeType, etc.). Useful for citation enrichment and ad-hoc lookups.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Sharepoint-Site-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {"drive_id": {"type": "string"}, "item_id": {"type": "string"}},
-        "required": ["drive_id", "item_id"],
-    }
-)
-@declare_output_schema(
-    {"description": "DriveItem JSON from Microsoft Graph (passthrough).", "type": "object"}
-)
-async def sharepoint_get_drive_item(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'drive_id': {'type': 'string'}, 'item_id': {'type': 'string'}},
+     'required': ['drive_id', 'item_id']})
+@declare_output_schema({'description': 'DriveItem JSON from Microsoft Graph (passthrough).', 'type': 'object'})
+async def sharepoint_get_drive_item(credentials: Dict[str, str],
     drive_id: str,
     item_id: str,
 ) -> Dict[str, Any]:
@@ -584,51 +550,37 @@ async def sharepoint_get_drive_item(
     return {"success": True, **data}
 
 
+
+
+
+
 # credential_headers: ['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /sites/{h}
 @server.tool(
-    name="sharepoint_get_site",
+    name='sharepoint_get_site',
     description="Resolve a SharePoint site to its Graph id by hostname + server-relative path (app-only). Example: hostname=contoso.sharepoint.com, site_path=sites/Marketing. Used when configuring a connection.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Sharepoint-Site-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "hostname": {"type": "string", "description": "e.g. contoso.sharepoint.com"},
-            "site_path": {
-                "type": "string",
-                "description": "e.g. sites/Marketing (omit for the host root site)",
-            },
-        },
-        "required": ["hostname"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "id": {"type": "string"},
-            "name": {"type": "string"},
-            "webUrl": {"type": "string"},
-        },
-        "required": ["id"],
-        "type": "object",
-    }
-)
-async def sharepoint_get_site(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'hostname': {'type': 'string',
+                                 'description': 'e.g. contoso.sharepoint.com'},
+                    'site_path': {'type': 'string',
+                                  'description': 'e.g. sites/Marketing (omit for the host '
+                                                 'root site)'}},
+     'required': ['hostname']})
+@declare_output_schema({'properties': {'id': {'type': 'string'},
+                                       'name': {'type': 'string'},
+                                       'webUrl': {'type': 'string'}},
+                        'required': ['id'],
+                        'type': 'object'})
+async def sharepoint_get_site(credentials: Dict[str, str],
     hostname: str,
     site_path: str = "",
 ) -> Dict[str, Any]:
@@ -655,48 +607,38 @@ async def sharepoint_get_site(
     }
 
 
+
+
+
+
 # credential_headers: ['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /drives/{drive_id}/items/{folder_item_id}/children
 @server.tool(
-    name="sharepoint_list_children",
+    name='sharepoint_list_children',
     description="List one level of a drive folder's children (folders + files), app-only. Omit folder_item_id for the drive root. Powers the folder-picker UI; use sharepoint_list_folder for the recursive sync inventory.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Sharepoint-Site-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "drive_id": {"type": "string"},
-            "folder_item_id": {
-                "type": "string",
-                "description": "Folder driveItem id; omit to list the drive root.",
-            },
-            "max_results": {"type": "integer", "minimum": 1, "maximum": 200, "default": 100},
-        },
-        "required": ["drive_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {"items": {"items": {"type": "object"}, "type": "array"}},
-        "required": ["items"],
-        "type": "object",
-    }
-)
-async def sharepoint_list_children(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'drive_id': {'type': 'string'},
+                    'folder_item_id': {'type': 'string',
+                                       'description': 'Folder driveItem id; omit to list '
+                                                      'the drive root.'},
+                    'max_results': {'type': 'integer',
+                                    'minimum': 1,
+                                    'maximum': 200,
+                                    'default': 100}},
+     'required': ['drive_id']})
+@declare_output_schema({'properties': {'items': {'items': {'type': 'object'}, 'type': 'array'}},
+                        'required': ['items'],
+                        'type': 'object'})
+async def sharepoint_list_children(credentials: Dict[str, str],
     drive_id: str,
     folder_item_id: Optional[str] = None,
     max_results: int = 100,
@@ -737,64 +679,47 @@ async def sharepoint_list_children(
     return {"success": True, "items": items}
 
 
+
+
+
+
+
+
+
 # credential_headers: ['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /drives/{drive_id}/items/{folder_item_id}/children
 @server.tool(
-    name="sharepoint_list_folder",
+    name='sharepoint_list_folder',
     description="Recursively list every file under a SharePoint folder (or the drive root) and return a flat inventory: id, name, size, mime_type, cTag/eTag (for change detection), web_url, author, and timestamps. Folder-scoped — point it at a department folder and only that subtree is returned. Pass folder_item_id OR folder_path; omit both for the drive root. Sets truncated=true if the item cap is reached.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Sharepoint-Site-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "drive_id": {
-                "type": "string",
-                "description": "SharePoint drive (document library) id.",
-            },
-            "folder_item_id": {
-                "type": "string",
-                "description": "Folder driveItem id to walk. Optional.",
-            },
-            "folder_path": {
-                "type": "string",
-                "description": "Drive-root-relative folder path, e.g. "
-                "'Shared Documents/Reports'. "
-                "Optional.",
-            },
-            "max_items": {
-                "type": "integer",
-                "description": "Safety cap on files returned (default 10000).",
-            },
-        },
-        "required": ["drive_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "count": {"type": "integer"},
-            "files": {"items": {"type": "object"}, "type": "array"},
-            "truncated": {"type": "boolean"},
-        },
-        "required": ["files", "count", "truncated"],
-        "type": "object",
-    }
-)
-async def sharepoint_list_folder(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'drive_id': {'type': 'string',
+                                 'description': 'SharePoint drive (document library) id.'},
+                    'folder_item_id': {'type': 'string',
+                                       'description': 'Folder driveItem id to walk. '
+                                                      'Optional.'},
+                    'folder_path': {'type': 'string',
+                                    'description': 'Drive-root-relative folder path, e.g. '
+                                                   "'Shared Documents/Reports'. "
+                                                   'Optional.'},
+                    'max_items': {'type': 'integer',
+                                  'description': 'Safety cap on files returned (default '
+                                                 '10000).'}},
+     'required': ['drive_id']})
+@declare_output_schema({'properties': {'count': {'type': 'integer'},
+                                       'files': {'items': {'type': 'object'}, 'type': 'array'},
+                                       'truncated': {'type': 'boolean'}},
+                        'required': ['files', 'count', 'truncated'],
+                        'type': 'object'})
+async def sharepoint_list_folder(credentials: Dict[str, str],
     drive_id: str,
     folder_item_id: Optional[str] = None,
     folder_path: Optional[str] = None,
@@ -830,7 +755,9 @@ async def sharepoint_list_folder(
             url: Optional[str] = stack.pop()
             params: Optional[Dict[str, Any]] = {"$select": _ITEM_SELECT, "$top": 200}
             while url:
-                resp = await _graph_request_app_only(credentials, "GET", url, params=params)
+                resp = await _graph_request_app_only(
+                    credentials, "GET", url, params=params
+                )
                 for it in resp.get("value", []):
                     if "folder" in it:
                         stack.append(f"/drives/{drive_id}/items/{it['id']}/children")
@@ -849,6 +776,10 @@ async def sharepoint_list_folder(
     return {"success": True, "files": files, "count": len(files), "truncated": truncated}
 
 
+
+
+
+
 # credential_headers: ['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False.
@@ -857,42 +788,24 @@ async def sharepoint_list_folder(
 # write-capable sibling; the delegated sharepoint_list_drives beside it
 # does the same read and was already marked read-only.
 @server.tool(
-    name="sharepoint_site_libraries",
+    name='sharepoint_site_libraries',
     description="List a site's document libraries (drives), app-only. Use the site id from sharepoint_get_site. Named distinctly from the delegated sharepoint_list_drives so both auth modes can coexist in one server.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Sharepoint-Site-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Sharepoint-Site-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "site_id": {
-                "type": "string",
-                "description": "Graph site id. Optional — defaults to this "
-                "connection's bound site (one site per "
-                "connection).",
-            }
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {"drives": {"items": {"type": "object"}, "type": "array"}},
-        "required": ["drives"],
-        "type": "object",
-    }
-)
-async def sharepoint_site_libraries(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'site_id': {'type': 'string',
+                                'description': 'Graph site id. Optional — defaults to this '
+                                               "connection's bound site (one site per "
+                                               'connection).'}}})
+@declare_output_schema({'properties': {'drives': {'items': {'type': 'object'}, 'type': 'array'}},
+                        'required': ['drives'],
+                        'type': 'object'})
+async def sharepoint_site_libraries(credentials: Dict[str, str],
     site_id: str = "",
 ) -> Dict[str, Any]:
     # One site per connection: fall back to the credential-bound site_id.:
@@ -911,3 +824,9 @@ async def sharepoint_site_libraries(
         for d in data.get("value", [])
     ]
     return {"success": True, "drives": drives}
+
+
+
+
+
+

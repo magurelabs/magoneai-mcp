@@ -40,7 +40,9 @@ __all__ = [
 ]
 
 
-async def google_get_access_token(credentials: Dict[str, str], scopes: Optional[str] = None) -> str:
+async def google_get_access_token(
+    credentials: Dict[str, str], scopes: Optional[str] = None
+) -> str:
     """Exchange the caller's refresh token for an access token.
 
     The credentials are the caller's own, arriving as request headers. Nothing
@@ -54,7 +56,9 @@ async def google_get_access_token(credentials: Dict[str, str], scopes: Optional[
     client_id = credentials.get("google_client_id")
     client_secret = credentials.get("google_client_secret")
     if not client_id or not client_secret:
-        raise ValueError("Missing OAuth credentials. Pass client_id and client_secret via headers.")
+        raise ValueError(
+            "Missing OAuth credentials. Pass client_id and client_secret via headers."
+        )
 
     data: Dict[str, Any] = {
         "client_id": client_id,

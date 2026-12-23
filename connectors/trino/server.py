@@ -85,6 +85,22 @@ _connections: Dict[Tuple, Tuple[Any, threading.Lock, float]] = {}
 _cache_lock = threading.Lock()
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 CREDENTIAL_HEADERS = [
     "X-Trino-Host",
     "X-Trino-Port",
@@ -115,11 +131,9 @@ _PART = r'(?:"(?:[^"]|"")*"|[A-Za-z_]\w*)'
 
 _QUALIFIED_RE = re.compile(rf"({_PART})\s*\.\s*({_PART})\s*\.\s*({_PART})")
 
-
 def is_metadata_statement(sql: str) -> bool:
     """True for SHOW/DESCRIBE, which take no LIMIT and must not be wrapped."""
     return bool(_METADATA_START_RE.match(sql))
-
 
 def clamp_row_limit(row_limit: Optional[int]) -> int:
     if row_limit is None:
@@ -130,7 +144,6 @@ def clamp_row_limit(row_limit: Optional[int]) -> int:
         return DEFAULT_ROW_LIMIT
     return min(max(1, value), ABSOLUTE_MAX_ROWS)
 
-
 def query_timeout(credentials: Dict[str, str]) -> float:
     raw = (credentials.get("trino_query_timeout") or "").strip()
     if not raw:
@@ -140,7 +153,6 @@ def query_timeout(credentials: Dict[str, str]) -> float:
     except ValueError:
         return float(DEFAULT_QUERY_TIMEOUT_SECONDS)
     return min(max(1.0, value), float(MAX_QUERY_TIMEOUT_SECONDS))
-
 
 def apply_row_limit(sql: str, row_limit: int) -> str:
     """Append ``LIMIT n+1`` to a statement that does not already bound itself.
@@ -157,12 +169,10 @@ def apply_row_limit(sql: str, row_limit: int) -> str:
         return body
     return f"{body} LIMIT {row_limit + 1}"
 
-
 def _unquote(part: str) -> str:
     if part.startswith('"') and part.endswith('"') and len(part) >= 2:
         return part[1:-1].replace('""', '"')
     return part
-
 
 def allowed_catalogs(credentials: Dict[str, str]) -> Optional[Set[str]]:
     """Catalogs this connection may touch, or None when unrestricted."""
@@ -171,7 +181,6 @@ def allowed_catalogs(credentials: Dict[str, str]) -> Optional[Set[str]]:
         return None
     names = {n.strip() for n in raw.split(",") if n.strip()}
     return names or None
-
 
 def catalog_error(credentials: Dict[str, str], catalog: str) -> Optional[str]:
     """Error message when ``catalog`` is outside the allowlist, else None."""
@@ -182,7 +191,6 @@ def catalog_error(credentials: Dict[str, str], catalog: str) -> Optional[str]:
         f"Catalog '{catalog}' is not available on this connection. "
         f"Allowed: {', '.join(sorted(allowed))}."
     )
-
 
 def sql_catalog_error(credentials: Dict[str, str], sql: str) -> Optional[str]:
     """Best-effort allowlist check for the catalogs a statement references.
@@ -211,7 +219,6 @@ def sql_catalog_error(credentials: Dict[str, str], sql: str) -> Optional[str]:
         )
     return None
 
-
 def cap_response_rows(rows: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], bool]:
     """Drop trailing rows until the serialized payload fits MAX_RESPONSE_BYTES."""
     if not rows:
@@ -228,9 +235,7 @@ def cap_response_rows(rows: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]],
             high = mid - 1
     return rows[:low], True
 
-
 _METADATA_GROUP = "read_trino_metadata"
-
 
 def _failure(logger: Any, event: str, exc: Exception) -> Dict[str, Any]:
     if isinstance(exc, TrinoQueryTimeout):
@@ -238,7 +243,6 @@ def _failure(logger: Any, event: str, exc: Exception) -> Dict[str, Any]:
         return {"success": False, "error": str(exc)}
     logger.exception(event, error=str(exc))
     return {"success": False, "error": sanitize_trino_error(exc)}
-
 
 _URI_CREDS_RE = re.compile(r"://[^@/\s]+@")
 
@@ -251,7 +255,6 @@ _TRINO_MESSAGE_RE = re.compile(r'message="((?:[^"\\]|\\.)*)"')
 _TRINO_QUERY_ID_RE = re.compile(r",?\s*query_id=[\w-]+\)?\s*$")
 
 _TRINO_WRAPPER_RE = re.compile(r"^\w*Trino\w*Error\((?:type|name)=")
-
 
 def redact(msg: str) -> str:
     """Remove credential URIs and absolute file paths from a message."""
@@ -284,7 +287,6 @@ def sanitize_trino_error(exc: BaseException) -> str:
     cleaned = _DRIVER_PREFIX_RE.sub("", redact(text)).strip()
     return cleaned or "Unknown Trino error"
 
-
 _IDENTIFIER_RE = re.compile(r"[^\w.]")
 
 _QUOTE_RE = re.compile(r'"')
@@ -298,7 +300,6 @@ _NESTED_WRITE_RE = re.compile(
 _SELECT_INTO_RE = re.compile(r"\bINTO\b", re.IGNORECASE)
 
 _FIRST_WORD_RE = re.compile(r"[(\s]*(\w+)")
-
 
 def strip_sql_literals(sql: str) -> str:
     """Blank out comments and quoted text so keyword checks see only SQL structure.
@@ -337,7 +338,6 @@ def strip_sql_literals(sql: str) -> str:
             i += 1
     return "".join(out)
 
-
 def select_only_error(
     sql: str,
     metadata_keywords: frozenset[str] = frozenset(),
@@ -375,42 +375,31 @@ def select_only_error(
     return None
 
 
+
+
+
+
+
 # credential_headers: ['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout']
 # permission_group: 'read_trino_metadata'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: SHOW CATALOGS (via list_catalogs())
 @server.tool(
-    name="trino_list_catalogs",
+    name='trino_list_catalogs',
     description="List all available catalogs in Trino. Each catalog represents a connected data source (e.g. postgresql, hive, s3). Use this first to discover what data sources are available.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Trino-Host",
-        "X-Trino-Port",
-        "X-Trino-User",
-        "X-Trino-Password",
-        "X-Trino-Catalog",
-        "X-Trino-Schema",
-        "X-Trino-Http-Scheme",
-        "X-Trino-Allowed-Catalogs",
-        "X-Trino-Query-Timeout",
-    ],
-    permission_group="read_trino_metadata",
+    credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
+    permission_group='read_trino_metadata',
 )
-@declare_schema({"type": "object", "properties": {}})
-@declare_output_schema(
-    {
-        "properties": {
-            "catalogs": {"items": {"type": "string"}, "type": "array"},
-            "count": {"type": "integer"},
-            "error": {"type": "string"},
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
+@declare_schema({'type': 'object', 'properties': {}})
+@declare_output_schema({'properties': {'catalogs': {'items': {'type': 'string'}, 'type': 'array'},
+                                       'count': {'type': 'integer'},
+                                       'error': {'type': 'string'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
 async def trino_list_catalogs(credentials: Dict[str, str]) -> Dict[str, Any]:
     connector = TrinoConnector()
     try:
@@ -428,54 +417,32 @@ async def trino_list_catalogs(credentials: Dict[str, str]) -> Dict[str, Any]:
         connector.close()
 
 
+
 # credential_headers: ['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout']
 # permission_group: 'read_trino_metadata'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: SHOW SCHEMAS FROM (via list_schemas())
 @server.tool(
-    name="trino_list_schemas",
+    name='trino_list_schemas',
     description="List all schemas inside a Trino catalog. A schema is a logical grouping of tables within a catalog. Example: catalog='postgresql' → schemas like 'public', 'sales'",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Trino-Host",
-        "X-Trino-Port",
-        "X-Trino-User",
-        "X-Trino-Password",
-        "X-Trino-Catalog",
-        "X-Trino-Schema",
-        "X-Trino-Http-Scheme",
-        "X-Trino-Allowed-Catalogs",
-        "X-Trino-Query-Timeout",
-    ],
-    permission_group="read_trino_metadata",
+    credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
+    permission_group='read_trino_metadata',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "catalog": {
-                "type": "string",
-                "description": "Catalog name to list schemas from (e.g. hive, postgresql)",
-            }
-        },
-        "required": ["catalog"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "catalog": {"type": "string"},
-            "count": {"type": "integer"},
-            "error": {"type": "string"},
-            "schemas": {"items": {"type": "string"}, "type": "array"},
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
+@declare_schema({'type': 'object',
+     'properties': {'catalog': {'type': 'string',
+                                'description': 'Catalog name to list schemas from (e.g. '
+                                               'hive, postgresql)'}},
+     'required': ['catalog']})
+@declare_output_schema({'properties': {'catalog': {'type': 'string'},
+                                       'count': {'type': 'integer'},
+                                       'error': {'type': 'string'},
+                                       'schemas': {'items': {'type': 'string'}, 'type': 'array'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
 async def trino_list_schemas(credentials: Dict[str, str], catalog: str) -> Dict[str, Any]:
     denied = catalog_error(credentials, catalog)
     if denied:
@@ -492,55 +459,35 @@ async def trino_list_schemas(credentials: Dict[str, str], catalog: str) -> Dict[
         connector.close()
 
 
+
 # credential_headers: ['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout']
 # permission_group: 'read_trino_metadata'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: SHOW TABLES FROM (via list_tables())
 @server.tool(
-    name="trino_list_tables",
+    name='trino_list_tables',
     description="List all tables inside a Trino catalog and schema. Use trino_list_catalogs and trino_list_schemas first to find the right catalog/schema. Example: catalog='hive', schema='sales' → tables like 'orders', 'customers'",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Trino-Host",
-        "X-Trino-Port",
-        "X-Trino-User",
-        "X-Trino-Password",
-        "X-Trino-Catalog",
-        "X-Trino-Schema",
-        "X-Trino-Http-Scheme",
-        "X-Trino-Allowed-Catalogs",
-        "X-Trino-Query-Timeout",
-    ],
-    permission_group="read_trino_metadata",
+    credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
+    permission_group='read_trino_metadata',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "catalog": {"type": "string", "description": "Catalog name (e.g. hive, postgresql)"},
-            "schema": {"type": "string", "description": "Schema name (e.g. public, sales)"},
-        },
-        "required": ["catalog", "schema"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "catalog": {"type": "string"},
-            "count": {"type": "integer"},
-            "error": {"type": "string"},
-            "schema": {"type": "string"},
-            "success": {"type": "boolean"},
-            "tables": {"items": {"type": "string"}, "type": "array"},
-        },
-        "type": "object",
-    }
-)
-async def trino_list_tables(
-    credentials: Dict[str, str], catalog: str, schema: str
+@declare_schema({'type': 'object',
+     'properties': {'catalog': {'type': 'string',
+                                'description': 'Catalog name (e.g. hive, postgresql)'},
+                    'schema': {'type': 'string',
+                               'description': 'Schema name (e.g. public, sales)'}},
+     'required': ['catalog', 'schema']})
+@declare_output_schema({'properties': {'catalog': {'type': 'string'},
+                                       'count': {'type': 'integer'},
+                                       'error': {'type': 'string'},
+                                       'schema': {'type': 'string'},
+                                       'success': {'type': 'boolean'},
+                                       'tables': {'items': {'type': 'string'}, 'type': 'array'}},
+                        'type': 'object'})
+async def trino_list_tables(credentials: Dict[str, str], catalog: str, schema: str
 ) -> Dict[str, Any]:
     denied = catalog_error(credentials, catalog)
     if denied:
@@ -563,76 +510,45 @@ async def trino_list_tables(
         connector.close()
 
 
+
 # credential_headers: ['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout']
 # permission_group: 'read_trino_data'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: CREATE TABLE (via select_only_error())
 @server.tool(
-    name="trino_query",
+    name='trino_query',
     description="Execute a read-only SQL query on Trino. Trino can query data across multiple sources (PostgreSQL, S3, Hive, etc.) in a single SQL statement. Always qualify table names as catalog.schema.table. Example: SELECT * FROM hive.sales.orders WHERE region = 'APAC'. ORDER BY is honoured, so ask for the ordering you want rather than relying on the order rows come back in. Do NOT add LIMIT clauses — row limits are applied automatically.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Trino-Host",
-        "X-Trino-Port",
-        "X-Trino-User",
-        "X-Trino-Password",
-        "X-Trino-Catalog",
-        "X-Trino-Schema",
-        "X-Trino-Http-Scheme",
-        "X-Trino-Allowed-Catalogs",
-        "X-Trino-Query-Timeout",
-    ],
-    permission_group="read_trino_data",
+    credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
+    permission_group='read_trino_data',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "SQL query to run on Trino. Use fully "
-                "qualified names: catalog.schema.table",
-            },
-            "row_limit": {
-                "type": "integer",
-                "description": "Max rows to return (1–5000, default 100)",
-                "default": 100,
-            },
-        },
-        "required": ["query"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "error": {"type": "string"},
-            "renamed_columns": {
-                "description": "Columns given a _1, _2 … suffix because "
-                "the query returned the same name more than "
-                "once",
-                "items": {"type": "string"},
-                "type": "array",
-            },
-            "row_count": {"description": "Number of rows returned", "type": "integer"},
-            "rows": {
-                "description": "Query result rows",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-            "success": {"type": "boolean"},
-            "truncated": {
-                "description": "True if results were cut short by the row or size limit",
-                "type": "boolean",
-            },
-        },
-        "type": "object",
-    }
-)
-async def trino_query(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'query': {'type': 'string',
+                              'description': 'SQL query to run on Trino. Use fully '
+                                             'qualified names: catalog.schema.table'},
+                    'row_limit': {'type': 'integer',
+                                  'description': 'Max rows to return (1–5000, default 100)',
+                                  'default': 100}},
+     'required': ['query']})
+@declare_output_schema({'properties': {'error': {'type': 'string'},
+                                       'renamed_columns': {'description': 'Columns given a _1, _2 … suffix because '
+                                                                          'the query returned the same name more than '
+                                                                          'once',
+                                                           'items': {'type': 'string'},
+                                                           'type': 'array'},
+                                       'row_count': {'description': 'Number of rows returned', 'type': 'integer'},
+                                       'rows': {'description': 'Query result rows',
+                                                'items': {'type': 'object'},
+                                                'type': 'array'},
+                                       'success': {'type': 'boolean'},
+                                       'truncated': {'description': 'True if results were cut short by the row or '
+                                                                    'size limit',
+                                                     'type': 'boolean'}},
+                        'type': 'object'})
+async def trino_query(credentials: Dict[str, str],
     query: str,
     row_limit: int = DEFAULT_ROW_LIMIT,
 ) -> Dict[str, Any]:
@@ -683,6 +599,7 @@ async def trino_query(
         connector.close()
 
 
+
 # credential_headers: ['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout']
 # permission_group: 'read_trino_metadata'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False.
@@ -690,51 +607,28 @@ async def trino_query(
 # quote_qualified_name() output interpolated. trino_query stays a write:
 # it forwards caller SQL, and an allowlist is still not proof.
 @server.tool(
-    name="trino_table_schema",
+    name='trino_table_schema',
     description="Get the column definitions (name, type, nullable) for a specific Trino table. Use this before writing queries to understand the table structure. Example: catalog='hive', schema='sales', table='orders'",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Trino-Host",
-        "X-Trino-Port",
-        "X-Trino-User",
-        "X-Trino-Password",
-        "X-Trino-Catalog",
-        "X-Trino-Schema",
-        "X-Trino-Http-Scheme",
-        "X-Trino-Allowed-Catalogs",
-        "X-Trino-Query-Timeout",
-    ],
-    permission_group="read_trino_metadata",
+    credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
+    permission_group='read_trino_metadata',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "catalog": {"type": "string", "description": "Catalog name"},
-            "schema": {"type": "string", "description": "Schema name"},
-            "table": {"type": "string", "description": "Table name to inspect"},
-        },
-        "required": ["catalog", "schema", "table"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "catalog": {"type": "string"},
-            "columns": {"items": {"type": "object"}, "type": "array"},
-            "error": {"type": "string"},
-            "schema": {"type": "string"},
-            "success": {"type": "boolean"},
-            "table": {"type": "string"},
-        },
-        "type": "object",
-    }
-)
-async def trino_table_schema(
-    credentials: Dict[str, str], catalog: str, schema: str, table: str
+@declare_schema({'type': 'object',
+     'properties': {'catalog': {'type': 'string', 'description': 'Catalog name'},
+                    'schema': {'type': 'string', 'description': 'Schema name'},
+                    'table': {'type': 'string', 'description': 'Table name to inspect'}},
+     'required': ['catalog', 'schema', 'table']})
+@declare_output_schema({'properties': {'catalog': {'type': 'string'},
+                                       'columns': {'items': {'type': 'object'}, 'type': 'array'},
+                                       'error': {'type': 'string'},
+                                       'schema': {'type': 'string'},
+                                       'success': {'type': 'boolean'},
+                                       'table': {'type': 'string'}},
+                        'type': 'object'})
+async def trino_table_schema(credentials: Dict[str, str], catalog: str, schema: str, table: str
 ) -> Dict[str, Any]:
     denied = catalog_error(credentials, catalog)
     if denied:

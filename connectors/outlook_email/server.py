@@ -25,7 +25,9 @@ SERVER_VERSION = "2.0.0"
 # One pattern across connectors: the connector, its version, and where to read
 # about it, in the `Mozilla/5.0 (compatible; ...)` form crawlers use, which many
 # hosts accept where they refuse an unfamiliar string.
-USER_AGENT = f"Mozilla/5.0 (compatible; magoneai-{SERVER_NAME}/{SERVER_VERSION}; +https://github.com/magurelabs/magoneai-mcp)"
+USER_AGENT = (
+    f"Mozilla/5.0 (compatible; magoneai-{SERVER_NAME}/{SERVER_VERSION}; +https://github.com/magurelabs/magoneai-mcp)"
+)
 
 # Ported bodies reference `self.logger`, which was the v1 server's own logger.
 logger = structlog.get_logger(f"mcp.{SERVER_NAME}")
@@ -72,7 +74,6 @@ import asyncio
 import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
-
 # `build_minio_client_from_env` and `get_attachments_bucket` moved to the private
 # overlay with `fetch_and_store_attachments`; importing them here was residue that
 # stopped this module importing at all.
@@ -81,14 +82,7 @@ from urllib.parse import urlparse
 from .tools._budget import SizeBudget
 from .tools.download import download_attachments, redact_urls
 from .tools._constants import INLINE_ATTACHMENT_LIMIT, MAX_DOWNLOAD_SIZE
-from .tools._constants import (
-    CREDENTIAL_HEADERS,
-    MAX_ATTACHMENTS,
-    MAX_BODY_SIZE,
-    MAX_RESULTS_CAP,
-    MAX_SUBJECT_LEN,
-    VALID_IMPORTANCE_LIST,
-)
+from .tools._constants import CREDENTIAL_HEADERS, MAX_ATTACHMENTS, MAX_BODY_SIZE, MAX_RESULTS_CAP, MAX_SUBJECT_LEN, VALID_IMPORTANCE_LIST
 from typing import Any, Dict
 from .tools._constants import CREDENTIAL_HEADERS, MAX_RESULTS_CAP, VALID_FOLDERS, VALID_FOLDERS_LIST
 from typing import Any, Dict, List
@@ -96,20 +90,9 @@ from .tools._constants import CREDENTIAL_HEADERS, MAX_BATCH_SIZE
 import html as _html_module
 from email import message_from_bytes as _message_from_bytes
 from email import policy as _email_policy
-from .tools._constants import (
-    CREDENTIAL_HEADERS,
-    EMAIL_RE,
-    MAX_RESULTS_CAP,
-    VALID_FOLDERS,
-    VALID_FOLDERS_LIST,
-)
+from .tools._constants import CREDENTIAL_HEADERS, EMAIL_RE, MAX_RESULTS_CAP, VALID_FOLDERS, VALID_FOLDERS_LIST
 from .tools._constants import CREDENTIAL_HEADERS, MAX_BODY_SIZE
-from .tools._constants import (
-    CREDENTIAL_HEADERS,
-    INLINE_ATTACHMENT_LIMIT,
-    MAX_ATTACHMENTS,
-    VALID_IMPORTANCE_LIST,
-)
+from .tools._constants import CREDENTIAL_HEADERS, INLINE_ATTACHMENT_LIMIT, MAX_ATTACHMENTS, VALID_IMPORTANCE_LIST
 from datetime import datetime, timedelta, timezone
 from datetime import timezone as _dt_timezone
 from ._shared.microsoft_graph import (
@@ -125,6 +108,10 @@ from ._shared.microsoft_graph import (
 )
 from .tools._constants import CREDENTIAL_HEADERS, EMAIL_RE
 import time
+
+
+
+
 
 
 CREDENTIAL_HEADERS = [
@@ -183,7 +170,6 @@ VALID_FOLDERS_LIST = [
 
 VALID_IMPORTANCE_LIST = ["low", "normal", "high"]
 
-
 def resolve_graph_scope(tool: Any, mailbox: Optional[str]) -> Tuple[Callable, str]:
     """(request_fn, base_path) for a mailbox-scoped Graph call. A shared mailbox
     (webhook-triggered flows - no signed-in user) routes app-only against
@@ -207,7 +193,6 @@ def resolve_graph_scope(tool: Any, mailbox: Optional[str]) -> Tuple[Callable, st
 # what plays the role the instance used to.
 _GRAPH_SCOPE_OWNER = sys.modules[__name__]
 
-
 def parse_allowed_mailboxes(credentials: Dict[str, str]) -> set:
     """Parse the connection's comma-separated allowed_mailboxes credential into
     a lowercased set. Shared by check_mailbox_allowed and
@@ -217,7 +202,6 @@ def parse_allowed_mailboxes(credentials: Dict[str, str]) -> set:
         for addr in (credentials.get("allowed_mailboxes") or "").split(",")
         if addr.strip()
     }
-
 
 def check_mailbox_allowed(credentials: Dict[str, str], mailbox: str) -> Optional[str]:
     """Authoritative allowlist check for app-only mailbox access. The credential
@@ -233,9 +217,7 @@ def check_mailbox_allowed(credentials: Dict[str, str], mailbox: str) -> Optional
         return f"mailbox {mailbox!r} is not permitted for this connection"
     return None
 
-
 _UNSAFE_STORAGE_KEY_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
-
 
 def safe_storage_key_component(value: str) -> str:
     """Collapse anything outside the filename-safe set to '_' so a MinIO
@@ -247,7 +229,6 @@ def safe_storage_key_component(value: str) -> str:
     attachment must produce the same storage_key either way."""
     collapsed = _UNSAFE_STORAGE_KEY_CHARS.sub("_", value).strip("._")
     return collapsed or "attachment"
-
 
 def dedupe_storage_key_component(value: str, occurrence: int) -> str:
     """Insert an ordinal suffix ('-2', '-3', ...) before the extension when
@@ -261,8 +242,8 @@ def dedupe_storage_key_component(value: str, occurrence: int) -> str:
         return f"{value}-{occurrence}"
     return f"{stem}-{occurrence}.{ext}"
 
-
 DEFAULT_ATTACHMENTS_BUCKET = "email-attachments"
+
 
 
 def validate_id(value: str, label: str = "ID") -> Optional[str]:
@@ -274,7 +255,6 @@ def validate_id(value: str, label: str = "ID") -> Optional[str]:
     if len(value) > MAX_ID_LENGTH:
         return f"{label} is too long (max {MAX_ID_LENGTH} chars)"
     return None
-
 
 def parse_recipients(
     raw: str,
@@ -292,7 +272,6 @@ def parse_recipients(
             return f"Invalid {label} address: {addr}", []
     return None, [{"emailAddress": {"address": a}} for a in addresses]
 
-
 ATTACHMENT_FORMS_DOC = (
     "Files to attach (max 10). Three accepted forms per item: (1) a platform file_id "
     'UUID or storage key as a plain string, (2) {"file_id": "<uuid-or-key>"}, or '
@@ -306,7 +285,6 @@ ATTACHMENT_FORMS_DOC = (
     "or storage key, send the mail without an attachment and say so - do not "
     "improvise one, and do not retype data from the conversation into a file."
 )
-
 
 def attachments_schema() -> Dict[str, Any]:
     """JSON Schema for the `attachments` parameter.
@@ -349,7 +327,6 @@ def attachments_schema() -> Dict[str, Any]:
         "description": ATTACHMENT_FORMS_DOC,
     }
 
-
 def normalize_base64(value: str) -> str:
     """Strip the wrappings producers commonly add around base64 payloads.
 
@@ -365,7 +342,6 @@ def normalize_base64(value: str) -> str:
         text = text[match.end() :]
     return WHITESPACE_RE.sub("", text)
 
-
 def _as_text(value: Any, fallback: str) -> str:
     """Return *value* as a non-empty string, falling back when it is neither.
 
@@ -377,7 +353,6 @@ def _as_text(value: Any, fallback: str) -> str:
     if isinstance(value, str) and value:
         return value
     return fallback
-
 
 def build_inline_attachment(
     item: Any,
@@ -435,7 +410,6 @@ def build_inline_attachment(
 
     return None, {"filename": filename, "content": raw, "content_type": content_type}, info
 
-
 MAX_TEXT_CHARS = 12000
 
 _MAX_PDF_PAGES = 50
@@ -465,13 +439,11 @@ _TEXT_EXTS = (
 
 _OFFICE_EXTS = (".docx", ".xlsx", ".pptx")
 
-
 def _truncate(text: str) -> str:
     text = (text or "").strip()
     if len(text) > MAX_TEXT_CHARS:
         return text[:MAX_TEXT_CHARS] + f"\n...[truncated; {len(text)} chars total]"
     return text
-
 
 def _extract_pdf(content_bytes: bytes) -> str:
     import pypdf
@@ -485,7 +457,6 @@ def _extract_pdf(content_bytes: bytes) -> str:
         pages.append(page.extract_text() or "")
     return _truncate("\n".join(pages)) or "(no extractable text in PDF)"
 
-
 def _extract_docx(content_bytes: bytes) -> str:
     import docx
 
@@ -495,7 +466,6 @@ def _extract_docx(content_bytes: bytes) -> str:
         for row in table.rows:
             parts.append(" | ".join(c.text for c in row.cells))
     return _truncate("\n".join(parts)) or "(empty Word document)"
-
 
 def _extract_xlsx(content_bytes: bytes) -> str:
     import openpyxl
@@ -510,7 +480,6 @@ def _extract_xlsx(content_bytes: bytes) -> str:
                 break
             out.append(", ".join("" if c is None else str(c) for c in row))
     return _truncate("\n".join(out)) or "(empty spreadsheet)"
-
 
 def _zip_members(zf: zipfile.ZipFile) -> List[zipfile.ZipInfo]:
     """Real files in the archive, in listing order.
@@ -529,7 +498,6 @@ def _zip_members(zf: zipfile.ZipFile) -> List[zipfile.ZipInfo]:
         if len(members) >= _MAX_ZIP_ENTRIES:
             break
     return members
-
 
 def _extract_zip(filename: str, content_bytes: bytes) -> str:
     """List an archive, then read the text out of as many members as the caps allow.
@@ -572,7 +540,6 @@ def _extract_zip(filename: str, content_bytes: bytes) -> str:
             lines.append(f"\n## {zi.filename}\n{inner}")
 
         return _truncate("\n".join(lines))
-
 
 # An email attached from Outlook ("Attach item") is an itemAttachment: it has no
 # contentBytes, and its headers and body are read through $expand instead.
@@ -662,7 +629,6 @@ def extract_text(
 
     return f"(attachment '{filename}' is type '{content_type or 'unknown'}'; not text-extractable)"
 
-
 def validate_send_inputs(subject: str, body: str, importance: str) -> Optional[str]:
     """Return an error message if a scalar field is invalid, else None."""
     if len(subject) > MAX_SUBJECT_LEN:
@@ -672,7 +638,6 @@ def validate_send_inputs(subject: str, body: str, importance: str) -> Optional[s
     if importance not in VALID_IMPORTANCE_LIST:
         return "Importance must be low, normal, or high"
     return None
-
 
 def build_message_body(fields: Dict[str, Any]) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
     """Build the Graph message body from validated fields, parsing recipients.
@@ -708,7 +673,6 @@ def build_message_body(fields: Dict[str, Any]) -> Tuple[Optional[str], Optional[
         message_body["bccRecipients"] = bcc_recipients
 
     return None, message_body
-
 
 _BODY_OPEN_RE = re.compile(r"<body[^>]*>", re.IGNORECASE)
 _PARAGRAPH_SPLIT_RE = re.compile(r"\n[ \t]*\n")
@@ -857,7 +821,9 @@ async def reply_via_draft(
                 # leaves a broken image in the forwarded message.
                 if att.get("isInline"):
                     continue
-                await _request("DELETE", f"{base_path}/messages/{draft_id}/attachments/{att['id']}")
+                await _request(
+                    "DELETE", f"{base_path}/messages/{draft_id}/attachments/{att['id']}"
+                )
 
         for att in inline_attachments:
             await _request("POST", f"{base_path}/messages/{draft_id}/attachments", json_data=att)
@@ -890,9 +856,7 @@ async def reply_via_draft(
             )
         raise
 
-
 IMMUTABLE_ID_PREFER = 'IdType="ImmutableId"'
-
 
 async def gather_attachments(
     attachment_urls: Optional[List[str]],
@@ -953,7 +917,6 @@ async def gather_attachments(
 
     return inline, large, info, None
 
-
 def skipped_note(skipped: Optional[List[Dict[str, str]]]) -> str:
     """Suffix for a send's message when attachments were left out, so a reader of the
     message alone never assumes every file went."""
@@ -976,7 +939,6 @@ def _attachment_label(item: Any, position: int) -> str:
                 return value[:80]
     return f"#{position}"
 
-
 async def _cleanup_draft(
     graph: Any,
     credentials: Dict[str, str],
@@ -994,7 +956,6 @@ async def _cleanup_draft(
         await request(credentials, "DELETE", f"{base_path}/messages/{draft_id}")
     except Exception:
         graph.logger.warning("send_email_orphan_draft_cleanup_failed", draft_id=draft_id)
-
 
 async def send_via_sendmail(
     graph: Any,
@@ -1023,7 +984,6 @@ async def send_via_sendmail(
         unconfirmed=SEND_UNCONFIRMED_UNSAVED,
     )
     return None
-
 
 async def send_via_draft(
     graph: Any,
@@ -1108,7 +1068,6 @@ async def _post_send(
     except (httpx.TransportError, GraphServerError) as exc:
         raise SendUnconfirmed(unconfirmed) from exc
 
-
 _SCRIPT_STYLE_RE = re.compile(r"<(script|style)[^>]*>.*?</\1>", re.DOTALL | re.IGNORECASE)
 
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
@@ -1185,7 +1144,6 @@ def _strip_quoted_reply(text: str) -> str:
         return text
     stripped = text[: match.start()].rstrip()
     return stripped if stripped else text
-
 
 _ME_TOKEN_RE = re.compile(r"\b(from|to|cc|bcc):(?:\(me\)|me\b)", re.IGNORECASE)
 
@@ -1267,7 +1225,6 @@ def _strip_html(html: str) -> str:
     text = _NEWLINE_RE.sub("\n\n", text)
     return text.strip()
 
-
 def _fmt_addr(email_address: dict) -> str:
     """Format an emailAddress object as 'Name <email>' or just 'email'."""
     ea = email_address.get("emailAddress", {})
@@ -1277,11 +1234,9 @@ def _fmt_addr(email_address: dict) -> str:
         return f"{name} <{addr}>"
     return addr
 
-
 def _fmt_addr_list(recipients: list) -> str:
     """Format a list of recipients as a comma-separated string."""
     return ", ".join(_fmt_addr(r) for r in (recipients or []))
-
 
 _GRAPH_HELPER_MESSAGES = ("Graph API error", "Rate limit exceeded")
 
@@ -1307,17 +1262,14 @@ def _header_value(result: dict, header_name: str) -> Optional[str]:
             return h.get("value")
     return None
 
-
 _DEFAULT_EXPIRATION_HOURS = 70
 
 _MIN_EXPIRATION_HOURS = 1
 
 _MAX_EXPIRATION_HOURS = 70
 
-
 def _expiration_iso(hours: int) -> str:
     return (datetime.now(timezone.utc) + timedelta(hours=hours)).isoformat()
-
 
 def _validate_expiration_hours(hours: Any) -> Optional[str]:
     if not isinstance(hours, int) or isinstance(hours, bool):
@@ -1328,13 +1280,11 @@ def _validate_expiration_hours(hours: Any) -> Optional[str]:
         )
     return None
 
-
 def _mailbox_from_resource(resource: str) -> str:
     """Extract the mailbox address from a Graph subscription's `resource`
     string, e.g. "users/foo@bar.com/mailFolders('inbox')/messages" -> "foo@bar.com"."""
     parts = resource.split("/")
     return parts[1].lower() if len(parts) > 1 and parts[0] == "users" else ""
-
 
 TOKEN_URL = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
 
@@ -1357,7 +1307,6 @@ _MAX_BACKOFF_SECONDS = 60.0
 
 _UPLOAD_CHUNK_SIZE = 5 * 1024 * 1024
 
-
 def _throttle_delay_seconds(response: httpx.Response, attempt: int) -> float:
     """Seconds to wait before retrying a 429/503: honor Retry-After when present,
     else exponential backoff (2**attempt) capped at _MAX_BACKOFF_SECONDS."""
@@ -1368,7 +1317,6 @@ def _throttle_delay_seconds(response: httpx.Response, attempt: int) -> float:
         except (TypeError, ValueError):
             pass
     return min(2.0**attempt, _MAX_BACKOFF_SECONDS)
-
 
 async def _get_access_token(credentials: Dict[str, str]) -> str:
     """Exchange refresh token for access token."""
@@ -1410,9 +1358,7 @@ async def _get_access_token(credentials: Dict[str, str]) -> str:
             raise ValueError("Token endpoint returned unexpected response (no access_token)")
         return token_data["access_token"]
 
-
-async def _graph_request(
-    credentials: Dict[str, str],
+async def _graph_request(credentials: Dict[str, str],
     method: str,
     endpoint: str,
     json_data: Optional[Dict] = None,
@@ -1478,9 +1424,7 @@ async def _graph_request(
             return {}
         return response.json()
 
-
-async def _upload_large_attachment(
-    credentials: Dict[str, str],
+async def _upload_large_attachment(credentials: Dict[str, str],
     message_id: str,
     filename: str,
     content: bytes,
@@ -1548,7 +1492,6 @@ async def _upload_large_attachment(
                 attachment = response.json()
         return attachment
 
-
 async def _get_app_only_token(credentials: Dict[str, str]) -> str:
     """Acquire an app-only access token via client credentials grant.
 
@@ -1610,7 +1553,9 @@ async def _get_app_only_token(credentials: Dict[str, str]) -> str:
 
             token_data = response.json()
             if "access_token" not in token_data:
-                raise ValueError("Token endpoint returned unexpected response (no access_token).")
+                raise ValueError(
+                    "Token endpoint returned unexpected response (no access_token)."
+                )
 
             token = token_data["access_token"]
             # `expires_in` is seconds-from-now per OAuth2. Default to 3600
@@ -1622,9 +1567,7 @@ async def _get_app_only_token(credentials: Dict[str, str]) -> str:
             _app_only_token_cache[cache_key] = (token, expires_at)
             return token
 
-
-async def _graph_request_app_only(
-    credentials: Dict[str, str],
+async def _graph_request_app_only(credentials: Dict[str, str],
     method: str,
     endpoint: str,
     json_data: Optional[Dict] = None,
@@ -1715,7 +1658,9 @@ async def _graph_request_app_only(
             return {"_error": "delta_expired", "_status": 410}
         elif response.status_code == 429:
             retry_after = response.headers.get("Retry-After", "unknown")
-            raise ValueError(f"Rate limited after {attempt} retries. Retry-After: {retry_after}s")
+            raise ValueError(
+                f"Rate limited after {attempt} retries. Retry-After: {retry_after}s"
+            )
         elif response.status_code >= 400:
             try:
                 error_data = response.json() if response.content else {}
@@ -1730,112 +1675,87 @@ async def _graph_request_app_only(
         return response.json()
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/messages
 @server.tool(
-    name="create_draft",
-    description='Create a draft email (saved, not sent). Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `is_html` (true for HTML body), `importance` (low/normal/high), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {"file_id": "..."}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. To draft a REPLY inside an existing thread, also pass `reply_to_id` (the message id being answered, from list_emails or search_emails) and optionally `reply_all`; the draft then carries the quoted thread like a reply typed in Outlook. Returns the draft_id for use with send_draft, and `web_link` to open it in Outlook.',
+    name='create_draft',
+    description="Create a draft email (saved, not sent). Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `is_html` (true for HTML body), `importance` (low/normal/high), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. To draft a REPLY inside an existing thread, also pass `reply_to_id` (the message id being answered, from list_emails or search_emails) and optionally `reply_all`; the draft then carries the quoted thread like a reply typed in Outlook. Returns the draft_id for use with send_draft, and `web_link` to open it in Outlook.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "to": {"type": "string", "description": "Recipients, comma-separated"},
-            "subject": {"type": "string", "description": "Email subject"},
-            "body": {"type": "string", "description": "Email body"},
-            "cc": {"type": "string", "description": "CC recipients, comma-separated"},
-            "is_html": {"type": "boolean", "description": "Body is HTML", "default": False},
-            "importance": {
-                "type": "string",
-                "description": "Email importance level",
-                "enum": ["low", "normal", "high"],
-                "default": "normal",
-            },
-            "attachment_urls": {
-                "type": "array",
-                "items": {"type": "string"},
-                "maxItems": 10,
-                "description": "File URLs to attach (max 10)",
-            },
-            "attachment_filename": {
-                "type": "string",
-                "description": "Custom filename for the first URL's downloaded file",
-            },
-            "attachments": {
-                "type": "array",
-                "items": {
-                    "anyOf": [
-                        {"type": "string", "description": "Platform file_id (UUID) or storage key"},
-                        {
-                            "type": "object",
-                            "properties": {"file_id": {"type": "string"}},
-                            "required": ["file_id"],
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "filename": {"type": "string"},
-                                "content_base64": {"type": "string"},
-                                "content_type": {"type": "string"},
-                            },
-                            "required": ["content_base64"],
-                        },
-                    ]
-                },
-                "maxItems": 10,
-                "description": "Files to attach (max 10). Three "
-                "accepted forms per item: (1) a "
-                "platform file_id UUID or storage key "
-                'as a plain string, (2) {"file_id": '
-                '"<uuid-or-key>"}, or (3) a pre-fetched '
-                "{filename, content_base64, "
-                "content_type}. Forms 1 and 2 are "
-                "replaced with form 3 by the platform "
-                "before this tool runs, so pass the "
-                "identifier as-is: never put it in "
-                "`filename`, and never send an empty "
-                "`content_base64`. DO NOT ENCODE "
-                "`content_base64` YOURSELF. Form 3 "
-                "exists for bytes the platform has "
-                "already fetched, not for base64 you "
-                "write: a hand-encoded attachment "
-                "arrives as a file that opens and is "
-                "silently corrupt. If you hold no "
-                "file_id or storage key, send the mail "
-                "without an attachment and say so - do "
-                "not improvise one, and do not retype "
-                "data from the conversation into a "
-                "file.",
-            },
-            "reply_to_id": {
-                "type": "string",
-                "description": "Message id to reply to; makes this a reply draft in that thread",
-            },
-            "reply_all": {
-                "type": "boolean",
-                "description": "With reply_to_id: reply to all recipients",
-                "default": False,
-            },
-        },
-        "required": ["to", "subject", "body"],
-    }
-)
-async def create_draft(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'to': {'type': 'string', 'description': 'Recipients, comma-separated'},
+                    'subject': {'type': 'string', 'description': 'Email subject'},
+                    'body': {'type': 'string', 'description': 'Email body'},
+                    'cc': {'type': 'string',
+                           'description': 'CC recipients, comma-separated'},
+                    'is_html': {'type': 'boolean',
+                                'description': 'Body is HTML',
+                                'default': False},
+                    'importance': {'type': 'string',
+                                   'description': 'Email importance level',
+                                   'enum': ['low', 'normal', 'high'],
+                                   'default': 'normal'},
+                    'attachment_urls': {'type': 'array',
+                                        'items': {'type': 'string'},
+                                        'maxItems': 10,
+                                        'description': 'File URLs to attach (max 10)'},
+                    'attachment_filename': {'type': 'string',
+                                            'description': 'Custom filename for the first '
+                                                           "URL's downloaded file"},
+                    'attachments': {'type': 'array',
+                                    'items': {'anyOf': [{'type': 'string',
+                                                         'description': 'Platform file_id '
+                                                                        '(UUID) or storage '
+                                                                        'key'},
+                                                        {'type': 'object',
+                                                         'properties': {'file_id': {'type': 'string'}},
+                                                         'required': ['file_id']},
+                                                        {'type': 'object',
+                                                         'properties': {'filename': {'type': 'string'},
+                                                                        'content_base64': {'type': 'string'},
+                                                                        'content_type': {'type': 'string'}},
+                                                         'required': ['content_base64']}]},
+                                    'maxItems': 10,
+                                    'description': 'Files to attach (max 10). Three '
+                                                   'accepted forms per item: (1) a '
+                                                   'platform file_id UUID or storage key '
+                                                   'as a plain string, (2) {"file_id": '
+                                                   '"<uuid-or-key>"}, or (3) a pre-fetched '
+                                                   '{filename, content_base64, '
+                                                   'content_type}. Forms 1 and 2 are '
+                                                   'replaced with form 3 by the platform '
+                                                   'before this tool runs, so pass the '
+                                                   'identifier as-is: never put it in '
+                                                   '`filename`, and never send an empty '
+                                                   '`content_base64`. DO NOT ENCODE '
+                                                   '`content_base64` YOURSELF. Form 3 '
+                                                   'exists for bytes the platform has '
+                                                   'already fetched, not for base64 you '
+                                                   'write: a hand-encoded attachment '
+                                                   'arrives as a file that opens and is '
+                                                   'silently corrupt. If you hold no '
+                                                   'file_id or storage key, send the mail '
+                                                   'without an attachment and say so - do '
+                                                   'not improvise one, and do not retype '
+                                                   'data from the conversation into a '
+                                                   'file.'},
+                    'reply_to_id': {'type': 'string',
+                                    'description': 'Message id to reply to; makes this a '
+                                                   'reply draft in that thread'},
+                    'reply_all': {'type': 'boolean',
+                                  'description': 'With reply_to_id: reply to all '
+                                                 'recipients',
+                                  'default': False}},
+     'required': ['to', 'subject', 'body']})
+async def create_draft(credentials: Dict[str, str],
     to: str,
     subject: str,
     body: str,
@@ -1970,7 +1890,9 @@ async def create_draft(
         }
         if attachments_info:
             draft_result["attachments"] = attachments_info
-            draft_result["message"] = f"Draft created with {len(attachments_info)} attachment(s)"
+            draft_result["message"] = (
+                f"Draft created with {len(attachments_info)} attachment(s)"
+            )
         if failed_attachments:
             draft_result["failed_attachments"] = failed_attachments
             draft_result["message"] = (
@@ -1984,40 +1906,27 @@ async def create_draft(
         return graph_failure("Failed to create draft", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /me/messages/{email_id}
 @server.tool(
-    name="delete_email",
+    name='delete_email',
     description="Delete an email (moves to Deleted Items). Pass `email_id` (from list_emails or search_emails). No other parameters.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            }
-        },
-        "required": ["email_id"],
-    }
-)
-async def delete_email(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'}},
+     'required': ['email_id']})
+async def delete_email(credentials: Dict[str, str],
     email_id: str,
 ) -> Dict[str, Any]:
     """Delete an email."""
@@ -2038,50 +1947,34 @@ async def delete_email(
         return graph_failure("Failed to delete email", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="download_attachment",
+    name='download_attachment',
     description="Download attachment content as base64 (25MB limit, set via MAX_ATTACHMENT_DOWNLOAD_SIZE_MB). Pass `email_id` and `attachment_id` (from list_attachments). Pass `mailbox` (an address) to download from a shared mailbox via app-only auth instead of the signed-in user's own mailbox - same as get_email's mailbox param. Returns name, content_type, size, and content_base64.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            },
-            "attachment_id": {
-                "type": "string",
-                "description": "Attachment ID returned by list_attachments",
-            },
-            "mailbox": {
-                "type": "string",
-                "description": "Shared mailbox address to download from "
-                "via app-only auth, instead of /me. Omit to "
-                "use the signed-in user's own mailbox.",
-            },
-        },
-        "required": ["email_id", "attachment_id"],
-    }
-)
-async def download_attachment(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'},
+                    'attachment_id': {'type': 'string',
+                                      'description': 'Attachment ID returned by '
+                                                     'list_attachments'},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to download from '
+                                               'via app-only auth, instead of /me. Omit to '
+                                               "use the signed-in user's own mailbox."}},
+     'required': ['email_id', 'attachment_id']})
+async def download_attachment(credentials: Dict[str, str],
     email_id: str,
     attachment_id: str,
     mailbox: Optional[str] = None,
@@ -2154,144 +2047,110 @@ async def download_attachment(
         return graph_failure("Failed to download attachment", e)
 
 
+
+
+
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/messages/{email_id}/forward
 @server.tool(
-    name="forward_email",
+    name='forward_email',
     description="Forward an email. Pass `email_id` (from list_emails or search_emails) and `to` (comma-separated recipients). Optional: `comment` (plain text above the forwarded content). For a full forward like Outlook's: `body` (REPLACES the forwarded content with your own, so put the quoted thread in it), `is_html`, `subject`, `cc`, `bcc`, `attachments` / `attachment_urls` (files to attach; the original message's own files are kept unless you pass `attachments` or `attachment_urls`, which replace them (set `keep_original_attachments` true to keep them as well). `skip_failed_attachments` (true) leaves out an attachment_urls file that cannot be fetched instead of failing the send, and lists it under `attachments_skipped`), and `mailbox` (send as that shared mailbox via app-only auth; it must be in this connection's allowed_mailboxes). With none of those, behaves exactly as a plain forward. No recipient is added beyond `to`, `cc` and `bcc`. Returns `attachments` listing what was actually attached.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            },
-            "to": {"type": "string", "description": "Recipients, comma-separated"},
-            "comment": {
-                "type": "string",
-                "description": "Comment above forwarded content",
-                "default": "",
-            },
-            "body": {
-                "type": "string",
-                "description": "Replaces the forwarded content with this body",
-                "default": "",
-            },
-            "is_html": {"type": "boolean", "description": "Body is HTML", "default": False},
-            "subject": {"type": "string", "description": "Overrides the subject", "default": ""},
-            "cc": {
-                "type": "string",
-                "description": "CC recipients, comma-separated",
-                "default": "",
-            },
-            "bcc": {
-                "type": "string",
-                "description": "BCC recipients, comma-separated",
-                "default": "",
-            },
-            "attachments": {
-                "type": "array",
-                "items": {
-                    "anyOf": [
-                        {"type": "string", "description": "Platform file_id (UUID) or storage key"},
-                        {
-                            "type": "object",
-                            "properties": {"file_id": {"type": "string"}},
-                            "required": ["file_id"],
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "filename": {"type": "string"},
-                                "content_base64": {"type": "string"},
-                                "content_type": {"type": "string"},
-                            },
-                            "required": ["content_base64"],
-                        },
-                    ]
-                },
-                "maxItems": 10,
-                "description": "Files to attach (max 10). Three accepted forms per item: (1) a "
-                "platform file_id UUID or storage key as a plain string, (2) "
-                '{"file_id": "<uuid-or-key>"}, or (3) a pre-fetched {filename, '
-                "content_base64, content_type}. Forms 1 and 2 are replaced with form 3 "
-                "by the platform before this tool runs, so pass the identifier as-is: "
-                "never put it in `filename`, and never send an empty `content_base64`. "
-                "DO NOT ENCODE `content_base64` YOURSELF. Form 3 exists for bytes the "
-                "platform has already fetched, not for base64 you write: a "
-                "hand-encoded attachment arrives as a file that opens and is silently "
-                "corrupt. If you hold no file_id or storage key, send the mail without "
-                "an attachment and say so - do not improvise one, and do not retype "
-                "data from the conversation into a file.",
-            },
-            "attachment_urls": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "HTTPS URLs of files to attach",
-            },
-            "attachment_filename": {
-                "type": "string",
-                "description": "Filename for a single attachment_urls entry",
-            },
-            "keep_original_attachments": {
-                "type": "boolean",
-                "description": "Keep the files Graph "
-                "copies from the original "
-                "message even when "
-                "`attachments` or "
-                "`attachment_urls` is given "
-                "(default false: your files "
-                "replace them; without "
-                "either, the originals are "
-                "always kept)",
-                "default": False,
-            },
-            "skip_failed_attachments": {
-                "type": "boolean",
-                "description": "When true, an "
-                "attachment_urls file that "
-                "cannot be fetched is left "
-                "out and the email still "
-                "goes; the result lists "
-                "it under "
-                "attachments_skipped. "
-                "Default false: one failed "
-                "file fails the whole "
-                "call. A single file over "
-                "the per-file size limit "
-                "counts as a failed file; "
-                "only the combined size "
-                "limit still fails the "
-                "call.",
-                "default": False,
-            },
-            "mailbox": {
-                "type": "string",
-                "description": "Send as this shared mailbox (app-only); "
-                "empty uses the signed-in account",
-            },
-        },
-        "required": ["email_id", "to"],
-    }
-)
-async def forward_email(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'},
+                    'to': {'type': 'string', 'description': 'Recipients, comma-separated'},
+                    'comment': {'type': 'string',
+                                'description': 'Comment above forwarded content',
+                                'default': ''},
+                    'body': {'type': 'string',
+                             'description': 'Replaces the forwarded content with this body',
+                             'default': ''},
+                    'is_html': {'type': 'boolean',
+                                'description': 'Body is HTML',
+                                'default': False},
+                    'subject': {'type': 'string',
+                                'description': 'Overrides the subject',
+                                'default': ''},
+                    'cc': {'type': 'string',
+                           'description': 'CC recipients, comma-separated',
+                           'default': ''},
+                    'bcc': {'type': 'string',
+                            'description': 'BCC recipients, comma-separated',
+                            'default': ''},
+                    'attachments': {'type': 'array',
+                                    'items': {'anyOf': [{'type': 'string',
+                                                         'description': 'Platform file_id (UUID) or storage key'},
+                                                        {'type': 'object',
+                                                         'properties': {'file_id': {'type': 'string'}},
+                                                         'required': ['file_id']},
+                                                        {'type': 'object',
+                                                         'properties': {'filename': {'type': 'string'},
+                                                                        'content_base64': {'type': 'string'},
+                                                                        'content_type': {'type': 'string'}},
+                                                         'required': ['content_base64']}]},
+                                    'maxItems': 10,
+                                    'description': 'Files to attach (max 10). Three accepted forms per item: (1) a '
+                                                   'platform file_id UUID or storage key as a plain string, (2) '
+                                                   '{"file_id": "<uuid-or-key>"}, or (3) a pre-fetched {filename, '
+                                                   'content_base64, content_type}. Forms 1 and 2 are replaced with form 3 '
+                                                   'by the platform before this tool runs, so pass the identifier as-is: '
+                                                   'never put it in `filename`, and never send an empty `content_base64`. '
+                                                   'DO NOT ENCODE `content_base64` YOURSELF. Form 3 exists for bytes the '
+                                                   'platform has already fetched, not for base64 you write: a '
+                                                   'hand-encoded attachment arrives as a file that opens and is silently '
+                                                   'corrupt. If you hold no file_id or storage key, send the mail without '
+                                                   'an attachment and say so - do not improvise one, and do not retype '
+                                                   'data from the conversation into a file.'},
+                    'attachment_urls': {'type': 'array',
+                                        'items': {'type': 'string'},
+                                        'description': 'HTTPS URLs of files to attach'},
+                    'attachment_filename': {'type': 'string',
+                                            'description': 'Filename for a single '
+                                                           'attachment_urls entry'},
+                    'keep_original_attachments': {'type': 'boolean',
+                                                  'description': 'Keep the files Graph '
+                                                                 'copies from the original '
+                                                                 'message even when '
+                                                                 '`attachments` or '
+                                                                 '`attachment_urls` is given '
+                                                                 '(default false: your files '
+                                                                 'replace them; without '
+                                                                 'either, the originals are '
+                                                                 'always kept)',
+                                                  'default': False},
+                    'skip_failed_attachments': {'type': 'boolean',
+                                                'description': 'When true, an '
+                                                               'attachment_urls file that '
+                                                               'cannot be fetched is left '
+                                                               'out and the email still '
+                                                               'goes; the result lists '
+                                                               'it under '
+                                                               'attachments_skipped. '
+                                                               'Default false: one failed '
+                                                               'file fails the whole '
+                                                               'call. A single file over '
+                                                               'the per-file size limit '
+                                                               'counts as a failed file; '
+                                                               'only the combined size '
+                                                               'limit still fails the '
+                                                               'call.',
+                                                'default': False},
+                    'mailbox': {'type': 'string',
+                                'description': 'Send as this shared mailbox (app-only); '
+                                               'empty uses the signed-in account'}},
+     'required': ['email_id', 'to']})
+async def forward_email(credentials: Dict[str, str],
     email_id: str,
     to: str,
     comment: str = "",
@@ -2401,72 +2260,51 @@ async def forward_email(
         return graph_failure("Failed to forward email", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint corrected to False - takes `mark_as_read` and PATCHes isRead; a read-only deployment must not let a model mutate mailbox state.
 # Destructive: that same PATCH overwrites the message's prior unread
 # state, so the tool removes information as well as adding it.
 @server.tool(
-    name="get_email",
+    name='get_email',
     description="Get full email content. Pass `email_id` (from list_emails or search_emails) and optionally `mark_as_read` (true to mark read after fetching). Pass `mailbox` (an address) to read a shared mailbox via app-only auth instead of the signed-in user's own mailbox - requires the org's Azure app to have the application permission Mail.Read/Mail.ReadWrite admin-consented, same as watch_mailbox. Returns full body, attachments list, importance, and web_link.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            },
-            "mark_as_read": {
-                "type": "boolean",
-                "description": "Mark as read after fetching",
-                "default": False,
-            },
-            "mailbox": {
-                "type": "string",
-                "description": "Shared mailbox address to read via "
-                "app-only auth, instead of /me. Omit to "
-                "read the signed-in user's own mailbox.",
-            },
-            "strip_html": {
-                "type": "boolean",
-                "description": "Strip HTML markup from the body before "
-                "returning it (same cleanup "
-                "get_email_thread already applies), so "
-                "the 10000-char truncation budget covers "
-                "actual message content instead of "
-                "Outlook's boilerplate <style>/<div> "
-                "markup. Default False preserves the "
-                "original raw body for callers that "
-                "render it.",
-                "default": False,
-            },
-            "timezone": {
-                "type": "string",
-                "description": "IANA timezone for this call, e.g. "
-                "'Asia/Dubai'. Email dates are returned in "
-                "it. Pass the user's own zone; it falls "
-                "back to UTC when unknown or invalid.",
-            },
-        },
-        "required": ["email_id"],
-    }
-)
-async def get_email(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'},
+                    'mark_as_read': {'type': 'boolean',
+                                     'description': 'Mark as read after fetching',
+                                     'default': False},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to read via '
+                                               'app-only auth, instead of /me. Omit to '
+                                               "read the signed-in user's own mailbox."},
+                    'strip_html': {'type': 'boolean',
+                                   'description': 'Strip HTML markup from the body before '
+                                                  'returning it (same cleanup '
+                                                  'get_email_thread already applies), so '
+                                                  'the 10000-char truncation budget covers '
+                                                  'actual message content instead of '
+                                                  "Outlook's boilerplate <style>/<div> "
+                                                  'markup. Default False preserves the '
+                                                  'original raw body for callers that '
+                                                  'render it.',
+                                   'default': False},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone for this call, e.g. '
+                                                "'Asia/Dubai'. Email dates are returned in "
+                                                "it. Pass the user's own zone; it falls "
+                                                'back to UTC when unknown or invalid.'}},
+     'required': ['email_id']})
+async def get_email(credentials: Dict[str, str],
     email_id: str,
     mark_as_read: bool = False,
     mailbox: Optional[str] = None,
@@ -2570,53 +2408,36 @@ async def get_email(
         return graph_failure("Failed to get email", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/messages/{eid}
 @server.tool(
-    name="get_email_bodies",
+    name='get_email_bodies',
     description="Fetch truncated plain-text bodies for multiple emails in one call. Pass `email_ids` (array of IDs from list_emails, search_emails, or match_emails, max 10) and `max_body_length` (default: 3000 chars). Returns compact results with id, subject, from, date, and body text (HTML stripped). Use this for bulk summarization or reply preparation.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Message IDs to fetch (max 10)",
-            },
-            "max_body_length": {
-                "type": "integer",
-                "description": "Max body characters per email (default: 3000)",
-                "default": 3000,
-            },
-            "timezone": {
-                "type": "string",
-                "description": "IANA timezone for this call, e.g. "
-                "'Asia/Dubai'. Email dates are returned in "
-                "it. Pass the user's own zone; it falls "
-                "back to UTC when unknown or invalid.",
-            },
-        },
-        "required": ["email_ids"],
-    }
-)
-async def get_email_bodies(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_ids': {'type': 'array',
+                                  'items': {'type': 'string'},
+                                  'description': 'Message IDs to fetch (max 10)'},
+                    'max_body_length': {'type': 'integer',
+                                        'description': 'Max body characters per email '
+                                                       '(default: 3000)',
+                                        'default': 3000},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone for this call, e.g. '
+                                                "'Asia/Dubai'. Email dates are returned in "
+                                                "it. Pass the user's own zone; it falls "
+                                                'back to UTC when unknown or invalid.'}},
+     'required': ['email_ids']})
+async def get_email_bodies(credentials: Dict[str, str],
     email_ids: List[str],
     max_body_length: int = 3000,
     timezone: Optional[str] = None,
@@ -2685,91 +2506,68 @@ async def get_email_bodies(
         return graph_failure("Failed to fetch email bodies", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/messages/{email_id}
 @server.tool(
-    name="get_email_thread",
+    name='get_email_thread',
     description="Get all emails in a conversation thread. Pass `email_id` of any message in the thread and `max_results` (default: 25, max: 50). Returns all messages in the thread ordered oldest-first, with plain-text bodies (HTML stripped). Use this to see the full back-and-forth of a conversation.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID of any email in the thread "
-                "(from list_emails, search_emails, etc.)",
-            },
-            "max_results": {
-                "type": "integer",
-                "description": "Max messages to return (default: 25, max: 50)",
-                "default": 25,
-            },
-            "max_body_length": {
-                "type": "integer",
-                "description": "Max body characters per message (default: 3000)",
-                "default": 3000,
-            },
-            "timezone": {
-                "type": "string",
-                "description": "IANA timezone for this call, e.g. "
-                "'Asia/Dubai'. Email dates are returned in "
-                "it. Pass the user's own zone; it falls "
-                "back to UTC when unknown or invalid.",
-            },
-        },
-        "required": ["email_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "conversation_id": {
-                "description": "Thread ID (same for all emails in this conversation)",
-                "type": "string",
-            },
-            "message_count": {"description": "Number of messages in thread", "type": "integer"},
-            "messages": {
-                "items": {
-                    "properties": {
-                        "body": {
-                            "description": "Plain-text body (HTML stripped)",
-                            "type": "string",
-                        },
-                        "date": {"description": "Date (YYYY-MM-DD HH:MM)", "type": "string"},
-                        "from": {"description": "Sender as 'Name <email>'", "type": "string"},
-                        "has_attachments": {"type": "boolean"},
-                        "id": {"description": "Email ID", "type": "string"},
-                        "is_read": {"type": "boolean"},
-                        "subject": {"type": "string"},
-                        "to": {"description": "Recipients comma-separated", "type": "string"},
-                    },
-                    "type": "object",
-                },
-                "type": "array",
-            },
-            "subject": {"description": "Thread subject line", "type": "string"},
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
-async def get_email_thread(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID of any email in the thread '
+                                                '(from list_emails, search_emails, etc.)'},
+                    'max_results': {'type': 'integer',
+                                    'description': 'Max messages to return (default: 25, '
+                                                   'max: 50)',
+                                    'default': 25},
+                    'max_body_length': {'type': 'integer',
+                                        'description': 'Max body characters per message '
+                                                       '(default: 3000)',
+                                        'default': 3000},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone for this call, e.g. '
+                                                "'Asia/Dubai'. Email dates are returned in "
+                                                "it. Pass the user's own zone; it falls "
+                                                'back to UTC when unknown or invalid.'}},
+     'required': ['email_id']})
+@declare_output_schema({'properties': {'conversation_id': {'description': 'Thread ID (same for all emails in this '
+                                                                          'conversation)',
+                                                           'type': 'string'},
+                                       'message_count': {'description': 'Number of messages in thread',
+                                                         'type': 'integer'},
+                                       'messages': {'items': {'properties': {'body': {'description': 'Plain-text body '
+                                                                                                     '(HTML stripped)',
+                                                                                      'type': 'string'},
+                                                                             'date': {'description': 'Date '
+                                                                                                     '(YYYY-MM-DD '
+                                                                                                     'HH:MM)',
+                                                                                      'type': 'string'},
+                                                                             'from': {'description': "Sender as 'Name "
+                                                                                                     "<email>'",
+                                                                                      'type': 'string'},
+                                                                             'has_attachments': {'type': 'boolean'},
+                                                                             'id': {'description': 'Email ID',
+                                                                                    'type': 'string'},
+                                                                             'is_read': {'type': 'boolean'},
+                                                                             'subject': {'type': 'string'},
+                                                                             'to': {'description': 'Recipients '
+                                                                                                   'comma-separated',
+                                                                                    'type': 'string'}},
+                                                              'type': 'object'},
+                                                    'type': 'array'},
+                                       'subject': {'description': 'Thread subject line', 'type': 'string'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
+async def get_email_thread(credentials: Dict[str, str],
     email_id: str,
     max_results: int = 25,
     max_body_length: int = 3000,
@@ -2857,27 +2655,22 @@ async def get_email_thread(
         return graph_failure("Failed to get email thread", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/manager
 @server.tool(
-    name="get_my_manager",
+    name='get_my_manager',
     description="Get the SIGNED-IN user's manager/boss. Use for 'who is my manager', 'my boss'. Takes NO parameters - never pass 'me'. Returns the manager's display_name, email, job_title. Returns not-found if no manager is set in the directory.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def get_my_manager(credentials: Dict[str, str]) -> Dict[str, Any]:
     """Resolve the connected user's manager via Graph /me/manager."""
     try:
@@ -2923,27 +2716,22 @@ async def get_my_manager(credentials: Dict[str, str]) -> Dict[str, Any]:
         }
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me
 @server.tool(
-    name="get_my_profile",
+    name='get_my_profile',
     description="Get the SIGNED-IN user's OWN identity profile. Use for 'what is my email', 'who am I', 'my job title', 'my department'. Takes NO parameters - never pass 'me', 'my', or any user id (identity comes from the connected account). Returns display_name, email, job_title, department, office_location.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def get_my_profile(credentials: Dict[str, str]) -> Dict[str, Any]:
     """Resolve the connected user's own profile via Graph /me."""
     try:
@@ -2971,49 +2759,33 @@ async def get_my_profile(credentials: Dict[str, str]) -> Dict[str, Any]:
         }
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders/{folder}
 @server.tool(
-    name="get_unread_count",
+    name='get_unread_count',
     description="Get unread and total email count for a folder. Pass `folder` (default: inbox). No other parameters. Returns unread_count and total_count.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "folder": {
-                "type": "string",
-                "description": "Mail folder to check",
-                "enum": [
-                    "inbox",
-                    "drafts",
-                    "sentitems",
-                    "deleteditems",
-                    "junkemail",
-                    "archive",
-                    "outbox",
-                ],
-                "default": "inbox",
-            }
-        },
-    }
-)
-async def get_unread_count(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'folder': {'type': 'string',
+                               'description': 'Mail folder to check',
+                               'enum': ['inbox',
+                                        'drafts',
+                                        'sentitems',
+                                        'deleteditems',
+                                        'junkemail',
+                                        'archive',
+                                        'outbox'],
+                               'default': 'inbox'}}})
+async def get_unread_count(credentials: Dict[str, str],
     folder: str = "inbox",
 ) -> Dict[str, Any]:
     """Get unread count for a folder."""
@@ -3041,46 +2813,31 @@ async def get_unread_count(
         return graph_failure("Failed to get unread count", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="list_attachments",
+    name='list_attachments',
     description="List attachments on an email. Pass `email_id` (from list_emails or search_emails). Pass `mailbox` (an address) to list attachments on a shared mailbox via app-only auth instead of the signed-in user's own mailbox - same as get_email's mailbox param. Returns attachment id, name, content_type, size, and is_inline. Use the attachment id with download_attachment.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            },
-            "mailbox": {
-                "type": "string",
-                "description": "Shared mailbox address to list attachments "
-                "via app-only auth, instead of /me. Omit to "
-                "use the signed-in user's own mailbox.",
-            },
-        },
-        "required": ["email_id"],
-    }
-)
-async def list_attachments(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to list attachments '
+                                               'via app-only auth, instead of /me. Omit to '
+                                               "use the signed-in user's own mailbox."}},
+     'required': ['email_id']})
+async def list_attachments(credentials: Dict[str, str],
     email_id: str,
     mailbox: Optional[str] = None,
 ) -> Dict[str, Any]:
@@ -3125,45 +2882,31 @@ async def list_attachments(
         return graph_failure("Failed to list attachments", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders/drafts/messages
 @server.tool(
-    name="list_drafts",
+    name='list_drafts',
     description="List draft emails. Pass `max_results` (default: 20, max: 100) and `skip` for pagination. No required parameters. Returns drafts with id, subject, recipients, last_modified, and `has_more` flag.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "max_results": {
-                "type": "integer",
-                "description": "Max drafts to return (default: 20, max: 100)",
-                "default": 20,
-            },
-            "skip": {
-                "type": "integer",
-                "description": "Number of items to skip for pagination (default: 0)",
-                "default": 0,
-            },
-        },
-    }
-)
-async def list_drafts(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'max_results': {'type': 'integer',
+                                    'description': 'Max drafts to return (default: 20, '
+                                                   'max: 100)',
+                                    'default': 20},
+                    'skip': {'type': 'integer',
+                             'description': 'Number of items to skip for pagination '
+                                            '(default: 0)',
+                             'default': 0}}})
+async def list_drafts(credentials: Dict[str, str],
     max_results: int = 20,
     skip: int = 0,
 ) -> Dict[str, Any]:
@@ -3198,7 +2941,9 @@ async def list_drafts(
                     "subject": m.get("subject", "(No subject)"),
                     "to": _fmt_addr_list(m.get("toRecipients")),
                     "cc": _fmt_addr_list(m.get("ccRecipients")),
-                    "last_modified": (m.get("lastModifiedDateTime") or "")[:16].replace("T", " "),
+                    "last_modified": (m.get("lastModifiedDateTime") or "")[:16].replace(
+                        "T", " "
+                    ),
                     "snippet": (m.get("bodyPreview") or "")[:150],
                     "has_attachments": m.get("hasAttachments"),
                 }
@@ -3210,71 +2955,49 @@ async def list_drafts(
         return graph_failure("Failed to list drafts", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders/{folder_clean}/messages
 @server.tool(
-    name="list_email_headers",
+    name='list_email_headers',
     description="Compact email listing — returns only id, subject, from, and date. Much lighter than list_emails (no body preview, CC, or attachment info). Pass `folder` (default: inbox), `max_results` (default: 100, max: 100), `unread_only`, and `skip` for pagination. Use this when you need to scan many emails without consuming tokens on body previews.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "folder": {
-                "type": "string",
-                "description": "Mail folder to list from",
-                "enum": [
-                    "inbox",
-                    "drafts",
-                    "sentitems",
-                    "deleteditems",
-                    "junkemail",
-                    "archive",
-                    "outbox",
-                ],
-                "default": "inbox",
-            },
-            "max_results": {
-                "type": "integer",
-                "description": "Max emails to return (default: 100, max: 100)",
-                "default": 100,
-            },
-            "unread_only": {
-                "type": "boolean",
-                "description": "Only unread emails",
-                "default": False,
-            },
-            "skip": {
-                "type": "integer",
-                "description": "Number of items to skip for pagination (default: 0)",
-                "default": 0,
-            },
-            "timezone": {
-                "type": "string",
-                "description": "IANA timezone for this call, e.g. "
-                "'Asia/Dubai'. Email dates are returned in "
-                "it. Pass the user's own zone; it falls "
-                "back to UTC when unknown or invalid.",
-            },
-        },
-    }
-)
-async def list_email_headers(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'folder': {'type': 'string',
+                               'description': 'Mail folder to list from',
+                               'enum': ['inbox',
+                                        'drafts',
+                                        'sentitems',
+                                        'deleteditems',
+                                        'junkemail',
+                                        'archive',
+                                        'outbox'],
+                               'default': 'inbox'},
+                    'max_results': {'type': 'integer',
+                                    'description': 'Max emails to return (default: 100, '
+                                                   'max: 100)',
+                                    'default': 100},
+                    'unread_only': {'type': 'boolean',
+                                    'description': 'Only unread emails',
+                                    'default': False},
+                    'skip': {'type': 'integer',
+                             'description': 'Number of items to skip for pagination '
+                                            '(default: 0)',
+                             'default': 0},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone for this call, e.g. '
+                                                "'Asia/Dubai'. Email dates are returned in "
+                                                "it. Pass the user's own zone; it falls "
+                                                'back to UTC when unknown or invalid.'}}})
+async def list_email_headers(credentials: Dict[str, str],
     folder: str = "inbox",
     max_results: int = 100,
     unread_only: bool = False,
@@ -3324,112 +3047,82 @@ async def list_email_headers(
         return graph_failure("Failed to list email headers", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders/{folder_clean}/messages
 @server.tool(
-    name="list_emails",
+    name='list_emails',
     description="List recent emails from a folder. Pass `folder` (default: inbox), `max_results` (default: 20, max: 100), `unread_only` (true to filter unread), and `skip` for pagination. Returns emails with id, subject, from, date, snippet, and `has_more` flag. Use search_emails for keyword filtering.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "folder": {
-                "type": "string",
-                "description": "Mail folder to list from",
-                "enum": [
-                    "inbox",
-                    "drafts",
-                    "sentitems",
-                    "deleteditems",
-                    "junkemail",
-                    "archive",
-                    "outbox",
-                ],
-                "default": "inbox",
-            },
-            "max_results": {
-                "type": "integer",
-                "description": "Max emails to return (default: 20, max: 100)",
-                "default": 20,
-            },
-            "unread_only": {
-                "type": "boolean",
-                "description": "Only unread emails",
-                "default": False,
-            },
-            "skip": {
-                "type": "integer",
-                "description": "Number of items to skip for pagination (default: 0)",
-                "default": 0,
-            },
-            "timezone": {
-                "type": "string",
-                "description": "IANA timezone for this call, e.g. "
-                "'Asia/Dubai'. Email dates are returned in "
-                "it. Pass the user's own zone; it falls "
-                "back to UTC when unknown or invalid.",
-            },
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "count": {"description": "Number of emails returned", "type": "integer"},
-            "emails": {
-                "items": {
-                    "properties": {
-                        "cc": {"description": "CC recipients comma-separated", "type": "string"},
-                        "date": {
-                            "description": "Received date (YYYY-MM-DD HH:MM)",
-                            "type": "string",
-                        },
-                        "from": {"description": "Sender as 'Name <email>'", "type": "string"},
-                        "has_attachments": {"type": "boolean"},
-                        "id": {
-                            "description": "Email ID (use in "
-                            "get_email, "
-                            "get_email_thread, "
-                            "reply_email)",
-                            "type": "string",
-                        },
-                        "importance": {"type": "string"},
-                        "is_read": {"type": "boolean"},
-                        "snippet": {
-                            "description": "Body preview (first 150 chars)",
-                            "type": "string",
-                        },
-                        "subject": {"type": "string"},
-                        "to": {"description": "Recipients comma-separated", "type": "string"},
-                    },
-                    "type": "object",
-                },
-                "type": "array",
-            },
-            "folder": {"type": "string"},
-            "has_more": {"description": "True if more emails available", "type": "boolean"},
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
-async def list_emails(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'folder': {'type': 'string',
+                               'description': 'Mail folder to list from',
+                               'enum': ['inbox',
+                                        'drafts',
+                                        'sentitems',
+                                        'deleteditems',
+                                        'junkemail',
+                                        'archive',
+                                        'outbox'],
+                               'default': 'inbox'},
+                    'max_results': {'type': 'integer',
+                                    'description': 'Max emails to return (default: 20, '
+                                                   'max: 100)',
+                                    'default': 20},
+                    'unread_only': {'type': 'boolean',
+                                    'description': 'Only unread emails',
+                                    'default': False},
+                    'skip': {'type': 'integer',
+                             'description': 'Number of items to skip for pagination '
+                                            '(default: 0)',
+                             'default': 0},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone for this call, e.g. '
+                                                "'Asia/Dubai'. Email dates are returned in "
+                                                "it. Pass the user's own zone; it falls "
+                                                'back to UTC when unknown or invalid.'}}})
+@declare_output_schema({'properties': {'count': {'description': 'Number of emails returned', 'type': 'integer'},
+                                       'emails': {'items': {'properties': {'cc': {'description': 'CC recipients '
+                                                                                                 'comma-separated',
+                                                                                  'type': 'string'},
+                                                                           'date': {'description': 'Received date '
+                                                                                                   '(YYYY-MM-DD '
+                                                                                                   'HH:MM)',
+                                                                                    'type': 'string'},
+                                                                           'from': {'description': "Sender as 'Name "
+                                                                                                   "<email>'",
+                                                                                    'type': 'string'},
+                                                                           'has_attachments': {'type': 'boolean'},
+                                                                           'id': {'description': 'Email ID (use in '
+                                                                                                 'get_email, '
+                                                                                                 'get_email_thread, '
+                                                                                                 'reply_email)',
+                                                                                  'type': 'string'},
+                                                                           'importance': {'type': 'string'},
+                                                                           'is_read': {'type': 'boolean'},
+                                                                           'snippet': {'description': 'Body preview '
+                                                                                                      '(first 150 '
+                                                                                                      'chars)',
+                                                                                       'type': 'string'},
+                                                                           'subject': {'type': 'string'},
+                                                                           'to': {'description': 'Recipients '
+                                                                                                 'comma-separated',
+                                                                                  'type': 'string'}},
+                                                            'type': 'object'},
+                                                  'type': 'array'},
+                                       'folder': {'type': 'string'},
+                                       'has_more': {'description': 'True if more emails available', 'type': 'boolean'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
+async def list_emails(credentials: Dict[str, str],
     folder: str = "inbox",
     max_results: int = 20,
     unread_only: bool = False,
@@ -3485,45 +3178,31 @@ async def list_emails(
         return graph_failure("Failed to list emails", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/mailFolders
 @server.tool(
-    name="list_folders",
+    name='list_folders',
     description="List mail folders with unread counts. Pass `max_results` (default: 50) and `skip` for pagination. No required parameters. Returns folder id, name, unread_count, total_count, and `has_more` flag. Use folder IDs with move_email.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "max_results": {
-                "type": "integer",
-                "description": "Max folders to return (default: 50, max: 100)",
-                "default": 50,
-            },
-            "skip": {
-                "type": "integer",
-                "description": "Number of items to skip for pagination (default: 0)",
-                "default": 0,
-            },
-        },
-    }
-)
-async def list_folders(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'max_results': {'type': 'integer',
+                                    'description': 'Max folders to return (default: 50, '
+                                                   'max: 100)',
+                                    'default': 50},
+                    'skip': {'type': 'integer',
+                             'description': 'Number of items to skip for pagination '
+                                            '(default: 0)',
+                             'default': 0}}})
+async def list_folders(credentials: Dict[str, str],
     max_results: int = 50,
     skip: int = 0,
 ) -> Dict[str, Any]:
@@ -3568,27 +3247,22 @@ async def list_folders(
         return graph_failure("Failed to list folders", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /subscriptions
 @server.tool(
-    name="list_mailbox_subscriptions",
+    name='list_mailbox_subscriptions',
     description="List this Azure AD app's active Microsoft Graph change-notification subscriptions (read-only), filtered to mailboxes in this connection's allowed_mailboxes. Useful for finding orphaned subscriptions after a server restart, since this server does not persist subscription state locally.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}, "additionalProperties": False})
+@declare_schema({'type': 'object', 'properties': {}, 'additionalProperties': False})
 async def list_mailbox_subscriptions(credentials: Dict[str, str]) -> Dict[str, Any]:
     """List active Graph subscriptions, filtered to this connection's allowlist."""
     try:
@@ -3615,60 +3289,40 @@ async def list_mailbox_subscriptions(credentials: Dict[str, str]) -> Dict[str, A
         return {"success": False, "error": str(e)}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Destructive: PATCH .../messages/{id} {"isRead": ...} over up to 50 ids.
 # Evidence: PATCH /me/messages/{eid}
 @server.tool(
-    name="mark_emails",
+    name='mark_emails',
     description="Bulk mark emails as read or unread. Pass `email_ids` (array of IDs from list_emails or search_emails, max 50) and `is_read` (true = mark read, false = mark unread). Optional `mailbox` updates a shared mailbox via app-only auth instead of the signed-in user's own mailbox (must be in this connection's allowed_mailboxes). Returns marked_count and any failed IDs.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "List of message IDs from list_emails or search_emails (max 50)",
-            },
-            "is_read": {"type": "boolean", "description": "true=mark read, false=mark unread"},
-            "mailbox": {
-                "type": "string",
-                "description": "Shared mailbox address to update via "
-                "app-only auth, instead of /me. Omit to "
-                "update the signed-in user's own mailbox.",
-            },
-        },
-        "required": ["email_ids", "is_read"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "failed": {"description": "Failed email IDs with errors", "type": "array"},
-            "is_read": {"type": "boolean"},
-            "marked_count": {"description": "Number of emails marked", "type": "integer"},
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
-async def mark_emails(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_ids': {'type': 'array',
+                                  'items': {'type': 'string'},
+                                  'description': 'List of message IDs from list_emails or '
+                                                 'search_emails (max 50)'},
+                    'is_read': {'type': 'boolean',
+                                'description': 'true=mark read, false=mark unread'},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to update via '
+                                               'app-only auth, instead of /me. Omit to '
+                                               "update the signed-in user's own mailbox."}},
+     'required': ['email_ids', 'is_read']})
+@declare_output_schema({'properties': {'failed': {'description': 'Failed email IDs with errors', 'type': 'array'},
+                                       'is_read': {'type': 'boolean'},
+                                       'marked_count': {'description': 'Number of emails marked', 'type': 'integer'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
+async def mark_emails(credentials: Dict[str, str],
     email_ids: List[str],
     is_read: bool,
     mailbox: Optional[str] = None,
@@ -3736,67 +3390,41 @@ async def mark_emails(
 # array, so a category named in `remove` is gone afterwards.
 # Evidence: GET then PATCH {base}/messages/{email_id}
 @server.tool(
-    name="set_email_categories",
+    name='set_email_categories',
     description="Add and/or remove Outlook categories on an email - the colored tags shown under a message's subject in Outlook's own UI (e.g. a shared-inbox team's 'Unassigned'/'Assigned to Jane' triage labels). Pass `email_id` and at least one of `add` (category names to add) or `remove` (category names to remove, case-insensitive). Graph's categories field is replace-only, so this reads the message's current categories first and merges - any category not named in `remove` is preserved. A category name that doesn't already exist in the mailbox's master category list is still applied; Outlook just shows it in a default color until someone assigns one. Pass `mailbox` for app-only shared-mailbox access, same as get_email - requires the org's Azure app to have the application permission Mail.ReadWrite admin-consented.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            },
-            "add": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Category names to add",
-                "default": [],
-            },
-            "remove": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Category names to remove (case-insensitive match)",
-                "default": [],
-            },
-            "mailbox": {
-                "type": "string",
-                "description": "Shared mailbox address to update via "
-                "app-only auth, instead of /me. Omit to "
-                "update the signed-in user's own mailbox.",
-            },
-        },
-        "required": ["email_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "categories": {
-                "description": "The email's full category list after this change",
-                "items": {"type": "string"},
-                "type": "array",
-            },
-            "email_id": {"type": "string"},
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
-async def set_email_categories(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'},
+                    'add': {'type': 'array',
+                            'items': {'type': 'string'},
+                            'description': 'Category names to add',
+                            'default': []},
+                    'remove': {'type': 'array',
+                               'items': {'type': 'string'},
+                               'description': 'Category names to remove (case-insensitive '
+                                              'match)',
+                               'default': []},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to update via '
+                                               'app-only auth, instead of /me. Omit to '
+                                               "update the signed-in user's own mailbox."}},
+     'required': ['email_id']})
+@declare_output_schema({'properties': {'categories': {'description': "The email's full category list after this "
+                                                                     'change',
+                                                      'items': {'type': 'string'},
+                                                      'type': 'array'},
+                                       'email_id': {'type': 'string'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
+async def set_email_categories(credentials: Dict[str, str],
     email_id: str,
     add: Optional[List[str]] = None,
     remove: Optional[List[str]] = None,
@@ -3851,6 +3479,7 @@ async def set_email_categories(
         return graph_failure("Failed to update email categories", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False.
@@ -3858,67 +3487,45 @@ async def set_email_categories(
 # own description says no LLM tokens are consumed for matching, and there
 # is no PATCH on any path, unlike get_email in the same module.
 @server.tool(
-    name="match_emails",
+    name='match_emails',
     description="Fuzzy match emails against search terms using local scoring — no LLM tokens consumed for matching. Pass `search_terms` (array of strings to match against subject and sender), `folder` (default: inbox), `max_results` (emails to scan, default: 100), and `min_score` (minimum fuzzy score 0-100, default: 50). Returns scored matches sorted by relevance with matched_terms.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "search_terms": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Terms to fuzzy-match against email subject and sender",
-            },
-            "folder": {
-                "type": "string",
-                "description": "Mail folder to search",
-                "enum": [
-                    "inbox",
-                    "drafts",
-                    "sentitems",
-                    "deleteditems",
-                    "junkemail",
-                    "archive",
-                    "outbox",
-                ],
-                "default": "inbox",
-            },
-            "max_results": {
-                "type": "integer",
-                "description": "Number of recent emails to scan (default: 100, max: 100)",
-                "default": 100,
-            },
-            "min_score": {
-                "type": "integer",
-                "description": "Minimum fuzzy match score 0-100 (default: 50)",
-                "default": 50,
-            },
-            "timezone": {
-                "type": "string",
-                "description": "IANA timezone for this call, e.g. "
-                "'Asia/Dubai'. Email dates are returned in "
-                "it. Pass the user's own zone; it falls "
-                "back to UTC when unknown or invalid.",
-            },
-        },
-        "required": ["search_terms"],
-    }
-)
-async def match_emails(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'search_terms': {'type': 'array',
+                                     'items': {'type': 'string'},
+                                     'description': 'Terms to fuzzy-match against email '
+                                                    'subject and sender'},
+                    'folder': {'type': 'string',
+                               'description': 'Mail folder to search',
+                               'enum': ['inbox',
+                                        'drafts',
+                                        'sentitems',
+                                        'deleteditems',
+                                        'junkemail',
+                                        'archive',
+                                        'outbox'],
+                               'default': 'inbox'},
+                    'max_results': {'type': 'integer',
+                                    'description': 'Number of recent emails to scan '
+                                                   '(default: 100, max: 100)',
+                                    'default': 100},
+                    'min_score': {'type': 'integer',
+                                  'description': 'Minimum fuzzy match score 0-100 '
+                                                 '(default: 50)',
+                                  'default': 50},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone for this call, e.g. '
+                                                "'Asia/Dubai'. Email dates are returned in "
+                                                "it. Pass the user's own zone; it falls "
+                                                'back to UTC when unknown or invalid.'}},
+     'required': ['search_terms']})
+async def match_emails(credentials: Dict[str, str],
     search_terms: List[str],
     folder: str = "inbox",
     max_results: int = 100,
@@ -4004,6 +3611,7 @@ async def match_emails(
         return graph_failure("Failed to match emails", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -4011,42 +3619,26 @@ async def match_emails(
 # returns a new id, invalidating the old one.
 # Evidence: POST /me/messages/{email_id}/move
 @server.tool(
-    name="move_email",
+    name='move_email',
     description="Move an email to another folder. Pass `email_id` (from list_emails or search_emails) and `destination_folder` (well-known name like inbox, archive, deleteditems, junkemail, or a folder ID from list_folders).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            },
-            "destination_folder": {
-                "type": "string",
-                "description": "Well-known folder name (inbox, "
-                "archive, deleteditems, "
-                "junkemail) or folder ID from "
-                "list_folders",
-            },
-        },
-        "required": ["email_id", "destination_folder"],
-    }
-)
-async def move_email(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'},
+                    'destination_folder': {'type': 'string',
+                                           'description': 'Well-known folder name (inbox, '
+                                                          'archive, deleteditems, '
+                                                          'junkemail) or folder ID from '
+                                                          'list_folders'}},
+     'required': ['email_id', 'destination_folder']})
+async def move_email(credentials: Dict[str, str],
     email_id: str,
     destination_folder: str,
 ) -> Dict[str, Any]:
@@ -4078,50 +3670,34 @@ async def move_email(
         return graph_failure("Failed to move email", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="read_attachment",
+    name='read_attachment',
     description="Read the TEXT CONTENT of an email attachment (PDF, Word .docx, Excel .xlsx, text/csv/json/html/xml, an attached email, or a .zip archive). An attached email returns its From/To/Cc/Date/Subject lines and its body. Pass `email_id` and `attachment_id` (from list_attachments). Returns the extracted text so you can summarize or answer questions about the attachment. A .zip returns a list of what it contains plus the text of the readable members. Images and other binary types return a short note instead of text. 25MB limit, set via MAX_ATTACHMENT_DOWNLOAD_SIZE_MB.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            },
-            "attachment_id": {
-                "type": "string",
-                "description": "Attachment ID returned by list_attachments",
-            },
-            "mailbox": {
-                "type": "string",
-                "description": "Shared mailbox address to read from "
-                "(app-only). Omit for the signed-in user's "
-                "own mailbox.",
-            },
-        },
-        "required": ["email_id", "attachment_id"],
-    }
-)
-async def read_attachment(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'},
+                    'attachment_id': {'type': 'string',
+                                      'description': 'Attachment ID returned by '
+                                                     'list_attachments'},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to read from '
+                                               "(app-only). Omit for the signed-in user's "
+                                               'own mailbox.'}},
+     'required': ['email_id', 'attachment_id']})
+async def read_attachment(credentials: Dict[str, str],
     email_id: str,
     attachment_id: str,
     mailbox: Optional[str] = None,
@@ -4203,6 +3779,7 @@ async def read_attachment(
         return graph_failure("Failed to read attachment", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -4210,38 +3787,25 @@ async def read_attachment(
 # expirationDateTime on an existing record.
 # Evidence: PATCH, path built at runtime
 @server.tool(
-    name="renew_mailbox_subscription",
+    name='renew_mailbox_subscription',
     description="Extend an existing mailbox subscription before it expires. Pass `subscription_id`. Returns the new expiration_date_time (Graph may cap it below what was requested).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "subscription_id": {"type": "string", "description": "Subscription id to renew"},
-            "expiration_hours": {
-                "type": "integer",
-                "description": "New lifetime in hours from now (default: 70)",
-                "default": 70,
-            },
-        },
-        "required": ["subscription_id"],
-        "additionalProperties": False,
-    }
-)
-async def renew_mailbox_subscription(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'subscription_id': {'type': 'string',
+                                        'description': 'Subscription id to renew'},
+                    'expiration_hours': {'type': 'integer',
+                                         'description': 'New lifetime in hours from now '
+                                                        '(default: 70)',
+                                         'default': 70}},
+     'required': ['subscription_id'],
+     'additionalProperties': False})
+async def renew_mailbox_subscription(credentials: Dict[str, str],
     subscription_id: str,
     expiration_hours: int = _DEFAULT_EXPIRATION_HOURS,
 ) -> Dict[str, Any]:
@@ -4267,169 +3831,127 @@ async def renew_mailbox_subscription(
         return {"success": False, "error": str(e)}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST {base}/messages/{email_id}/createReply(All), PATCH the draft, POST its attachments, then POST {base}/messages/{draft_id}/send (via reply_via_draft()); base /me or /users/{mailbox}
 @server.tool(
-    name="reply_email",
+    name='reply_email',
     description="Reply to an email, keeping the thread. Pass `email_id` (from list_emails or search_emails) and `body` (reply content). Optional: `reply_all` (true to reply to all recipients), `cc` (comma-separated extra CC recipients), `bcc` (comma-separated extra BCC recipients), `to` (comma-separated; REPLACES the default recipient - the original sender - so the reply goes only to these addresses, still on the same thread; it overrides `reply_all`), `is_html` (true for HTML body), `attachments` (same three forms as send_email: a platform file_id/storage-key string, {\"file_id\": ...}, or a pre-fetched {filename, content_base64, content_type} - never encode content_base64 yourself), `attachment_urls`, `skip_failed_attachments` (true leaves out an attachment_urls file that cannot be fetched instead of failing the send, and lists it under `attachments_skipped`), `subject` (replaces the default 'RE: <original>' while staying on the thread) and `mailbox` (see its own description). Returns `attachments` listing what was actually attached; if that list is absent or empty, nothing was attached and you must not claim otherwise.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_id": {
-                "type": "string",
-                "description": "Message ID returned by list_emails or search_emails",
-            },
-            "body": {"type": "string", "description": "Reply body content"},
-            "reply_all": {
-                "type": "boolean",
-                "description": "Reply to all recipients",
-                "default": False,
-            },
-            "cc": {
-                "type": "string",
-                "description": "Extra CC recipients, comma-separated",
-                "default": "",
-            },
-            "bcc": {
-                "type": "string",
-                "description": "Extra BCC recipients, comma-separated",
-                "default": "",
-            },
-            "to": {
-                "type": "string",
-                "description": "Replaces the default To (the original sender) with these comma-separated addresses; the reply stays on the same thread. Empty keeps the normal reply-to-sender behaviour. Ignores reply_all.",
-                "default": "",
-            },
-            "subject": {
-                "type": "string",
-                "description": "Overrides the reply subject (defaults to 'RE: <original>'). Empty keeps that default. The reply stays on the same thread.",
-                "default": "",
-            },
-            "is_html": {"type": "boolean", "description": "Body is HTML", "default": False},
-            "attachments": {
-                "type": "array",
-                "items": {
-                    "anyOf": [
-                        {"type": "string", "description": "Platform file_id (UUID) or storage key"},
-                        {
-                            "type": "object",
-                            "properties": {"file_id": {"type": "string"}},
-                            "required": ["file_id"],
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "filename": {"type": "string"},
-                                "content_base64": {"type": "string"},
-                                "content_type": {"type": "string"},
-                            },
-                            "required": ["content_base64"],
-                        },
-                    ]
-                },
-                "maxItems": 10,
-                "description": "Files to attach (max 10). Three "
-                "accepted forms per item: (1) a "
-                "platform file_id UUID or storage key "
-                'as a plain string, (2) {"file_id": '
-                '"<uuid-or-key>"}, or (3) a pre-fetched '
-                "{filename, content_base64, "
-                "content_type}. Forms 1 and 2 are "
-                "replaced with form 3 by the platform "
-                "before this tool runs, so pass the "
-                "identifier as-is: never put it in "
-                "`filename`, and never send an empty "
-                "`content_base64`. DO NOT ENCODE "
-                "`content_base64` YOURSELF. Form 3 "
-                "exists for bytes the platform has "
-                "already fetched, not for base64 you "
-                "write: a hand-encoded attachment "
-                "arrives as a file that opens and is "
-                "silently corrupt. If you hold no "
-                "file_id or storage key, send the mail "
-                "without an attachment and say so - do "
-                "not improvise one, and do not retype "
-                "data from the conversation into a "
-                "file.",
-            },
-            "attachment_urls": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "URLs to fetch and attach (max 10, 25MB each)",
-            },
-            "attachment_filename": {
-                "type": "string",
-                "description": "Custom filename for the first URL's downloaded file",
-            },
-            "skip_failed_attachments": {
-                "type": "boolean",
-                "description": "When true, an "
-                "attachment_urls file that "
-                "cannot be fetched is left "
-                "out and the email still "
-                "goes; the result lists "
-                "it under "
-                "attachments_skipped. "
-                "Default false: one failed "
-                "file fails the whole "
-                "call. A single file over "
-                "the per-file size limit "
-                "counts as a failed file; "
-                "only the combined size "
-                "limit still fails the "
-                "call.",
-                "default": False,
-            },
-            "mailbox": {
-                "type": "string",
-                "description": "Shared mailbox address to reply from via "
-                "app-only auth, instead of /me - for both "
-                "the plain and attachment reply paths. "
-                "Requires the org's Azure app to have the "
-                "application permission "
-                "Mail.Send/Mail.ReadWrite admin-consented, "
-                "same as get_email, and the mailbox must be "
-                "in this connection's allowed_mailboxes.",
-            },
-        },
-        "required": ["email_id", "body"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "attachments": {
-                "description": "What was actually attached. Absent means nothing was.",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-            "email_id": {"description": "ID of the email replied to", "type": "string"},
-            "message": {"type": "string"},
-            "message_id": {"description": "Immutable id of the sent reply", "type": "string"},
-            "reply_all": {"type": "boolean"},
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
-async def reply_email(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_id': {'type': 'string',
+                                 'description': 'Message ID returned by list_emails or '
+                                                'search_emails'},
+                    'body': {'type': 'string', 'description': 'Reply body content'},
+                    'reply_all': {'type': 'boolean',
+                                  'description': 'Reply to all recipients',
+                                  'default': False},
+                    'cc': {'type': 'string',
+                           'description': 'Extra CC recipients, comma-separated',
+                           'default': ''},
+                    'bcc': {'type': 'string',
+                            'description': 'Extra BCC recipients, comma-separated',
+                            'default': ''},
+                    'to': {'type': 'string',
+                           'description': 'Replaces the default To (the original sender) with these comma-separated addresses; the reply stays on the same thread. Empty keeps the normal reply-to-sender behaviour. Ignores reply_all.',
+                           'default': ''},
+                    'subject': {'type': 'string',
+                                'description': "Overrides the reply subject (defaults to 'RE: <original>'). Empty keeps that default. The reply stays on the same thread.",
+                                'default': ''},
+                    'is_html': {'type': 'boolean',
+                                'description': 'Body is HTML',
+                                'default': False},
+                    'attachments': {'type': 'array',
+                                    'items': {'anyOf': [{'type': 'string',
+                                                         'description': 'Platform file_id '
+                                                                        '(UUID) or storage '
+                                                                        'key'},
+                                                        {'type': 'object',
+                                                         'properties': {'file_id': {'type': 'string'}},
+                                                         'required': ['file_id']},
+                                                        {'type': 'object',
+                                                         'properties': {'filename': {'type': 'string'},
+                                                                        'content_base64': {'type': 'string'},
+                                                                        'content_type': {'type': 'string'}},
+                                                         'required': ['content_base64']}]},
+                                    'maxItems': 10,
+                                    'description': 'Files to attach (max 10). Three '
+                                                   'accepted forms per item: (1) a '
+                                                   'platform file_id UUID or storage key '
+                                                   'as a plain string, (2) {"file_id": '
+                                                   '"<uuid-or-key>"}, or (3) a pre-fetched '
+                                                   '{filename, content_base64, '
+                                                   'content_type}. Forms 1 and 2 are '
+                                                   'replaced with form 3 by the platform '
+                                                   'before this tool runs, so pass the '
+                                                   'identifier as-is: never put it in '
+                                                   '`filename`, and never send an empty '
+                                                   '`content_base64`. DO NOT ENCODE '
+                                                   '`content_base64` YOURSELF. Form 3 '
+                                                   'exists for bytes the platform has '
+                                                   'already fetched, not for base64 you '
+                                                   'write: a hand-encoded attachment '
+                                                   'arrives as a file that opens and is '
+                                                   'silently corrupt. If you hold no '
+                                                   'file_id or storage key, send the mail '
+                                                   'without an attachment and say so - do '
+                                                   'not improvise one, and do not retype '
+                                                   'data from the conversation into a '
+                                                   'file.'},
+                    'attachment_urls': {'type': 'array',
+                                        'items': {'type': 'string'},
+                                        'description': 'URLs to fetch and attach (max 10, '
+                                                       '25MB each)'},
+                    'attachment_filename': {'type': 'string',
+                                            'description': 'Custom filename for the first '
+                                                           "URL's downloaded file"},
+                    'skip_failed_attachments': {'type': 'boolean',
+                                                'description': 'When true, an '
+                                                               'attachment_urls file that '
+                                                               'cannot be fetched is left '
+                                                               'out and the email still '
+                                                               'goes; the result lists '
+                                                               'it under '
+                                                               'attachments_skipped. '
+                                                               'Default false: one failed '
+                                                               'file fails the whole '
+                                                               'call. A single file over '
+                                                               'the per-file size limit '
+                                                               'counts as a failed file; '
+                                                               'only the combined size '
+                                                               'limit still fails the '
+                                                               'call.',
+                                                'default': False},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to reply from via '
+                                               'app-only auth, instead of /me - for both '
+                                               'the plain and attachment reply paths. '
+                                               "Requires the org's Azure app to have the "
+                                               'application permission '
+                                               'Mail.Send/Mail.ReadWrite admin-consented, '
+                                               'same as get_email, and the mailbox must be '
+                                               "in this connection's allowed_mailboxes."}},
+     'required': ['email_id', 'body']})
+@declare_output_schema({'properties': {'attachments': {'description': 'What was actually attached. Absent means '
+                                                                      'nothing was.',
+                                                       'items': {'type': 'object'},
+                                                       'type': 'array'},
+                                       'email_id': {'description': 'ID of the email replied to', 'type': 'string'},
+                                       'message': {'type': 'string'},
+                                       'message_id': {'description': 'Immutable id of the sent reply',
+                                                      'type': 'string'},
+                                       'reply_all': {'type': 'boolean'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
+async def reply_email(credentials: Dict[str, str],
     email_id: str,
     body: str,
     reply_all: bool = False,
@@ -4548,67 +4070,46 @@ async def reply_email(
         return failure
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me
 @server.tool(
-    name="search_emails",
+    name='search_emails',
     description="Search emails using KQL query syntax. Pass `query` (e.g. 'from:user@example.com', 'subject:report', 'hasAttachments:true'), optional `folder` to scope search, `max_results` (default: 20), and `skip` for pagination. Returns matching emails and `has_more` flag. If `from:`/`to:` is given a name instead of an address (no directory record for that person), the qualifier is automatically dropped and the name is searched as plain text instead - Graph's from:/to: only ever matches real addresses, so passing a name there directly would otherwise silently return nothing. A `note` field says when this happened.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "query": {"type": "string", "description": "KQL search query"},
-            "max_results": {
-                "type": "integer",
-                "description": "Max results (default: 20, max: 100)",
-                "default": 20,
-            },
-            "folder": {
-                "type": "string",
-                "description": "Folder to search in (default: all folders)",
-                "enum": [
-                    "inbox",
-                    "drafts",
-                    "sentitems",
-                    "deleteditems",
-                    "junkemail",
-                    "archive",
-                    "outbox",
-                ],
-            },
-            "skip": {
-                "type": "integer",
-                "description": "Number of items to skip for pagination (default: 0)",
-                "default": 0,
-            },
-            "timezone": {
-                "type": "string",
-                "description": "IANA timezone for this call, e.g. "
-                "'Asia/Dubai'. Email dates are returned in "
-                "it. Pass the user's own zone; it falls "
-                "back to UTC when unknown or invalid.",
-            },
-        },
-        "required": ["query"],
-    }
-)
-async def search_emails(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'query': {'type': 'string', 'description': 'KQL search query'},
+                    'max_results': {'type': 'integer',
+                                    'description': 'Max results (default: 20, max: 100)',
+                                    'default': 20},
+                    'folder': {'type': 'string',
+                               'description': 'Folder to search in (default: all folders)',
+                               'enum': ['inbox',
+                                        'drafts',
+                                        'sentitems',
+                                        'deleteditems',
+                                        'junkemail',
+                                        'archive',
+                                        'outbox']},
+                    'skip': {'type': 'integer',
+                             'description': 'Number of items to skip for pagination '
+                                            '(default: 0)',
+                             'default': 0},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone for this call, e.g. '
+                                                "'Asia/Dubai'. Email dates are returned in "
+                                                "it. Pass the user's own zone; it falls "
+                                                'back to UTC when unknown or invalid.'}},
+     'required': ['query']})
+async def search_emails(credentials: Dict[str, str],
     query: str,
     max_results: int = 20,
     folder: Optional[str] = None,
@@ -4717,40 +4218,27 @@ async def search_emails(
         return graph_failure("Failed to search emails", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/messages/{draft_id}/send
 @server.tool(
-    name="send_draft",
+    name='send_draft',
     description="Send an existing draft email. Pass `draft_id` (from create_draft or list_drafts). No other parameters.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "draft_id": {
-                "type": "string",
-                "description": "Draft message ID returned by create_draft or list_drafts",
-            }
-        },
-        "required": ["draft_id"],
-    }
-)
-async def send_draft(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'draft_id': {'type': 'string',
+                                 'description': 'Draft message ID returned by create_draft '
+                                                'or list_drafts'}},
+     'required': ['draft_id']})
+async def send_draft(credentials: Dict[str, str],
     draft_id: str,
 ) -> Dict[str, Any]:
     """Send an existing draft."""
@@ -4777,117 +4265,93 @@ async def send_draft(
         return graph_failure("Failed to send draft", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/sendMail (via send_via_sendmail())
 @server.tool(
-    name="send_email",
-    description='Send an email. Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `bcc`, `is_html` (true for HTML body), `importance` (low/normal/high), `save_to_sent` (default: true), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {"file_id": "..."}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Attachments over 3MB require save_to_sent=true. Optional `mailbox` sends AS that shared mailbox via app-only auth instead of the signed-in account (it must be in this connection\'s allowed_mailboxes; attachments over 3MB still need save_to_sent=true); omit it to send as the signed-in user. Returns `message_id` (an immutable id for the sent message) when save_to_sent=true; it is null when save_to_sent=false (Graph provides no id for that path).',
+    name='send_email',
+    description="Send an email. Pass `to` (comma-separated), `subject`, and `body` (required). Optional: `cc`, `bcc`, `is_html` (true for HTML body), `importance` (low/normal/high), `save_to_sent` (default: true), `attachment_urls` (array of file URLs, max 10, up to 25MB each, 50MB combined), `attachment_filename` (custom name for first URL attachment), and `attachments` (max 10; each item is a platform file_id/storage-key string, {\"file_id\": \"...\"}, or a pre-fetched {filename, content_base64, content_type} - pass a file_id as-is, the platform inlines the bytes before this tool sees them). `attachment_urls` and `attachments` share the same max-10-count and 50MB-combined limits. Attachments over 3MB require save_to_sent=true. Optional `mailbox` sends AS that shared mailbox via app-only auth instead of the signed-in account (it must be in this connection's allowed_mailboxes; attachments over 3MB still need save_to_sent=true); omit it to send as the signed-in user. Returns `message_id` (an immutable id for the sent message) when save_to_sent=true; it is null when save_to_sent=false (Graph provides no id for that path).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "to": {"type": "string", "description": "Recipient(s), comma-separated"},
-            "subject": {"type": "string", "description": "Email subject"},
-            "body": {"type": "string", "description": "Email body (HTML supported)"},
-            "cc": {"type": "string", "description": "CC recipients, comma-separated"},
-            "bcc": {"type": "string", "description": "BCC recipients, comma-separated"},
-            "is_html": {"type": "boolean", "description": "Body is HTML", "default": False},
-            "importance": {
-                "type": "string",
-                "description": "Email importance level",
-                "enum": ["low", "normal", "high"],
-                "default": "normal",
-            },
-            "save_to_sent": {
-                "type": "boolean",
-                "description": "Save to Sent Items",
-                "default": True,
-            },
-            "attachment_urls": {
-                "type": "array",
-                "items": {"type": "string"},
-                "maxItems": 10,
-                "description": "File URLs to attach (max 10)",
-            },
-            "attachment_filename": {
-                "type": "string",
-                "description": "Custom filename for the first URL's downloaded file",
-            },
-            "attachments": {
-                "type": "array",
-                "items": {
-                    "anyOf": [
-                        {"type": "string", "description": "Platform file_id (UUID) or storage key"},
-                        {
-                            "type": "object",
-                            "properties": {"file_id": {"type": "string"}},
-                            "required": ["file_id"],
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "filename": {"type": "string"},
-                                "content_base64": {"type": "string"},
-                                "content_type": {"type": "string"},
-                            },
-                            "required": ["content_base64"],
-                        },
-                    ]
-                },
-                "maxItems": 10,
-                "description": "Files to attach (max 10). Three "
-                "accepted forms per item: (1) a "
-                "platform file_id UUID or storage key "
-                'as a plain string, (2) {"file_id": '
-                '"<uuid-or-key>"}, or (3) a pre-fetched '
-                "{filename, content_base64, "
-                "content_type}. Forms 1 and 2 are "
-                "replaced with form 3 by the platform "
-                "before this tool runs, so pass the "
-                "identifier as-is: never put it in "
-                "`filename`, and never send an empty "
-                "`content_base64`. DO NOT ENCODE "
-                "`content_base64` YOURSELF. Form 3 "
-                "exists for bytes the platform has "
-                "already fetched, not for base64 you "
-                "write: a hand-encoded attachment "
-                "arrives as a file that opens and is "
-                "silently corrupt. If you hold no "
-                "file_id or storage key, send the mail "
-                "without an attachment and say so - do "
-                "not improvise one, and do not retype "
-                "data from the conversation into a "
-                "file.",
-            },
-            "mailbox": {
-                "type": "string",
-                "description": "Shared mailbox address to send AS via "
-                "app-only auth, instead of the signed-in "
-                "account. Must be in this connection's "
-                "allowed_mailboxes. Omit (or leave empty) "
-                "to send as the signed-in user.",
-            },
-        },
-        "required": ["to", "subject", "body"],
-    }
-)
-async def send_email(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'to': {'type': 'string',
+                           'description': 'Recipient(s), comma-separated'},
+                    'subject': {'type': 'string', 'description': 'Email subject'},
+                    'body': {'type': 'string',
+                             'description': 'Email body (HTML supported)'},
+                    'cc': {'type': 'string',
+                           'description': 'CC recipients, comma-separated'},
+                    'bcc': {'type': 'string',
+                            'description': 'BCC recipients, comma-separated'},
+                    'is_html': {'type': 'boolean',
+                                'description': 'Body is HTML',
+                                'default': False},
+                    'importance': {'type': 'string',
+                                   'description': 'Email importance level',
+                                   'enum': ['low', 'normal', 'high'],
+                                   'default': 'normal'},
+                    'save_to_sent': {'type': 'boolean',
+                                     'description': 'Save to Sent Items',
+                                     'default': True},
+                    'attachment_urls': {'type': 'array',
+                                        'items': {'type': 'string'},
+                                        'maxItems': 10,
+                                        'description': 'File URLs to attach (max 10)'},
+                    'attachment_filename': {'type': 'string',
+                                            'description': 'Custom filename for the first '
+                                                           "URL's downloaded file"},
+                    'attachments': {'type': 'array',
+                                    'items': {'anyOf': [{'type': 'string',
+                                                         'description': 'Platform file_id '
+                                                                        '(UUID) or storage '
+                                                                        'key'},
+                                                        {'type': 'object',
+                                                         'properties': {'file_id': {'type': 'string'}},
+                                                         'required': ['file_id']},
+                                                        {'type': 'object',
+                                                         'properties': {'filename': {'type': 'string'},
+                                                                        'content_base64': {'type': 'string'},
+                                                                        'content_type': {'type': 'string'}},
+                                                         'required': ['content_base64']}]},
+                                    'maxItems': 10,
+                                    'description': 'Files to attach (max 10). Three '
+                                                   'accepted forms per item: (1) a '
+                                                   'platform file_id UUID or storage key '
+                                                   'as a plain string, (2) {"file_id": '
+                                                   '"<uuid-or-key>"}, or (3) a pre-fetched '
+                                                   '{filename, content_base64, '
+                                                   'content_type}. Forms 1 and 2 are '
+                                                   'replaced with form 3 by the platform '
+                                                   'before this tool runs, so pass the '
+                                                   'identifier as-is: never put it in '
+                                                   '`filename`, and never send an empty '
+                                                   '`content_base64`. DO NOT ENCODE '
+                                                   '`content_base64` YOURSELF. Form 3 '
+                                                   'exists for bytes the platform has '
+                                                   'already fetched, not for base64 you '
+                                                   'write: a hand-encoded attachment '
+                                                   'arrives as a file that opens and is '
+                                                   'silently corrupt. If you hold no '
+                                                   'file_id or storage key, send the mail '
+                                                   'without an attachment and say so - do '
+                                                   'not improvise one, and do not retype '
+                                                   'data from the conversation into a '
+                                                   'file.'},
+                    'mailbox': {'type': 'string',
+                                'description': 'Shared mailbox address to send AS via '
+                                               'app-only auth, instead of the signed-in '
+                                               "account. Must be in this connection's "
+                                               'allowed_mailboxes. Omit (or leave empty) '
+                                               'to send as the signed-in user.'}},
+     'required': ['to', 'subject', 'body']})
+async def send_email(credentials: Dict[str, str],
     to: str,
     subject: str,
     body: str,
@@ -5007,6 +4471,7 @@ async def send_email(
         return graph_failure("Failed to send email", e)
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -5015,33 +4480,21 @@ async def send_email(
 # "stop" rather than "delete".
 # Evidence: DELETE, path built at runtime
 @server.tool(
-    name="stop_watching_mailbox",
+    name='stop_watching_mailbox',
     description="Delete a mailbox subscription. Pass `subscription_id`. Already-deleted subscriptions are treated as success.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "subscription_id": {"type": "string", "description": "Subscription id to delete"}
-        },
-        "required": ["subscription_id"],
-        "additionalProperties": False,
-    }
-)
-async def stop_watching_mailbox(
-    credentials: Dict[str, str], subscription_id: str
+@declare_schema({'type': 'object',
+     'properties': {'subscription_id': {'type': 'string',
+                                        'description': 'Subscription id to delete'}},
+     'required': ['subscription_id'],
+     'additionalProperties': False})
+async def stop_watching_mailbox(credentials: Dict[str, str], subscription_id: str
 ) -> Dict[str, Any]:
     """Delete a mailbox subscription."""
     try:
@@ -5060,53 +4513,38 @@ async def stop_watching_mailbox(
         return {"success": False, "error": str(e)}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /subscriptions
 @server.tool(
-    name="watch_mailbox",
+    name='watch_mailbox',
     description="Create a Microsoft Graph change-notification subscription on a mailbox's inbox, so new mail triggers `notification_url`. Pass `mailbox` (must be in this connection's allowed_mailboxes), `notification_url` (must be publicly reachable HTTPS), and `client_state` (a secret the caller generates and later verifies on incoming notifications). Returns subscription_id and expiration_date_time.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-        "X-Allowed-Mailboxes",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "mailbox": {"type": "string", "description": "Mailbox address to watch"},
-            "notification_url": {
-                "type": "string",
-                "description": "Public HTTPS URL Graph sends notifications to",
-            },
-            "client_state": {
-                "type": "string",
-                "description": "Anti-forgery secret Graph echoes back on every notification",
-            },
-            "expiration_hours": {
-                "type": "integer",
-                "description": "Subscription lifetime in hours "
-                "(default: 70, Graph caps at "
-                "~70.5h for mail)",
-                "default": 70,
-            },
-        },
-        "required": ["mailbox", "notification_url", "client_state"],
-        "additionalProperties": False,
-    }
-)
-async def watch_mailbox(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'mailbox': {'type': 'string',
+                                'description': 'Mailbox address to watch'},
+                    'notification_url': {'type': 'string',
+                                         'description': 'Public HTTPS URL Graph sends '
+                                                        'notifications to'},
+                    'client_state': {'type': 'string',
+                                     'description': 'Anti-forgery secret Graph echoes back '
+                                                    'on every notification'},
+                    'expiration_hours': {'type': 'integer',
+                                         'description': 'Subscription lifetime in hours '
+                                                        '(default: 70, Graph caps at '
+                                                        '~70.5h for mail)',
+                                         'default': 70}},
+     'required': ['mailbox', 'notification_url', 'client_state'],
+     'additionalProperties': False})
+async def watch_mailbox(credentials: Dict[str, str],
     mailbox: str,
     notification_url: str,
     client_state: str,

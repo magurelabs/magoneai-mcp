@@ -174,7 +174,9 @@ async def test_resend_counts_toward_the_limit(db):
 
 async def test_lockout_still_works_and_does_not_log_the_identifier(db, monkeypatch):
     logged = []
-    monkeypatch.setattr(module.logger, "warning", lambda event, **kw: logged.append((event, kw)))
+    monkeypatch.setattr(
+        module.logger, "warning", lambda event, **kw: logged.append((event, kw))
+    )
     out = await generate()
     wrong = "000000" if out["code"] != "000000" else "111111"
 

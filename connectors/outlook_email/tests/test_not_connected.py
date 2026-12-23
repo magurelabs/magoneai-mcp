@@ -256,9 +256,7 @@ async def test_get_my_manager_without_a_token_says_not_connected(monkeypatch):
 
 
 async def test_get_my_manager_with_no_manager_is_unchanged(monkeypatch):
-    install(
-        monkeypatch, graph_says(404, {"error": {"message": "Resource 'manager' does not exist"}})
-    )
+    install(monkeypatch, graph_says(404, {"error": {"message": "Resource 'manager' does not exist"}}))
 
     result = await call("get_my_manager", {})
 

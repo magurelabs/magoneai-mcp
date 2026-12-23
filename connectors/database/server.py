@@ -72,85 +72,57 @@ def _get_row_limit(credentials: Dict[str, str]) -> int:
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: connector.create_table()
 @server.tool(
-    name="db_create_table",
-    description='Create a new table in the database. Provide the table name and a \'columns\' array of objects. Each object must have \'name\' (string) and \'type\' (string), and optionally \'primary_key\' (boolean), \'nullable\' (boolean), \'default\' (string). Example: columns=[{"name": "id", "type": "SERIAL", "primary_key": true}, {"name": "email", "type": "VARCHAR(255)", "nullable": false}]. Do NOT pass columns as plain text or comma-separated strings.',
+    name='db_create_table',
+    description="Create a new table in the database. Provide the table name and a 'columns' array of objects. Each object must have 'name' (string) and 'type' (string), and optionally 'primary_key' (boolean), 'nullable' (boolean), 'default' (string). Example: columns=[{\"name\": \"id\", \"type\": \"SERIAL\", \"primary_key\": true}, {\"name\": \"email\", \"type\": \"VARCHAR(255)\", \"nullable\": false}]. Do NOT pass columns as plain text or comma-separated strings.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Db-Display-Name",
-        "X-Db-Type",
-        "X-Connection-Type",
-        "X-Db-Connection-String",
-        "X-Db-Host",
-        "X-Db-Port",
-        "X-Db-Name",
-        "X-Db-Username",
-        "X-Db-Password",
-        "X-Db-Trust-Server-Certificate",
-        "X-Oracle-Tns-Alias",
-        "X-Oracle-Tns-User",
-        "X-Oracle-Tns-Password",
-        "X-Oracle-Wallet-Alias",
-        "X-Oracle-Wallet-User",
-        "X-Oracle-Wallet-Db-Password",
-        "X-Oracle-Wallet",
-        "X-Oracle-Wallet-Password",
-        "X-Db-Query-Row-Limit",
-    ],
-    permission_group="default",
+    credential_headers=['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "table": {"type": "string", "description": "Name of the table to create"},
-            "columns": {
-                "type": "array",
-                "description": "Column definitions",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "name": {"type": "string", "description": "Column name"},
-                        "type": {
-                            "type": "string",
-                            "description": "Column "
-                            "type: "
-                            "TEXT, "
-                            "INTEGER, "
-                            "BIGINT, "
-                            "SERIAL, "
-                            "VARCHAR(n), "
-                            "BOOLEAN, "
-                            "TIMESTAMP, "
-                            "NUMERIC, "
-                            "JSONB",
-                        },
-                        "primary_key": {
-                            "type": "boolean",
-                            "description": "Is this the primary key?",
-                            "default": False,
-                        },
-                        "nullable": {
-                            "type": "boolean",
-                            "description": "Allow NULL values?",
-                            "default": True,
-                        },
-                        "default": {
-                            "type": "string",
-                            "description": "Default value for the column",
-                        },
-                    },
-                    "required": ["name", "type"],
-                },
-            },
-        },
-        "required": ["table", "columns"],
-    }
-)
-async def db_create_table(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'table': {'type': 'string',
+                              'description': 'Name of the table to create'},
+                    'columns': {'type': 'array',
+                                'description': 'Column definitions',
+                                'items': {'type': 'object',
+                                          'properties': {'name': {'type': 'string',
+                                                                  'description': 'Column '
+                                                                                 'name'},
+                                                         'type': {'type': 'string',
+                                                                  'description': 'Column '
+                                                                                 'type: '
+                                                                                 'TEXT, '
+                                                                                 'INTEGER, '
+                                                                                 'BIGINT, '
+                                                                                 'SERIAL, '
+                                                                                 'VARCHAR(n), '
+                                                                                 'BOOLEAN, '
+                                                                                 'TIMESTAMP, '
+                                                                                 'NUMERIC, '
+                                                                                 'JSONB'},
+                                                         'primary_key': {'type': 'boolean',
+                                                                         'description': 'Is '
+                                                                                        'this '
+                                                                                        'the '
+                                                                                        'primary '
+                                                                                        'key?',
+                                                                         'default': False},
+                                                         'nullable': {'type': 'boolean',
+                                                                      'description': 'Allow '
+                                                                                     'NULL '
+                                                                                     'values?',
+                                                                      'default': True},
+                                                         'default': {'type': 'string',
+                                                                     'description': 'Default '
+                                                                                    'value '
+                                                                                    'for '
+                                                                                    'the '
+                                                                                    'column'}},
+                                          'required': ['name', 'type']}}},
+     'required': ['table', 'columns']})
+async def db_create_table(credentials: Dict[str, str],
     table: str,
     columns: List[Dict[str, Any]] | None = None,
 ) -> Dict[str, Any]:
@@ -171,52 +143,27 @@ async def db_create_table(
         return {"success": False, "error": sanitize_db_error(e)}
 
 
+
 # credential_headers: ['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: connector.drop_table()
 @server.tool(
-    name="db_drop_table",
+    name='db_drop_table',
     description="Drop (delete) a table and all its data. This action is irreversible. Use with caution.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Db-Display-Name",
-        "X-Db-Type",
-        "X-Connection-Type",
-        "X-Db-Connection-String",
-        "X-Db-Host",
-        "X-Db-Port",
-        "X-Db-Name",
-        "X-Db-Username",
-        "X-Db-Password",
-        "X-Db-Trust-Server-Certificate",
-        "X-Oracle-Tns-Alias",
-        "X-Oracle-Tns-User",
-        "X-Oracle-Tns-Password",
-        "X-Oracle-Wallet-Alias",
-        "X-Oracle-Wallet-User",
-        "X-Oracle-Wallet-Db-Password",
-        "X-Oracle-Wallet",
-        "X-Oracle-Wallet-Password",
-        "X-Db-Query-Row-Limit",
-    ],
-    permission_group="default",
+    credential_headers=['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "table": {"type": "string", "description": "Name of the table to drop"},
-            "confirm": {"type": "boolean", "description": "Must be true to confirm the drop"},
-        },
-        "required": ["table", "confirm"],
-    }
-)
-async def db_drop_table(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'table': {'type': 'string', 'description': 'Name of the table to drop'},
+                    'confirm': {'type': 'boolean',
+                                'description': 'Must be true to confirm the drop'}},
+     'required': ['table', 'confirm']})
+async def db_drop_table(credentials: Dict[str, str],
     table: str,
     confirm: bool = False,
 ) -> Dict[str, Any]:
@@ -237,80 +184,42 @@ async def db_drop_table(
         return {"success": False, "error": sanitize_db_error(e)}
 
 
+
 # credential_headers: ['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: connector.insert()
 @server.tool(
-    name="db_insert",
+    name='db_insert',
     description="Insert one or more records into a database table/collection. Use the 'data' parameter (NOT 'records') — pass a single object or an array of objects. Returns the count and IDs of inserted records.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Db-Display-Name",
-        "X-Db-Type",
-        "X-Connection-Type",
-        "X-Db-Connection-String",
-        "X-Db-Host",
-        "X-Db-Port",
-        "X-Db-Name",
-        "X-Db-Username",
-        "X-Db-Password",
-        "X-Db-Trust-Server-Certificate",
-        "X-Oracle-Tns-Alias",
-        "X-Oracle-Tns-User",
-        "X-Oracle-Tns-Password",
-        "X-Oracle-Wallet-Alias",
-        "X-Oracle-Wallet-User",
-        "X-Oracle-Wallet-Db-Password",
-        "X-Oracle-Wallet",
-        "X-Oracle-Wallet-Password",
-        "X-Db-Query-Row-Limit",
-    ],
-    permission_group="default",
+    credential_headers=['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "table": {"type": "string", "description": "Table or collection name"},
-            "data": {
-                "type": "array",
-                "description": "Records to insert. Each item is an object "
-                "with column names as keys. IMPORTANT: use "
-                "'data', not 'records'.",
-                "items": {
-                    "type": "object",
-                    "description": "A record with column-name keys and their values",
-                },
-            },
-            "records": {
-                "type": "array",
-                "description": "Alias for 'data'. Prefer using 'data'.",
-                "items": {"type": "object"},
-            },
-        },
-        "required": ["table"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "ids": {
-                "description": "IDs of inserted records",
-                "items": {"type": "string"},
-                "type": "array",
-            },
-            "inserted_count": {"description": "Number of records inserted", "type": "integer"},
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
-async def db_insert(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'table': {'type': 'string', 'description': 'Table or collection name'},
+                    'data': {'type': 'array',
+                             'description': 'Records to insert. Each item is an object '
+                                            'with column names as keys. IMPORTANT: use '
+                                            "'data', not 'records'.",
+                             'items': {'type': 'object',
+                                       'description': 'A record with column-name keys and '
+                                                      'their values'}},
+                    'records': {'type': 'array',
+                                'description': "Alias for 'data'. Prefer using 'data'.",
+                                'items': {'type': 'object'}}},
+     'required': ['table']})
+@declare_output_schema({'properties': {'ids': {'description': 'IDs of inserted records',
+                                               'items': {'type': 'string'},
+                                               'type': 'array'},
+                                       'inserted_count': {'description': 'Number of records inserted',
+                                                          'type': 'integer'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
+async def db_insert(credentials: Dict[str, str],
     table: str,
     data: Dict[str, Any] | List[Dict[str, Any]] | None = None,
     records: Dict[str, Any] | List[Dict[str, Any]] | None = None,
@@ -333,41 +242,22 @@ async def db_insert(
         return {"success": False, "error": sanitize_db_error(e)}
 
 
+
 # credential_headers: ['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: connector.get_tables()
 @server.tool(
-    name="db_list_tables",
+    name='db_list_tables',
     description="List all tables (SQL) or collections (MongoDB) in the database. Use this to discover what data is available before querying.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Db-Display-Name",
-        "X-Db-Type",
-        "X-Connection-Type",
-        "X-Db-Connection-String",
-        "X-Db-Host",
-        "X-Db-Port",
-        "X-Db-Name",
-        "X-Db-Username",
-        "X-Db-Password",
-        "X-Db-Trust-Server-Certificate",
-        "X-Oracle-Tns-Alias",
-        "X-Oracle-Tns-User",
-        "X-Oracle-Tns-Password",
-        "X-Oracle-Wallet-Alias",
-        "X-Oracle-Wallet-User",
-        "X-Oracle-Wallet-Db-Password",
-        "X-Oracle-Wallet",
-        "X-Oracle-Wallet-Password",
-        "X-Db-Query-Row-Limit",
-    ],
-    permission_group="default",
+    credential_headers=['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def db_list_tables(credentials: Dict[str, str]) -> Dict[str, Any]:
     """List all tables or collections."""
     conn_str, conn_error = resolve_connection_string(credentials)
@@ -383,6 +273,7 @@ async def db_list_tables(credentials: Dict[str, str]) -> Dict[str, Any]:
         return {"success": False, "error": sanitize_db_error(e)}
 
 
+
 # credential_headers: ['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
@@ -391,76 +282,36 @@ async def db_list_tables(credentials: Dict[str, str]) -> Dict[str, Any]:
 # denylist, and a denylist is not proof. The bar for marking a tool
 # read-only is proof; doubt leaves it a write.
 @server.tool(
-    name="db_query",
+    name='db_query',
     description="Execute a read-only database query. For SQL databases, provide a parameterized SQL query. PostgreSQL uses $1, $2 placeholders; MySQL/Oracle use %s or positional params. For MongoDB, provide a JSON string with collection and filter. Do NOT add LIMIT or FETCH clauses — row limits are applied automatically. Returns rows/documents.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Db-Display-Name",
-        "X-Db-Type",
-        "X-Connection-Type",
-        "X-Db-Connection-String",
-        "X-Db-Host",
-        "X-Db-Port",
-        "X-Db-Name",
-        "X-Db-Username",
-        "X-Db-Password",
-        "X-Db-Trust-Server-Certificate",
-        "X-Oracle-Tns-Alias",
-        "X-Oracle-Tns-User",
-        "X-Oracle-Tns-Password",
-        "X-Oracle-Wallet-Alias",
-        "X-Oracle-Wallet-User",
-        "X-Oracle-Wallet-Db-Password",
-        "X-Oracle-Wallet",
-        "X-Oracle-Wallet-Password",
-        "X-Db-Query-Row-Limit",
-    ],
-    permission_group="default",
+    credential_headers=['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "SQL query (e.g. 'SELECT * FROM leads WHERE "
-                "phone = $1') or MongoDB JSON (e.g. "
-                '\'{"collection": "leads", "filter": '
-                '{"phone": "123"}}\')',
-            },
-            "params": {
-                "type": "array",
-                "items": {},
-                "description": "Query parameters for parameterized queries (SQL only)",
-                "default": [],
-            },
-        },
-        "required": ["query"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "row_count": {"description": "Number of rows returned", "type": "integer"},
-            "rows": {
-                "description": "Query result rows",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-            "success": {"type": "boolean"},
-            "truncated": {
-                "description": "True if results were truncated by row limit",
-                "type": "boolean",
-            },
-        },
-        "type": "object",
-    }
-)
-async def db_query(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'query': {'type': 'string',
+                              'description': "SQL query (e.g. 'SELECT * FROM leads WHERE "
+                                             "phone = $1') or MongoDB JSON (e.g. "
+                                             '\'{"collection": "leads", "filter": '
+                                             '{"phone": "123"}}\')'},
+                    'params': {'type': 'array',
+                               'items': {},
+                               'description': 'Query parameters for parameterized queries '
+                                              '(SQL only)',
+                               'default': []}},
+     'required': ['query']})
+@declare_output_schema({'properties': {'row_count': {'description': 'Number of rows returned', 'type': 'integer'},
+                                       'rows': {'description': 'Query result rows',
+                                                'items': {'type': 'object'},
+                                                'type': 'array'},
+                                       'success': {'type': 'boolean'},
+                                       'truncated': {'description': 'True if results were truncated by row limit',
+                                                     'type': 'boolean'}},
+                        'type': 'object'})
+async def db_query(credentials: Dict[str, str],
     query: str,
     params: list[Any] | None = None,
 ) -> Dict[str, Any]:
@@ -518,6 +369,10 @@ async def db_query(
         return {"success": False, "error": sanitize_db_error(e)}
 
 
+
+
+
+
 # credential_headers: ['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False.
@@ -526,44 +381,19 @@ async def db_query(
 # (MySQL), INFORMATION_SCHEMA plus an explicit rollback (MSSQL),
 # user_tab_columns (Oracle), find_one (Mongo).
 @server.tool(
-    name="db_schema",
+    name='db_schema',
     description="Get the schema (columns/fields) of a specific table or collection. Returns column names, types, nullable status, and primary key info.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Db-Display-Name",
-        "X-Db-Type",
-        "X-Connection-Type",
-        "X-Db-Connection-String",
-        "X-Db-Host",
-        "X-Db-Port",
-        "X-Db-Name",
-        "X-Db-Username",
-        "X-Db-Password",
-        "X-Db-Trust-Server-Certificate",
-        "X-Oracle-Tns-Alias",
-        "X-Oracle-Tns-User",
-        "X-Oracle-Tns-Password",
-        "X-Oracle-Wallet-Alias",
-        "X-Oracle-Wallet-User",
-        "X-Oracle-Wallet-Db-Password",
-        "X-Oracle-Wallet",
-        "X-Oracle-Wallet-Password",
-        "X-Db-Query-Row-Limit",
-    ],
-    permission_group="default",
+    credential_headers=['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "table": {"type": "string", "description": "Table or collection name to inspect"}
-        },
-        "required": ["table"],
-    }
-)
+@declare_schema({'type': 'object',
+     'properties': {'table': {'type': 'string',
+                              'description': 'Table or collection name to inspect'}},
+     'required': ['table']})
 async def db_schema(credentials: Dict[str, str], table: str) -> Dict[str, Any]:
     """Get column/field definitions for a table or collection."""
     conn_str, conn_error = resolve_connection_string(credentials)
@@ -579,6 +409,7 @@ async def db_schema(credentials: Dict[str, str], table: str) -> Dict[str, Any]:
         return {"success": False, "error": sanitize_db_error(e)}
 
 
+
 # credential_headers: ['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False.
@@ -587,87 +418,47 @@ async def db_schema(credentials: Dict[str, str], table: str) -> Dict[str, Any]:
 # unlike db_query there is no statement to guard. db_query stays a write:
 # it forwards caller SQL behind a denylist, and a denylist is not proof.
 @server.tool(
-    name="db_search",
-    description='Search database records using filters (no raw SQL needed). Supports operators: exact match (default), __contains, __gt, __lt, __gte, __lte, __in, __starts_with, __ends_with, __is_null, __ne. Example: {"status": "active", "amount__gt": 1000}. Pass a list for any field: {"status": ["active", "pending"]} → IN, {"status__ne": ["a", "b"]} → NOT IN.',
+    name='db_search',
+    description="Search database records using filters (no raw SQL needed). Supports operators: exact match (default), __contains, __gt, __lt, __gte, __lte, __in, __starts_with, __ends_with, __is_null, __ne. Example: {\"status\": \"active\", \"amount__gt\": 1000}. Pass a list for any field: {\"status\": [\"active\", \"pending\"]} → IN, {\"status__ne\": [\"a\", \"b\"]} → NOT IN.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Db-Display-Name",
-        "X-Db-Type",
-        "X-Connection-Type",
-        "X-Db-Connection-String",
-        "X-Db-Host",
-        "X-Db-Port",
-        "X-Db-Name",
-        "X-Db-Username",
-        "X-Db-Password",
-        "X-Db-Trust-Server-Certificate",
-        "X-Oracle-Tns-Alias",
-        "X-Oracle-Tns-User",
-        "X-Oracle-Tns-Password",
-        "X-Oracle-Wallet-Alias",
-        "X-Oracle-Wallet-User",
-        "X-Oracle-Wallet-Db-Password",
-        "X-Oracle-Wallet",
-        "X-Oracle-Wallet-Password",
-        "X-Db-Query-Row-Limit",
-    ],
-    permission_group="default",
+    credential_headers=['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "table": {"type": "string", "description": "Table or collection name to search"},
-            "filters": {
-                "type": "object",
-                "description": "Filter conditions as key-value pairs. Use "
-                "operator suffixes for advanced filters: "
-                "phone='123' (exact), "
-                "name__contains='sharma', amount__gt=1000, "
-                "status__in=['active','pending']. Pass a "
-                "list as a value to match multiple values: "
-                '{"status": ["active", "pending"]} works '
-                'like __in; {"status__ne": ["a", "b"]} '
-                "works like NOT IN. Invalid column names or "
-                "type mismatches raise an error.",
-                "default": {},
-            },
-            "limit": {
-                "type": "integer",
-                "description": "Max rows to return (default: configured db_query_row_limit)",
-            },
-            "offset": {
-                "type": "integer",
-                "description": "Number of rows to skip for pagination",
-                "default": 0,
-            },
-            "order_by": {
-                "type": "string",
-                "description": "Column to sort by. Prefix with '-' for descending (MongoDB only)",
-            },
-        },
-        "required": ["table"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "row_count": {"description": "Number of matching records", "type": "integer"},
-            "rows": {
-                "description": "Matching records",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-            "success": {"type": "boolean"},
-        },
-        "type": "object",
-    }
-)
-async def db_search(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'table': {'type': 'string',
+                              'description': 'Table or collection name to search'},
+                    'filters': {'type': 'object',
+                                'description': 'Filter conditions as key-value pairs. Use '
+                                               'operator suffixes for advanced filters: '
+                                               "phone='123' (exact), "
+                                               "name__contains='sharma', amount__gt=1000, "
+                                               "status__in=['active','pending']. Pass a "
+                                               'list as a value to match multiple values: '
+                                               '{"status": ["active", "pending"]} works '
+                                               'like __in; {"status__ne": ["a", "b"]} '
+                                               'works like NOT IN. Invalid column names or '
+                                               'type mismatches raise an error.',
+                                'default': {}},
+                    'limit': {'type': 'integer',
+                              'description': 'Max rows to return (default: configured '
+                                             'db_query_row_limit)'},
+                    'offset': {'type': 'integer',
+                               'description': 'Number of rows to skip for pagination',
+                               'default': 0},
+                    'order_by': {'type': 'string',
+                                 'description': "Column to sort by. Prefix with '-' for "
+                                                'descending (MongoDB only)'}},
+     'required': ['table']})
+@declare_output_schema({'properties': {'row_count': {'description': 'Number of matching records', 'type': 'integer'},
+                                       'rows': {'description': 'Matching records',
+                                                'items': {'type': 'object'},
+                                                'type': 'array'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
+async def db_search(credentials: Dict[str, str],
     table: str,
     filters: Dict[str, Any] | None = None,
     limit: int | None = None,
@@ -697,6 +488,7 @@ async def db_search(
         return {"success": False, "error": sanitize_db_error(e)}
 
 
+
 # credential_headers: ['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -704,67 +496,31 @@ async def db_search(
 # $set on Mongo. Overwriting prior values is the tool's purpose.
 # Evidence: connector.update()
 @server.tool(
-    name="db_update",
+    name='db_update',
     description="Update records in a database table/collection that match the given filters. Filters are required to prevent accidental full-table updates. Supports the same filter operators as db_search.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Db-Display-Name",
-        "X-Db-Type",
-        "X-Connection-Type",
-        "X-Db-Connection-String",
-        "X-Db-Host",
-        "X-Db-Port",
-        "X-Db-Name",
-        "X-Db-Username",
-        "X-Db-Password",
-        "X-Db-Trust-Server-Certificate",
-        "X-Oracle-Tns-Alias",
-        "X-Oracle-Tns-User",
-        "X-Oracle-Tns-Password",
-        "X-Oracle-Wallet-Alias",
-        "X-Oracle-Wallet-User",
-        "X-Oracle-Wallet-Db-Password",
-        "X-Oracle-Wallet",
-        "X-Oracle-Wallet-Password",
-        "X-Db-Query-Row-Limit",
-    ],
-    permission_group="default",
+    credential_headers=['X-Db-Display-Name', 'X-Db-Type', 'X-Connection-Type', 'X-Db-Connection-String', 'X-Db-Host', 'X-Db-Port', 'X-Db-Name', 'X-Db-Username', 'X-Db-Password', 'X-Db-Trust-Server-Certificate', 'X-Oracle-Tns-Alias', 'X-Oracle-Tns-User', 'X-Oracle-Tns-Password', 'X-Oracle-Wallet-Alias', 'X-Oracle-Wallet-User', 'X-Oracle-Wallet-Db-Password', 'X-Oracle-Wallet', 'X-Oracle-Wallet-Password', 'X-Db-Query-Row-Limit'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "table": {"type": "string", "description": "Table or collection name"},
-            "filters": {
-                "type": "object",
-                "description": "Filter to identify records to update. Same "
-                "syntax as db_search filters. Example: "
-                '{"id": 42} or {"phone": "9876543210"}',
-            },
-            "data": {
-                "type": "object",
-                "description": "Fields to update with new values. Example: "
-                '{"status": "contacted", "last_contact_date": '
-                '"2026-02-14"}',
-            },
-        },
-        "required": ["table", "filters", "data"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "success": {"type": "boolean"},
-            "updated_count": {"description": "Number of records updated", "type": "integer"},
-        },
-        "type": "object",
-    }
-)
-async def db_update(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'table': {'type': 'string', 'description': 'Table or collection name'},
+                    'filters': {'type': 'object',
+                                'description': 'Filter to identify records to update. Same '
+                                               'syntax as db_search filters. Example: '
+                                               '{"id": 42} or {"phone": "9876543210"}'},
+                    'data': {'type': 'object',
+                             'description': 'Fields to update with new values. Example: '
+                                            '{"status": "contacted", "last_contact_date": '
+                                            '"2026-02-14"}'}},
+     'required': ['table', 'filters', 'data']})
+@declare_output_schema({'properties': {'success': {'type': 'boolean'},
+                                       'updated_count': {'description': 'Number of records updated',
+                                                         'type': 'integer'}},
+                        'type': 'object'})
+async def db_update(credentials: Dict[str, str],
     table: str,
     filters: Dict[str, Any] | None = None,
     data: Dict[str, Any] | None = None,

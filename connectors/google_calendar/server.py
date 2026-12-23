@@ -49,51 +49,39 @@ CALENDAR_SCOPE = (
 )
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /calendars/{calendar_id}/events
 @server.tool(
-    name="google_calendar_create_event",
+    name='google_calendar_create_event',
     description="Create an event in the selected Google Calendar.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "calendar_id": {"type": "string", "default": "primary"},
-            "summary": {"type": "string"},
-            "description": {"type": "string"},
-            "start_datetime": {"type": "string", "description": "Event start in RFC3339 format."},
-            "end_datetime": {"type": "string", "description": "Event end in RFC3339 format."},
-            "timezone": {
-                "type": "string",
-                "description": "IANA timezone (e.g. Asia/Kolkata).",
-                "default": "UTC",
-            },
-        },
-        "required": ["summary", "start_datetime", "end_datetime"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "htmlLink": {"type": "string"},
-            "id": {"type": "string"},
-            "status": {"type": "string"},
-        },
-        "required": ["id"],
-        "type": "object",
-    }
-)
-async def google_calendar_create_event(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'calendar_id': {'type': 'string', 'default': 'primary'},
+                    'summary': {'type': 'string'},
+                    'description': {'type': 'string'},
+                    'start_datetime': {'type': 'string',
+                                       'description': 'Event start in RFC3339 format.'},
+                    'end_datetime': {'type': 'string',
+                                     'description': 'Event end in RFC3339 format.'},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone (e.g. Asia/Kolkata).',
+                                 'default': 'UTC'}},
+     'required': ['summary', 'start_datetime', 'end_datetime']})
+@declare_output_schema({'properties': {'htmlLink': {'type': 'string'},
+                                       'id': {'type': 'string'},
+                                       'status': {'type': 'string'}},
+                        'required': ['id'],
+                        'type': 'object'})
+async def google_calendar_create_event(credentials: Dict[str, Any],
     summary: str,
     start_datetime: str,
     end_datetime: str,
@@ -118,35 +106,28 @@ async def google_calendar_create_event(
     return data
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /calendars/{calendar_id}/events/{event_id}
 @server.tool(
-    name="google_calendar_delete_event",
+    name='google_calendar_delete_event',
     description="Delete an event from the selected Google Calendar.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "calendar_id": {"type": "string", "default": "primary"},
-            "event_id": {"type": "string", "description": "ID of the event to delete."},
-        },
-        "required": ["event_id"],
-    }
-)
-@declare_output_schema(
-    {"properties": {"success": {"type": "boolean"}}, "required": ["success"], "type": "object"}
-)
-async def google_calendar_delete_event(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'calendar_id': {'type': 'string', 'default': 'primary'},
+                    'event_id': {'type': 'string',
+                                 'description': 'ID of the event to delete.'}},
+     'required': ['event_id']})
+@declare_output_schema({'properties': {'success': {'type': 'boolean'}}, 'required': ['success'], 'type': 'object'})
+async def google_calendar_delete_event(credentials: Dict[str, Any],
     event_id: str,
     calendar_id: str = "primary",
 ) -> Dict[str, Any]:
@@ -160,28 +141,25 @@ async def google_calendar_delete_event(
     return {"success": True}
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="google_calendar_list_calendars",
+    name='google_calendar_list_calendars',
     description="List calendars accessible to the authenticated user.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
-@declare_output_schema(
-    {
-        "properties": {"items": {"items": {"type": "object"}, "type": "array"}},
-        "required": ["items"],
-        "type": "object",
-    }
-)
+@declare_schema({'type': 'object', 'properties': {}})
+@declare_output_schema({'properties': {'items': {'items': {'type': 'object'}, 'type': 'array'}},
+                        'required': ['items'],
+                        'type': 'object'})
 async def google_calendar_list_calendars(credentials: Dict[str, Any]) -> Dict[str, Any]:
     data = await _google_request(  # type: ignore[attr-defined]
         credentials=credentials,
@@ -193,44 +171,37 @@ async def google_calendar_list_calendars(credentials: Dict[str, Any]) -> Dict[st
     return {"items": data.get("items", [])}
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /calendars/{calendar_id}/events
 @server.tool(
-    name="google_calendar_list_events",
+    name='google_calendar_list_events',
     description="List events in a calendar for a time range.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "calendar_id": {
-                "type": "string",
-                "description": "Calendar ID (default: primary).",
-                "default": "primary",
-            },
-            "time_min": {"type": "string", "description": "RFC3339 start time filter."},
-            "time_max": {"type": "string", "description": "RFC3339 end time filter."},
-            "max_results": {"type": "integer", "minimum": 1, "maximum": 250, "default": 50},
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {"items": {"items": {"type": "object"}, "type": "array"}},
-        "required": ["items"],
-        "type": "object",
-    }
-)
-async def google_calendar_list_events(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'calendar_id': {'type': 'string',
+                                    'description': 'Calendar ID (default: primary).',
+                                    'default': 'primary'},
+                    'time_min': {'type': 'string',
+                                 'description': 'RFC3339 start time filter.'},
+                    'time_max': {'type': 'string',
+                                 'description': 'RFC3339 end time filter.'},
+                    'max_results': {'type': 'integer',
+                                    'minimum': 1,
+                                    'maximum': 250,
+                                    'default': 50}}})
+@declare_output_schema({'properties': {'items': {'items': {'type': 'object'}, 'type': 'array'}},
+                        'required': ['items'],
+                        'type': 'object'})
+async def google_calendar_list_events(credentials: Dict[str, Any],
     calendar_id: str = "primary",
     time_min: Optional[str] = None,
     time_max: Optional[str] = None,
@@ -257,6 +228,7 @@ async def google_calendar_list_events(
     return {"items": data.get("items", [])}
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -264,43 +236,34 @@ async def google_calendar_list_events(
 # the same shape as the two Outlook update tools.
 # Evidence: PATCH /calendars/{calendar_id}/events/{event_id}
 @server.tool(
-    name="google_calendar_update_event",
+    name='google_calendar_update_event',
     description="Update fields of an existing event in the selected Google Calendar.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "calendar_id": {"type": "string", "default": "primary"},
-            "event_id": {"type": "string", "description": "ID of the event to update."},
-            "summary": {"type": "string"},
-            "description": {"type": "string"},
-            "start_datetime": {"type": "string", "description": "Event start in RFC3339 format."},
-            "end_datetime": {"type": "string", "description": "Event end in RFC3339 format."},
-            "timezone": {"type": "string", "description": "IANA timezone (e.g. Asia/Kolkata)."},
-        },
-        "required": ["event_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "htmlLink": {"type": "string"},
-            "id": {"type": "string"},
-            "status": {"type": "string"},
-        },
-        "required": ["id"],
-        "type": "object",
-    }
-)
-async def google_calendar_update_event(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'calendar_id': {'type': 'string', 'default': 'primary'},
+                    'event_id': {'type': 'string',
+                                 'description': 'ID of the event to update.'},
+                    'summary': {'type': 'string'},
+                    'description': {'type': 'string'},
+                    'start_datetime': {'type': 'string',
+                                       'description': 'Event start in RFC3339 format.'},
+                    'end_datetime': {'type': 'string',
+                                     'description': 'Event end in RFC3339 format.'},
+                    'timezone': {'type': 'string',
+                                 'description': 'IANA timezone (e.g. Asia/Kolkata).'}},
+     'required': ['event_id']})
+@declare_output_schema({'properties': {'htmlLink': {'type': 'string'},
+                                       'id': {'type': 'string'},
+                                       'status': {'type': 'string'}},
+                        'required': ['id'],
+                        'type': 'object'})
+async def google_calendar_update_event(credentials: Dict[str, Any],
     event_id: str,
     calendar_id: str = "primary",
     summary: Optional[str] = None,

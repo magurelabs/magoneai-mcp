@@ -56,65 +56,48 @@ GOOGLE_NATIVE_EXPORT_MAP: Dict[str, str] = {
 }
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /files/{file_id}/export
 @server.tool(
-    name="google_drive_get_file_content",
+    name='google_drive_get_file_content',
     description="Get metadata and text content for a Google Drive file. Automatically exports Google Docs as plain text, Sheets as CSV, and Slides as plain text. Optionally override the export format via export_mime_type.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "file_id": {"type": "string", "description": "ID of the file in Google Drive."},
-            "export_mime_type": {
-                "type": "string",
-                "description": "Override the export MIME type for "
-                "Google Docs/Sheets/Slides (e.g. "
-                "'text/plain', 'text/csv'). If "
-                "omitted, the best format is "
-                "chosen automatically based on the "
-                "file type. Not needed for regular "
-                "files.",
-            },
-        },
-        "required": ["file_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "content": {
-                "description": "Exported textual content. Populated automatically "
-                "for Google Docs/Sheets/Slides.",
-                "type": "string",
-            },
-            "content_note": {
-                "description": "Human-readable note about why content may be "
-                "empty (e.g. binary file).",
-                "type": "string",
-            },
-            "id": {"type": "string"},
-            "mimeType": {"type": "string"},
-            "modifiedTime": {"type": "string"},
-            "name": {"type": "string"},
-            "size": {"type": "string"},
-            "webViewLink": {"type": "string"},
-        },
-        "required": ["id", "name", "mimeType"],
-        "type": "object",
-    }
-)
-async def google_drive_get_file_content(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'file_id': {'type': 'string',
+                                'description': 'ID of the file in Google Drive.'},
+                    'export_mime_type': {'type': 'string',
+                                         'description': 'Override the export MIME type for '
+                                                        'Google Docs/Sheets/Slides (e.g. '
+                                                        "'text/plain', 'text/csv'). If "
+                                                        'omitted, the best format is '
+                                                        'chosen automatically based on the '
+                                                        'file type. Not needed for regular '
+                                                        'files.'}},
+     'required': ['file_id']})
+@declare_output_schema({'properties': {'content': {'description': 'Exported textual content. Populated automatically '
+                                                                  'for Google Docs/Sheets/Slides.',
+                                                   'type': 'string'},
+                                       'content_note': {'description': 'Human-readable note about why content may be '
+                                                                       'empty (e.g. binary file).',
+                                                        'type': 'string'},
+                                       'id': {'type': 'string'},
+                                       'mimeType': {'type': 'string'},
+                                       'modifiedTime': {'type': 'string'},
+                                       'name': {'type': 'string'},
+                                       'size': {'type': 'string'},
+                                       'webViewLink': {'type': 'string'}},
+                        'required': ['id', 'name', 'mimeType'],
+                        'type': 'object'})
+async def google_drive_get_file_content(credentials: Dict[str, Any],
     file_id: str,
     export_mime_type: Optional[str] = None,
 ) -> Dict[str, Any]:
@@ -189,45 +172,34 @@ async def google_drive_get_file_content(
     return result
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /files/{file_id}
 @server.tool(
-    name="google_drive_get_file_metadata",
+    name='google_drive_get_file_metadata',
     description="Get basic metadata for a Google Drive file by ID.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "file_id": {"type": "string", "description": "ID of the file in Google Drive."}
-        },
-        "required": ["file_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "id": {"type": "string"},
-            "mimeType": {"type": "string"},
-            "modifiedTime": {"type": "string"},
-            "name": {"type": "string"},
-            "size": {"type": "string"},
-            "webViewLink": {"type": "string"},
-        },
-        "required": ["id", "name", "mimeType"],
-        "type": "object",
-    }
-)
-async def google_drive_get_file_metadata(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'file_id': {'type': 'string',
+                                'description': 'ID of the file in Google Drive.'}},
+     'required': ['file_id']})
+@declare_output_schema({'properties': {'id': {'type': 'string'},
+                                       'mimeType': {'type': 'string'},
+                                       'modifiedTime': {'type': 'string'},
+                                       'name': {'type': 'string'},
+                                       'size': {'type': 'string'},
+                                       'webViewLink': {'type': 'string'}},
+                        'required': ['id', 'name', 'mimeType'],
+                        'type': 'object'})
+async def google_drive_get_file_metadata(credentials: Dict[str, Any],
     file_id: str,
 ) -> Dict[str, Any]:
     """Get metadata for a single Drive file."""
@@ -246,68 +218,46 @@ async def google_drive_get_file_metadata(
     return data
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="google_drive_search_files",
+    name='google_drive_search_files',
     description="Search Google Drive files by query with optional MIME type filters.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "Search query in Drive query syntax, e.g. name contains 'report'",
-            },
-            "mime_types": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Optional list of MIME types to filter by.",
-            },
-            "page_size": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100,
-                "default": 20,
-                "description": "Maximum number of files to return.",
-            },
-        },
-        "required": ["query"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "files": {
-                "items": {
-                    "properties": {
-                        "id": {"type": "string"},
-                        "mimeType": {"type": "string"},
-                        "modifiedTime": {"type": "string"},
-                        "name": {"type": "string"},
-                        "webViewLink": {"type": "string"},
-                    },
-                    "required": ["id", "name", "mimeType"],
-                    "type": "object",
-                },
-                "type": "array",
-            }
-        },
-        "required": ["files"],
-        "type": "object",
-    }
-)
-async def google_drive_search_files(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'query': {'type': 'string',
+                              'description': 'Search query in Drive query syntax, e.g. '
+                                             "name contains 'report'"},
+                    'mime_types': {'type': 'array',
+                                   'items': {'type': 'string'},
+                                   'description': 'Optional list of MIME types to filter '
+                                                  'by.'},
+                    'page_size': {'type': 'integer',
+                                  'minimum': 1,
+                                  'maximum': 100,
+                                  'default': 20,
+                                  'description': 'Maximum number of files to return.'}},
+     'required': ['query']})
+@declare_output_schema({'properties': {'files': {'items': {'properties': {'id': {'type': 'string'},
+                                                                          'mimeType': {'type': 'string'},
+                                                                          'modifiedTime': {'type': 'string'},
+                                                                          'name': {'type': 'string'},
+                                                                          'webViewLink': {'type': 'string'}},
+                                                           'required': ['id', 'name', 'mimeType'],
+                                                           'type': 'object'},
+                                                 'type': 'array'}},
+                        'required': ['files'],
+                        'type': 'object'})
+async def google_drive_search_files(credentials: Dict[str, Any],
     query: str,
     mime_types: Optional[List[str]] = None,
     page_size: int = 20,

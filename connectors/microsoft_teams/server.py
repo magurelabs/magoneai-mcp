@@ -47,20 +47,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import httpx
-from .tools._constants import (
-    CREDENTIAL_HEADERS,
-    MAX_RESULTS_CAP,
-    MENTIONS_SCHEMA,
-    VALID_CONTENT_TYPES,
-)
+from .tools._constants import CREDENTIAL_HEADERS, MAX_RESULTS_CAP, MENTIONS_SCHEMA, VALID_CONTENT_TYPES
 from datetime import datetime
-from .tools._constants import (
-    CREDENTIAL_HEADERS,
-    EMAIL_RE,
-    MAX_RESULTS_CAP,
-    MENTIONS_SCHEMA,
-    VALID_CONTENT_TYPES,
-)
+from .tools._constants import CREDENTIAL_HEADERS, EMAIL_RE, MAX_RESULTS_CAP, MENTIONS_SCHEMA, VALID_CONTENT_TYPES
 from typing import Any, Dict
 from .tools._constants import CREDENTIAL_HEADERS, MAX_FLATTENED_MESSAGES, MAX_RESULTS_CAP
 from .tools._constants import CREDENTIAL_HEADERS, MAX_SUBJECT_LEN
@@ -110,7 +99,6 @@ _AT_TAG_RE = re.compile(r'<at\s+id="(\d+)"', re.IGNORECASE)
 
 _AT_TAG_FULL_RE = re.compile(r'<at\s+id="\d+"\s*>.*?</at>', re.IGNORECASE | re.DOTALL)
 
-
 def validate_id(value: str, label: str = "ID") -> Optional[str]:
     """Validate an ID used in URL paths. Returns error string or None on success."""
     if not value or not value.strip():
@@ -121,7 +109,6 @@ def validate_id(value: str, label: str = "ID") -> Optional[str]:
         return f"{label} is too long (max {MAX_ID_LENGTH} chars)"
     return None
 
-
 def validate_message_content(content: str, content_type: str) -> Optional[str]:
     """Validate message content/type. Returns error string or None on success."""
     if not content or not content.strip():
@@ -131,7 +118,6 @@ def validate_message_content(content: str, content_type: str) -> Optional[str]:
     if content_type not in VALID_CONTENT_TYPES:
         return f"content_type must be one of: {', '.join(VALID_CONTENT_TYPES)}"
     return None
-
 
 def validate_mentions(mentions: Optional[List[Dict[str, str]]]) -> Optional[str]:
     """Validate an @-mention list. Returns error string or None on success.
@@ -153,7 +139,6 @@ def validate_mentions(mentions: Optional[List[Dict[str, str]]]) -> Optional[str]
         if not str(mention.get("name") or "").strip():
             return f"mentions[{i}] is missing name (the display name to render)"
     return None
-
 
 def _text_to_html(content: str) -> str:
     """Promote a plain-text body to HTML without losing it.
@@ -178,7 +163,6 @@ def _text_to_html(content: str) -> str:
         last = match.end()
     out.append(html_lib.escape(content[last:], quote=False))
     return "".join(out).replace("\r\n", "\n").replace("\n", "<br>")
-
 
 def build_message_payload(
     content: str,
@@ -240,13 +224,11 @@ def build_message_payload(
         )
     return payload
 
-
 def strip_html(content: str) -> str:
     """Reduce a Teams HTML message body to readable plain text."""
     text = _TAG_RE.sub(" ", content)
     text = html_lib.unescape(text)
     return re.sub(r"\s+", " ", text).strip()
-
 
 def simplify_message(msg: Dict[str, Any]) -> Dict[str, Any]:
     """Flatten a Graph chatMessage into the fields agents actually need."""
@@ -268,11 +250,9 @@ def simplify_message(msg: Dict[str, Any]) -> Dict[str, Any]:
         "web_url": msg.get("webUrl"),
     }
 
-
 def is_user_message(msg: Dict[str, Any]) -> bool:
     """True for real user/app messages; False for system events (member added, etc.)."""
     return msg.get("messageType") == "message" and not msg.get("deletedDateTime")
-
 
 def parse_attendees(raw: str) -> Tuple[Optional[str], List[Dict[str, Any]]]:
     """Parse comma-separated emails into a Graph event attendee list.
@@ -285,11 +265,9 @@ def parse_attendees(raw: str) -> Tuple[Optional[str], List[Dict[str, Any]]]:
             return f"Invalid attendee address: {addr}", []
     return None, [{"emailAddress": {"address": a}, "type": "required"} for a in addresses]
 
-
 _MEMBER_BIND = "https://graph.microsoft.com/v1.0/users('{user_id}')"
 
 _MAX_UNREAD_CHATS = 20
-
 
 def _parse_graph_dt(value: str) -> Optional[datetime]:
     """Parse a Graph ISO-8601 timestamp; None if missing/unparseable."""
@@ -300,9 +278,7 @@ def _parse_graph_dt(value: str) -> Optional[datetime]:
     except ValueError:
         return None
 
-
-async def _resolve_one_on_one_chat(
-    credentials: Dict[str, str],
+async def _resolve_one_on_one_chat(credentials: Dict[str, str],
     user_email: str,
     access_token: str,
 ) -> str:
@@ -348,9 +324,7 @@ async def _resolve_one_on_one_chat(
     )
     return chat["id"]
 
-
 _MAX_PEOPLE_RESULTS = 25
-
 
 def _validate_datetime(value: str, label: str) -> str:
     """Return an error string if `value` is not an ISO 8601 datetime, else ''."""
@@ -361,48 +335,36 @@ def _validate_datetime(value: str, label: str) -> str:
         return f"{label} must be an ISO 8601 datetime (e.g. 2026-07-24T15:00:00)"
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/events
 @server.tool(
-    name="create_meeting",
+    name='create_meeting',
     description="Create a Teams meeting as a calendar event on the connected user's calendar, sending invites to attendees. Pass `subject`, `start`, and `end` (ISO 8601 datetimes, required). Optional: `timezone` (IANA or Windows name, default: UTC), `attendees` (comma-separated emails), `body` (agenda text). Returns event_id, join_url, and web_link.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "subject": {"type": "string", "description": "Meeting title"},
-            "start": {
-                "type": "string",
-                "description": "Start datetime, ISO 8601 (e.g. 2026-07-24T15:00:00)",
-            },
-            "end": {"type": "string", "description": "End datetime, ISO 8601"},
-            "timezone": {
-                "type": "string",
-                "description": "Timezone for start/end (default: UTC)",
-                "default": "UTC",
-            },
-            "attendees": {"type": "string", "description": "Attendee emails, comma-separated"},
-            "body": {"type": "string", "description": "Agenda / meeting description"},
-        },
-        "required": ["subject", "start", "end"],
-    }
-)
-async def create_meeting(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'subject': {'type': 'string', 'description': 'Meeting title'},
+                    'start': {'type': 'string',
+                              'description': 'Start datetime, ISO 8601 (e.g. '
+                                             '2026-07-24T15:00:00)'},
+                    'end': {'type': 'string', 'description': 'End datetime, ISO 8601'},
+                    'timezone': {'type': 'string',
+                                 'description': 'Timezone for start/end (default: UTC)',
+                                 'default': 'UTC'},
+                    'attendees': {'type': 'string',
+                                  'description': 'Attendee emails, comma-separated'},
+                    'body': {'type': 'string',
+                             'description': 'Agenda / meeting description'}},
+     'required': ['subject', 'start', 'end']})
+async def create_meeting(credentials: Dict[str, str],
     subject: str,
     start: str,
     end: str,
@@ -462,44 +424,31 @@ async def create_meeting(
         return {"success": False, "error": "Failed to create meeting"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /me/chats
 @server.tool(
-    name="get_unread_messages",
+    name='get_unread_messages',
     description="Get unread messages across the connected user's 1:1 and group Teams chats (channel messages have no unread tracking in Microsoft Graph). Optional: `max_chats` (default: 10, max: 20), `max_messages_per_chat` (default: 20, max: 50). Returns unread chats with members as {id, name} objects (the id is the Entra user id needed to @-mention that person), last_read_at, and the unread messages oldest-first. Reading via this tool does NOT mark chats as read.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "max_chats": {
-                "type": "integer",
-                "description": "Max unread chats to return (default: 10, max: 20)",
-                "default": 10,
-            },
-            "max_messages_per_chat": {
-                "type": "integer",
-                "description": "Max unread messages per chat (default: 20, max: 50)",
-                "default": 20,
-            },
-        },
-    }
-)
-async def get_unread_messages(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'max_chats': {'type': 'integer',
+                                  'description': 'Max unread chats to return (default: 10, '
+                                                 'max: 20)',
+                                  'default': 10},
+                    'max_messages_per_chat': {'type': 'integer',
+                                              'description': 'Max unread messages per chat '
+                                                             '(default: 20, max: 50)',
+                                              'default': 20}}})
+async def get_unread_messages(credentials: Dict[str, str],
     max_chats: int = 10,
     max_messages_per_chat: int = 20,
 ) -> Dict[str, Any]:
@@ -586,7 +535,9 @@ async def get_unread_messages(
                         for m in chat.get("members", [])
                         if m.get("displayName")
                     ],
-                    "last_read_at": (chat.get("viewpoint") or {}).get("lastMessageReadDateTime"),
+                    "last_read_at": (chat.get("viewpoint") or {}).get(
+                        "lastMessageReadDateTime"
+                    ),
                     "unread_count": len(unread),
                     "may_have_more": not reached_watermark
                     and len(page_messages) >= MAX_RESULTS_CAP,
@@ -606,37 +557,27 @@ async def get_unread_messages(
         return {"success": False, "error": "Failed to get unread messages"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /teams/{team_id}/channels/{channel_id}/members
 @server.tool(
-    name="list_channel_members",
+    name='list_channel_members',
     description="List the people in a Teams channel, as {id, name, email} objects: the id is the Entra user id needed to @-mention that person, and the email is their address, for inviting them to a meeting or writing to them. Pass `team_id` and `channel_id` (both from list_teams/list_channels). For a standard channel this is the whole team roster, which is what a channel mention resolves against anyway.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team_id": {"type": "string", "description": "Team ID from list_teams"},
-            "channel_id": {"type": "string", "description": "Channel ID from list_channels"},
-        },
-        "required": ["team_id", "channel_id"],
-    }
-)
-async def list_channel_members(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'team_id': {'type': 'string', 'description': 'Team ID from list_teams'},
+                    'channel_id': {'type': 'string',
+                                   'description': 'Channel ID from list_channels'}},
+     'required': ['team_id', 'channel_id']})
+async def list_channel_members(credentials: Dict[str, str],
     team_id: str,
     channel_id: str,
 ) -> Dict[str, Any]:
@@ -689,34 +630,26 @@ async def list_channel_members(
         return {"success": False, "error": "Failed to list channel members"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /teams/{team_id}/channels
 @server.tool(
-    name="list_channels",
+    name='list_channels',
     description="List channels in a team. Pass `team_id` (required, from list_teams). Returns channel id, name, description, and membership_type (standard/private/shared). Use channel IDs with channel message tools.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {"team_id": {"type": "string", "description": "Team ID from list_teams"}},
-        "required": ["team_id"],
-    }
-)
-async def list_channels(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'team_id': {'type': 'string',
+                                'description': 'Team ID from list_teams'}},
+     'required': ['team_id']})
+async def list_channels(credentials: Dict[str, str],
     team_id: str,
 ) -> Dict[str, Any]:
     """List channels in a team."""
@@ -752,39 +685,27 @@ async def list_channels(
         return {"success": False, "error": "Failed to list channels"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="list_chats",
+    name='list_chats',
     description="List the connected user's recent 1:1 and group chats. Pass `max_results` (default: 20, max: 50). Returns chat id, topic, chat_type (oneOnOne/group/meeting), members as {id, name, email} objects (the id is the Entra user id needed to @-mention that person; the email is their address, for inviting them to a meeting or writing to them), and last_updated. Use chat IDs with send_chat_message and read_chat_messages.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "max_results": {
-                "type": "integer",
-                "description": "Max chats to return (default: 20, max: 50)",
-                "default": 20,
-            }
-        },
-    }
-)
-async def list_chats(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'max_results': {'type': 'integer',
+                                    'description': 'Max chats to return (default: 20, max: '
+                                                   '50)',
+                                    'default': 20}}})
+async def list_chats(credentials: Dict[str, str],
     max_results: int = 20,
 ) -> Dict[str, Any]:
     """List the user's chats, most recently active first."""
@@ -846,26 +767,22 @@ async def list_chats(
         return {"success": False, "error": "Failed to list chats"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="list_teams",
+    name='list_teams',
     description="List Microsoft Teams the connected user is a member of. No required parameters. Returns team id, name, and description. Use team IDs with list_channels and channel message tools.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def list_teams(credentials: Dict[str, str]) -> Dict[str, Any]:
     """List teams the user has joined."""
     try:
@@ -897,42 +814,31 @@ async def list_teams(credentials: Dict[str, str]) -> Dict[str, Any]:
         return {"success": False, "error": "Failed to list teams"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /teams/{team_id}/channels/{channel_id}/messages
 @server.tool(
-    name="read_channel_messages",
+    name='read_channel_messages',
     description="Read recent messages from a Teams channel, including the replies threaded under each message (roots newest first, replies oldest-first beneath their root; system events excluded). Pass `team_id` and `channel_id` (required). Optional: `max_results` (default: 20, max: 50) - this caps root messages; their replies are returned in addition. The total is capped at 100 items; if more exist `has_more` is true and the view is truncated. Each message has id, from, created_at, and plain-text content; roots carry `reply_count` (the true total, even if some replies were trimmed) and replies carry `reply_to` (the root id). A deleted root that still has replies appears with content '[deleted]' and `deleted: true` so its replies aren't lost. Use a root message id with reply_to_channel_message.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team_id": {"type": "string", "description": "Team ID from list_teams"},
-            "channel_id": {"type": "string", "description": "Channel ID from list_channels"},
-            "max_results": {
-                "type": "integer",
-                "description": "Max messages to return (default: 20, max: 50)",
-                "default": 20,
-            },
-        },
-        "required": ["team_id", "channel_id"],
-    }
-)
-async def read_channel_messages(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'team_id': {'type': 'string', 'description': 'Team ID from list_teams'},
+                    'channel_id': {'type': 'string',
+                                   'description': 'Channel ID from list_channels'},
+                    'max_results': {'type': 'integer',
+                                    'description': 'Max messages to return (default: 20, '
+                                                   'max: 50)',
+                                    'default': 20}},
+     'required': ['team_id', 'channel_id']})
+async def read_channel_messages(credentials: Dict[str, str],
     team_id: str,
     channel_id: str,
     max_results: int = 20,
@@ -1002,41 +908,29 @@ async def read_channel_messages(
         return {"success": False, "error": "Failed to read channel messages"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /chats/{chat_id}/messages
 @server.tool(
-    name="read_chat_messages",
+    name='read_chat_messages',
     description="Read recent messages from a Teams chat (newest first, system events excluded). Pass `chat_id` (required, from list_chats or send_chat_message). Optional: `max_results` (default: 20, max: 50). Returns messages with id, from, created_at, and plain-text content.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "chat_id": {"type": "string", "description": "Chat ID from list_chats"},
-            "max_results": {
-                "type": "integer",
-                "description": "Max messages to return (default: 20, max: 50)",
-                "default": 20,
-            },
-        },
-        "required": ["chat_id"],
-    }
-)
-async def read_chat_messages(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'chat_id': {'type': 'string', 'description': 'Chat ID from list_chats'},
+                    'max_results': {'type': 'integer',
+                                    'description': 'Max messages to return (default: 20, '
+                                                   'max: 50)',
+                                    'default': 20}},
+     'required': ['chat_id']})
+async def read_chat_messages(credentials: Dict[str, str],
     chat_id: str,
     max_results: int = 20,
 ) -> Dict[str, Any]:
@@ -1070,58 +964,44 @@ async def read_chat_messages(
         return {"success": False, "error": "Failed to read chat messages"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST, path built at runtime
 @server.tool(
-    name="reply_to_channel_message",
+    name='reply_to_channel_message',
     description="Reply to an existing channel message thread as the connected user. Pass `team_id`, `channel_id`, `message_id` (the root message from read_channel_messages), and `content` (required). Optional: `content_type` (text/html, default: text) and `mentions` to @-mention people. Returns reply_id.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team_id": {"type": "string", "description": "Team ID from list_teams"},
-            "channel_id": {"type": "string", "description": "Channel ID from list_channels"},
-            "message_id": {"type": "string", "description": "Root message ID to reply to"},
-            "content": {"type": "string", "description": "Reply content"},
-            "content_type": {
-                "type": "string",
-                "description": "Content format",
-                "enum": ["text", "html"],
-                "default": "text",
-            },
-            "mentions": {
-                "type": "array",
-                "description": 'People to @-mention. Each item is {"id": '
-                '"<Entra user id>", "name": "Display '
-                'Name"}. Get ids from list_chats members '
-                "for a chat, or list_channel_members for a "
-                "channel. Forces HTML formatting.",
-                "items": {
-                    "type": "object",
-                    "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
-                    "required": ["id", "name"],
-                },
-            },
-        },
-        "required": ["team_id", "channel_id", "message_id", "content"],
-    }
-)
-async def reply_to_channel_message(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'team_id': {'type': 'string', 'description': 'Team ID from list_teams'},
+                    'channel_id': {'type': 'string',
+                                   'description': 'Channel ID from list_channels'},
+                    'message_id': {'type': 'string',
+                                   'description': 'Root message ID to reply to'},
+                    'content': {'type': 'string', 'description': 'Reply content'},
+                    'content_type': {'type': 'string',
+                                     'description': 'Content format',
+                                     'enum': ['text', 'html'],
+                                     'default': 'text'},
+                    'mentions': {'type': 'array',
+                                 'description': 'People to @-mention. Each item is {"id": '
+                                                '"<Entra user id>", "name": "Display '
+                                                'Name"}. Get ids from list_chats members '
+                                                'for a chat, or list_channel_members for a '
+                                                'channel. Forces HTML formatting.',
+                                 'items': {'type': 'object',
+                                           'properties': {'id': {'type': 'string'},
+                                                          'name': {'type': 'string'}},
+                                           'required': ['id', 'name']}}},
+     'required': ['team_id', 'channel_id', 'message_id', 'content']})
+async def reply_to_channel_message(credentials: Dict[str, str],
     team_id: str,
     channel_id: str,
     message_id: str,
@@ -1164,44 +1044,30 @@ async def reply_to_channel_message(
         return {"success": False, "error": "Failed to reply to channel message"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /users
 @server.tool(
-    name="search_people",
-    description='Search the company directory for a person by name, partial name, or email. Pass `query` (e.g. "alex", "Jordan Lee", "j.lee") and optional `max_results` (default: 10, max: 25). Returns matches as {id, name, email, job_title, department}: `id` is the Entra user id used to @-mention someone, `email` is the address used to invite them to a meeting or write to them. This searches the WHOLE organisation, including people the connected user has never messaged - unlike list_chats and list_channel_members, which only cover people already shared a conversation with. Use this to resolve a name to an address before proposing an invite or an email.',
+    name='search_people',
+    description="Search the company directory for a person by name, partial name, or email. Pass `query` (e.g. \"alex\", \"Jordan Lee\", \"j.lee\") and optional `max_results` (default: 10, max: 25). Returns matches as {id, name, email, job_title, department}: `id` is the Entra user id used to @-mention someone, `email` is the address used to invite them to a meeting or write to them. This searches the WHOLE organisation, including people the connected user has never messaged - unlike list_chats and list_channel_members, which only cover people already shared a conversation with. Use this to resolve a name to an address before proposing an invite or an email.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "Name, partial name, or email to search for",
-            },
-            "max_results": {
-                "type": "integer",
-                "description": "Max people to return (default: 10, max: 25)",
-                "default": 10,
-            },
-        },
-        "required": ["query"],
-    }
-)
-async def search_people(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'query': {'type': 'string',
+                              'description': 'Name, partial name, or email to search for'},
+                    'max_results': {'type': 'integer',
+                                    'description': 'Max people to return (default: 10, '
+                                                   'max: 25)',
+                                    'default': 10}},
+     'required': ['query']})
+async def search_people(credentials: Dict[str, str],
     query: str,
     max_results: int = 10,
 ) -> Dict[str, Any]:
@@ -1238,7 +1104,9 @@ async def search_people(
                 # whichever fragment they happen to remember. The shared
                 # helper adds ConsistencyLevel and the non-indexed-query
                 # hint that $search on /users requires.
-                "$search": (f'"displayName:{safe}" OR "mail:{safe}" OR "userPrincipalName:{safe}"'),
+                "$search": (
+                    f'"displayName:{safe}" OR "mail:{safe}" OR "userPrincipalName:{safe}"'
+                ),
                 "$select": "id,displayName,mail,userPrincipalName,jobTitle,department",
                 "$top": max_results,
             },
@@ -1271,57 +1139,42 @@ async def search_people(
         return {"success": False, "error": "Failed to search the directory"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /teams/{team_id}/channels/{channel_id}/messages
 @server.tool(
-    name="send_channel_message",
+    name='send_channel_message',
     description="Post a message to a Teams channel as the connected user. Pass `team_id`, `channel_id` (from list_teams/list_channels), and `content` (required). Optional: `content_type` (text/html, default: text) and `mentions` to @-mention people. Returns message_id and web_url.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team_id": {"type": "string", "description": "Team ID from list_teams"},
-            "channel_id": {"type": "string", "description": "Channel ID from list_channels"},
-            "content": {"type": "string", "description": "Message content"},
-            "content_type": {
-                "type": "string",
-                "description": "Content format",
-                "enum": ["text", "html"],
-                "default": "text",
-            },
-            "mentions": {
-                "type": "array",
-                "description": 'People to @-mention. Each item is {"id": '
-                '"<Entra user id>", "name": "Display '
-                'Name"}. Get ids from list_chats members '
-                "for a chat, or list_channel_members for a "
-                "channel. Forces HTML formatting.",
-                "items": {
-                    "type": "object",
-                    "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
-                    "required": ["id", "name"],
-                },
-            },
-        },
-        "required": ["team_id", "channel_id", "content"],
-    }
-)
-async def send_channel_message(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'team_id': {'type': 'string', 'description': 'Team ID from list_teams'},
+                    'channel_id': {'type': 'string',
+                                   'description': 'Channel ID from list_channels'},
+                    'content': {'type': 'string', 'description': 'Message content'},
+                    'content_type': {'type': 'string',
+                                     'description': 'Content format',
+                                     'enum': ['text', 'html'],
+                                     'default': 'text'},
+                    'mentions': {'type': 'array',
+                                 'description': 'People to @-mention. Each item is {"id": '
+                                                '"<Entra user id>", "name": "Display '
+                                                'Name"}. Get ids from list_chats members '
+                                                'for a chat, or list_channel_members for a '
+                                                'channel. Forces HTML formatting.',
+                                 'items': {'type': 'object',
+                                           'properties': {'id': {'type': 'string'},
+                                                          'name': {'type': 'string'}},
+                                           'required': ['id', 'name']}}},
+     'required': ['team_id', 'channel_id', 'content']})
+async def send_channel_message(credentials: Dict[str, str],
     team_id: str,
     channel_id: str,
     content: str,
@@ -1359,60 +1212,44 @@ async def send_channel_message(
         return {"success": False, "error": "Failed to send channel message"}
 
 
+
 # credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /chats/{chat_id}/messages
 @server.tool(
-    name="send_chat_message",
+    name='send_chat_message',
     description="Send a direct (1:1 or group) Teams chat message as the connected user. Pass `content` (required) plus either `chat_id` (from list_chats) or `user_email` (recipient's email — the 1:1 chat is found or created automatically). Optional: `content_type` (text/html, default: text) and `mentions` to @-mention people. Returns chat_id and message_id.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Microsoft-Refresh-Token",
-        "X-Microsoft-Client-Id",
-        "X-Microsoft-Client-Secret",
-        "X-Microsoft-Tenant-Id",
-    ],
-    permission_group="default",
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "content": {"type": "string", "description": "Message content"},
-            "chat_id": {"type": "string", "description": "Existing chat ID from list_chats"},
-            "user_email": {
-                "type": "string",
-                "description": "Recipient email for a 1:1 chat (used when chat_id is omitted)",
-            },
-            "content_type": {
-                "type": "string",
-                "description": "Content format",
-                "enum": ["text", "html"],
-                "default": "text",
-            },
-            "mentions": {
-                "type": "array",
-                "description": 'People to @-mention. Each item is {"id": '
-                '"<Entra user id>", "name": "Display '
-                'Name"}. Get ids from list_chats members '
-                "for a chat, or list_channel_members for a "
-                "channel. Forces HTML formatting.",
-                "items": {
-                    "type": "object",
-                    "properties": {"id": {"type": "string"}, "name": {"type": "string"}},
-                    "required": ["id", "name"],
-                },
-            },
-        },
-        "required": ["content"],
-    }
-)
-async def send_chat_message(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'content': {'type': 'string', 'description': 'Message content'},
+                    'chat_id': {'type': 'string',
+                                'description': 'Existing chat ID from list_chats'},
+                    'user_email': {'type': 'string',
+                                   'description': 'Recipient email for a 1:1 chat (used '
+                                                  'when chat_id is omitted)'},
+                    'content_type': {'type': 'string',
+                                     'description': 'Content format',
+                                     'enum': ['text', 'html'],
+                                     'default': 'text'},
+                    'mentions': {'type': 'array',
+                                 'description': 'People to @-mention. Each item is {"id": '
+                                                '"<Entra user id>", "name": "Display '
+                                                'Name"}. Get ids from list_chats members '
+                                                'for a chat, or list_channel_members for a '
+                                                'channel. Forces HTML formatting.',
+                                 'items': {'type': 'object',
+                                           'properties': {'id': {'type': 'string'},
+                                                          'name': {'type': 'string'}},
+                                           'required': ['id', 'name']}}},
+     'required': ['content']})
+async def send_chat_message(credentials: Dict[str, str],
     content: str,
     chat_id: str = "",
     user_email: str = "",

@@ -228,3 +228,4 @@ ALL_SCOPES: List[str] = scopes_for(GROUP_SCOPES)
 #
 # `scopes_for` above stays: the scope sets are a real part of what this
 # connector needs, and the tools reference them.
+

@@ -28,7 +28,9 @@ logger = structlog.get_logger(f"mcp.{SERVER_NAME}")
 # One pattern across connectors: the connector, its version, and where to read
 # about it, in the `Mozilla/5.0 (compatible; ...)` form crawlers use, which many
 # hosts accept where they refuse an unfamiliar string.
-USER_AGENT = f"Mozilla/5.0 (compatible; magoneai-{SERVER_NAME}/{SERVER_VERSION}; +https://github.com/magurelabs/magoneai-mcp)"
+USER_AGENT = (
+    f"Mozilla/5.0 (compatible; magoneai-{SERVER_NAME}/{SERVER_VERSION}; +https://github.com/magurelabs/magoneai-mcp)"
+)
 
 server = ConnectorServer(
     name=SERVER_NAME,
@@ -49,12 +51,7 @@ from .tools.collector_settings import COLLECTOR_SETTINGS_SCHEMA
 from typing import Any, Dict, List, Optional
 from .tools.client import CREDENTIAL_HEADERS
 from typing import Any, Dict
-from .tools.collector_settings import (
-    COLLECTOR_SETTINGS_SCHEMA,
-    COLLECTOR_SORT_FIELDS,
-    COLLECTOR_TYPES,
-    SORT_ORDERS,
-)
+from .tools.collector_settings import COLLECTOR_SETTINGS_SCHEMA, COLLECTOR_SORT_FIELDS, COLLECTOR_TYPES, SORT_ORDERS
 from .tools.filters import DATE_FILTER_PROPS, RESPONSE_LIST_EXTRA_PROPS
 from .tools.filters import DATE_FILTER_PROPS
 
@@ -63,17 +60,14 @@ BASE_URL = "https://api.surveymonkey.com/v3"
 
 CREDENTIAL_HEADERS = ["X-Surveymonkey-Access-Token"]
 
-
 def _token(credentials: Dict[str, str]) -> str:
     token = credentials.get("surveymonkey_access_token") or credentials.get("access_token")
     if not token:
         raise ValueError("SurveyMonkey access token is required")
     return token
 
-
 def compact(params: Dict[str, Any]) -> Dict[str, Any]:
     return {key: value for key, value in params.items() if value is not None}
-
 
 def _error_message(response: httpx.Response) -> str:
     try:
@@ -85,7 +79,6 @@ def _error_message(response: httpx.Response) -> str:
         return f"{name} (code {code}): {message}".strip() if code is not None else str(name)
     except Exception:
         return response.text[:500]
-
 
 async def request(
     credentials: Dict[str, str],
@@ -154,7 +147,6 @@ async def request(
         return None
     return response.json()
 
-
 _STATUSES = ("open", "closed")
 
 _MESSAGE_TYPES = ("invite", "reminder", "thank_you", "sms")
@@ -219,7 +211,6 @@ COLLECTOR_SETTINGS_SCHEMA = {
     "response_limit": {"type": "integer", "description": "Auto-close after this many responses."},
 }
 
-
 def collector_settings_body(
     name: Optional[str] = None,
     thank_you_message: Optional[str] = None,
@@ -262,7 +253,6 @@ def collector_settings_body(
             "response_limit": response_limit,
         }
     )
-
 
 # From v1 `tools/collectors.py`. v1 had two modules each with its own
 # `_DEFAULT_INCLUDE`; flattened into one, the surveys value (defined later)
@@ -329,7 +319,6 @@ DATE_FILTER_PROPS = {
     },
 }
 
-
 def response_filters(
     collector_ids: Optional[List[str]] = None,
     status: Optional[str] = None,
@@ -369,7 +358,6 @@ def response_filters(
         }
     )
 
-
 RESPONSE_SORT_FIELDS = ("date_modified",)
 
 RESPONSE_LIST_EXTRA_PROPS = {
@@ -386,7 +374,6 @@ RESPONSE_LIST_EXTRA_PROPS = {
         "description": "Only include answers to these questions. Default: all questions.",
     },
 }
-
 
 def response_list_extra_params(
     sort_by: Optional[str] = None,
@@ -407,7 +394,6 @@ def response_list_extra_params(
         }
     )
 
-
 _QUESTION_TYPES = (
     "single_choice",
     "multiple_choice",
@@ -420,7 +406,6 @@ _QUESTION_TYPES = (
 _EMOJI_STYLES = ("star", "smiley", "heart", "thumb")
 
 _LIST_SCHEMA_PROPS = {**DATE_FILTER_PROPS, **RESPONSE_LIST_EXTRA_PROPS}
-
 
 def _list_filters(
     collector_ids,
@@ -462,7 +447,6 @@ def _list_filters(
         **response_list_extra_params(sort_by, sort_order, page_ids, question_ids),
     }
 
-
 # From v1 `tools/surveys.py`.
 _SURVEY_DEFAULT_INCLUDE = "response_count,date_modified,question_count"
 
@@ -484,6 +468,7 @@ _EVENT_TYPES = (
 _OBJECT_TYPES = ("survey", "collector")
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -493,41 +478,28 @@ _OBJECT_TYPES = ("survey", "collector")
 # opt-in overwrite still qualifies.
 # Evidence: POST /contact_lists/{contact_list_id}/contacts/bulk
 @server.tool(
-    name="surveymonkey_add_contacts_bulk",
+    name='surveymonkey_add_contacts_bulk',
     description="Add multiple contacts to a contact list in one call. Each contact needs first_name, last_name, and either email or phone_number.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "contact_list_id": {"type": "string"},
-            "contacts": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "first_name": {"type": "string"},
-                        "last_name": {"type": "string"},
-                        "email": {"type": "string"},
-                        "phone_number": {"type": "string"},
-                        "custom_fields": {"type": "object"},
-                    },
-                    "required": ["first_name", "last_name"],
-                },
-            },
-            "update_existing": {"type": "boolean", "default": False},
-        },
-        "required": ["contact_list_id", "contacts"],
-    }
-)
-async def surveymonkey_add_contacts_bulk(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'contact_list_id': {'type': 'string'},
+                    'contacts': {'type': 'array',
+                                 'items': {'type': 'object',
+                                           'properties': {'first_name': {'type': 'string'},
+                                                          'last_name': {'type': 'string'},
+                                                          'email': {'type': 'string'},
+                                                          'phone_number': {'type': 'string'},
+                                                          'custom_fields': {'type': 'object'}},
+                                           'required': ['first_name', 'last_name']}},
+                    'update_existing': {'type': 'boolean', 'default': False}},
+     'required': ['contact_list_id', 'contacts']})
+async def surveymonkey_add_contacts_bulk(credentials: Dict[str, str],
     contact_list_id: str,
     contacts: List[Dict[str, Any]],
     update_existing: bool = False,
@@ -547,47 +519,36 @@ async def surveymonkey_add_contacts_bulk(
     }
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST, path built at runtime
 @server.tool(
-    name="surveymonkey_add_message_recipients",
+    name='surveymonkey_add_message_recipients',
     description="Add recipients to a not-yet-sent message, from existing contact ids, whole contact lists, or raw contact info (a new contact is created if no existing one matches the email/phone).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "collector_id": {"type": "string"},
-            "message_id": {"type": "string"},
-            "contact_ids": {"type": "array", "items": {"type": "string"}},
-            "contact_list_ids": {"type": "array", "items": {"type": "string"}},
-            "contacts": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "email": {"type": "string"},
-                        "phone_number": {"type": "string"},
-                        "first_name": {"type": "string"},
-                        "last_name": {"type": "string"},
-                    },
-                },
-                "description": "Raw contact info for people not already in the address book.",
-            },
-        },
-        "required": ["collector_id", "message_id"],
-    }
-)
-async def surveymonkey_add_message_recipients(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'collector_id': {'type': 'string'},
+                    'message_id': {'type': 'string'},
+                    'contact_ids': {'type': 'array', 'items': {'type': 'string'}},
+                    'contact_list_ids': {'type': 'array', 'items': {'type': 'string'}},
+                    'contacts': {'type': 'array',
+                                 'items': {'type': 'object',
+                                           'properties': {'email': {'type': 'string'},
+                                                          'phone_number': {'type': 'string'},
+                                                          'first_name': {'type': 'string'},
+                                                          'last_name': {'type': 'string'}}},
+                                 'description': 'Raw contact info for people not already '
+                                                'in the address book.'}},
+     'required': ['collector_id', 'message_id']})
+async def surveymonkey_add_message_recipients(credentials: Dict[str, str],
     collector_id: str,
     message_id: str,
     contact_ids: Optional[List[str]] = None,
@@ -595,7 +556,9 @@ async def surveymonkey_add_message_recipients(
     contacts: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     if not contact_ids and not contact_list_ids and not contacts:
-        raise ValueError("at least one of contact_ids, contact_list_ids, or contacts is required")
+        raise ValueError(
+            "at least one of contact_ids, contact_list_ids, or contacts is required"
+        )
     body = compact(
         {"contact_ids": contact_ids, "contact_list_ids": contact_list_ids, "contacts": contacts}
     )
@@ -614,33 +577,27 @@ async def surveymonkey_add_message_recipients(
     }
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /surveys/{survey_id}/pages
 @server.tool(
-    name="surveymonkey_add_page",
+    name='surveymonkey_add_page',
     description="Add a new, empty page to a survey. Add questions to it afterwards with surveymonkey_add_question, using the returned page id.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "title": {"type": "string"},
-            "description": {"type": "string"},
-        },
-        "required": ["survey_id"],
-    }
-)
-async def surveymonkey_add_page(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'title': {'type': 'string'},
+                    'description': {'type': 'string'}},
+     'required': ['survey_id']})
+async def surveymonkey_add_page(credentials: Dict[str, str],
     survey_id: str,
     title: Optional[str] = None,
     description: Optional[str] = None,
@@ -650,79 +607,59 @@ async def surveymonkey_add_page(
     return {"success": True, "page": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /surveys/{survey_id}/pages/{page_id}/questions
 @server.tool(
-    name="surveymonkey_add_question",
+    name='surveymonkey_add_question',
     description="Add a question to a survey page - the same question types SurveyMonkey's own editor offers. Set `type` first, then fill in what's relevant to it: 'single_choice' (radio buttons - pick one; needs `choices`), 'multiple_choice' (checkboxes - pick any; needs `choices`), 'short_text' (one-line answer box), 'long_text' (paragraph/comment box), 'rating_scale' (a 1..scale_max scale, optionally captioned with low_label/high_label, optionally styled as star/emoji via `style`). `heading` (the question text) is required for all of those. Use type='advanced' with a raw `question` object only for something these five don't cover (matrix menu, demographic, datetime, file upload, slider, quiz scoring, ...) - surveymonkey_search_question_bank gives a ready-made example to adapt for that case.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "page_id": {"type": "string"},
-            "type": {
-                "type": "string",
-                "enum": [
-                    "single_choice",
-                    "multiple_choice",
-                    "short_text",
-                    "long_text",
-                    "rating_scale",
-                    "advanced",
-                ],
-            },
-            "heading": {
-                "type": "string",
-                "description": "The question text. Required for every type except 'advanced'.",
-            },
-            "choices": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Answer options in order. Required for "
-                "single_choice/multiple_choice.",
-            },
-            "scale_max": {
-                "type": "integer",
-                "default": 5,
-                "description": "rating_scale only: number of points, e.g. 5 or 10.",
-            },
-            "low_label": {
-                "type": "string",
-                "description": "rating_scale only: caption for the lowest point.",
-            },
-            "high_label": {
-                "type": "string",
-                "description": "rating_scale only: caption for the highest point.",
-            },
-            "style": {
-                "type": "string",
-                "enum": ["star", "smiley", "heart", "thumb"],
-                "description": "rating_scale only: render as a star/emoji "
-                "rating instead of numbers.",
-            },
-            "required": {"type": "boolean", "default": False},
-            "question": {
-                "type": "object",
-                "description": "type='advanced' only: raw SurveyMonkey "
-                "question body (family, subtype, headings, "
-                "answers, ...).",
-            },
-        },
-        "required": ["survey_id", "page_id", "type"],
-    }
-)
-async def surveymonkey_add_question(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'page_id': {'type': 'string'},
+                    'type': {'type': 'string',
+                             'enum': ['single_choice',
+                                      'multiple_choice',
+                                      'short_text',
+                                      'long_text',
+                                      'rating_scale',
+                                      'advanced']},
+                    'heading': {'type': 'string',
+                                'description': 'The question text. Required for every type '
+                                               "except 'advanced'."},
+                    'choices': {'type': 'array',
+                                'items': {'type': 'string'},
+                                'description': 'Answer options in order. Required for '
+                                               'single_choice/multiple_choice.'},
+                    'scale_max': {'type': 'integer',
+                                  'default': 5,
+                                  'description': 'rating_scale only: number of points, '
+                                                 'e.g. 5 or 10.'},
+                    'low_label': {'type': 'string',
+                                  'description': 'rating_scale only: caption for the '
+                                                 'lowest point.'},
+                    'high_label': {'type': 'string',
+                                   'description': 'rating_scale only: caption for the '
+                                                  'highest point.'},
+                    'style': {'type': 'string',
+                              'enum': ['star', 'smiley', 'heart', 'thumb'],
+                              'description': 'rating_scale only: render as a star/emoji '
+                                             'rating instead of numbers.'},
+                    'required': {'type': 'boolean', 'default': False},
+                    'question': {'type': 'object',
+                                 'description': "type='advanced' only: raw SurveyMonkey "
+                                                'question body (family, subtype, headings, '
+                                                'answers, ...).'}},
+     'required': ['survey_id', 'page_id', 'type']})
+async def surveymonkey_add_question(credentials: Dict[str, str],
     survey_id: str,
     page_id: str,
     type: str,
@@ -794,106 +731,82 @@ async def surveymonkey_add_question(
     return {"success": True, "question": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /surveys/{survey_id}/collectors
 @server.tool(
-    name="surveymonkey_create_collector",
+    name='surveymonkey_create_collector',
     description="Create a new distribution collector for a survey. 'weblink' gives a shareable survey URL; 'email' and 'sms' send invites (compose/send via surveymonkey_create_message and friends); the popup_* types embed the survey on a website. The optional settings cover the same behavior toggles as SurveyMonkey's own collector settings screen (completion redirect, anonymity, password, response limit, ...).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "type": {
-                "type": "string",
-                "enum": [
-                    "weblink",
-                    "email",
-                    "sms",
-                    "popup_invitation",
-                    "embedded_survey",
-                    "popup_survey",
-                ],
-            },
-            "name": {"type": "string", "description": "Collector display name."},
-            "thank_you_message": {"type": "string"},
-            "disqualification_message": {"type": "string"},
-            "disqualification_url": {
-                "type": "string",
-                "description": "Redirect here on disqualification.",
-            },
-            "close_date": {
-                "type": "string",
-                "description": "ISO 8601. Collector auto-closes at this time.",
-            },
-            "closed_page_message": {
-                "type": "string",
-                "description": "Shown to respondents once closed.",
-            },
-            "redirect_url": {
-                "type": "string",
-                "description": "Redirect respondents here on completion.",
-            },
-            "redirect_type": {
-                "type": "string",
-                "enum": ["url", "close", "loop"],
-                "description": "'url' uses redirect_url, 'close' "
-                "closes the tab, 'loop' restarts the "
-                "survey (weblink + "
-                "allow_multiple_responses only).",
-            },
-            "display_survey_results": {
-                "type": "boolean",
-                "description": "Show respondents instant results after they complete the survey.",
-            },
-            "edit_response_type": {
-                "type": "string",
-                "enum": ["until_complete", "never", "always"],
-                "description": "When respondents can edit their submitted response.",
-            },
-            "anonymous_type": {
-                "type": "string",
-                "enum": ["not_anonymous", "partially_anonymous", "fully_anonymous"],
-                "description": "Turns off IP tracking; "
-                "'fully_anonymous' on an email "
-                "collector also strips respondent "
-                "identity.",
-            },
-            "allow_multiple_responses": {
-                "type": "boolean",
-                "description": "Let the same "
-                "browser/device respond "
-                "more than once. Not "
-                "available for email "
-                "collectors.",
-            },
-            "password": {
-                "type": "string",
-                "description": "Require a password to access the survey.",
-            },
-            "sender_email": {
-                "type": "string",
-                "description": "Sender address for email collectors.",
-            },
-            "response_limit": {
-                "type": "integer",
-                "description": "Auto-close after this many responses.",
-            },
-        },
-        "required": ["survey_id", "type"],
-    }
-)
-async def surveymonkey_create_collector(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'type': {'type': 'string',
+                             'enum': ['weblink',
+                                      'email',
+                                      'sms',
+                                      'popup_invitation',
+                                      'embedded_survey',
+                                      'popup_survey']},
+                    'name': {'type': 'string', 'description': 'Collector display name.'},
+                    'thank_you_message': {'type': 'string'},
+                    'disqualification_message': {'type': 'string'},
+                    'disqualification_url': {'type': 'string',
+                                             'description': 'Redirect here on '
+                                                            'disqualification.'},
+                    'close_date': {'type': 'string',
+                                   'description': 'ISO 8601. Collector auto-closes at this '
+                                                  'time.'},
+                    'closed_page_message': {'type': 'string',
+                                            'description': 'Shown to respondents once '
+                                                           'closed.'},
+                    'redirect_url': {'type': 'string',
+                                     'description': 'Redirect respondents here on '
+                                                    'completion.'},
+                    'redirect_type': {'type': 'string',
+                                      'enum': ['url', 'close', 'loop'],
+                                      'description': "'url' uses redirect_url, 'close' "
+                                                     "closes the tab, 'loop' restarts the "
+                                                     'survey (weblink + '
+                                                     'allow_multiple_responses only).'},
+                    'display_survey_results': {'type': 'boolean',
+                                               'description': 'Show respondents instant '
+                                                              'results after they complete '
+                                                              'the survey.'},
+                    'edit_response_type': {'type': 'string',
+                                           'enum': ['until_complete', 'never', 'always'],
+                                           'description': 'When respondents can edit their '
+                                                          'submitted response.'},
+                    'anonymous_type': {'type': 'string',
+                                       'enum': ['not_anonymous',
+                                                'partially_anonymous',
+                                                'fully_anonymous'],
+                                       'description': 'Turns off IP tracking; '
+                                                      "'fully_anonymous' on an email "
+                                                      'collector also strips respondent '
+                                                      'identity.'},
+                    'allow_multiple_responses': {'type': 'boolean',
+                                                 'description': 'Let the same '
+                                                                'browser/device respond '
+                                                                'more than once. Not '
+                                                                'available for email '
+                                                                'collectors.'},
+                    'password': {'type': 'string',
+                                 'description': 'Require a password to access the survey.'},
+                    'sender_email': {'type': 'string',
+                                     'description': 'Sender address for email collectors.'},
+                    'response_limit': {'type': 'integer',
+                                       'description': 'Auto-close after this many '
+                                                      'responses.'}},
+     'required': ['survey_id', 'type']})
+async def surveymonkey_create_collector(credentials: Dict[str, str],
     survey_id: str,
     type: str,
     name: Optional[str] = None,
@@ -934,8 +847,11 @@ async def surveymonkey_create_collector(
             response_limit=response_limit,
         ),
     }
-    data = await request(credentials, "POST", f"/surveys/{survey_id}/collectors", json_body=body)
+    data = await request(
+        credentials, "POST", f"/surveys/{survey_id}/collectors", json_body=body
+    )
     return {"success": True, "collector": data}
+
 
 
 # credential_headers: ['X-Surveymonkey-Access-Token']
@@ -943,21 +859,23 @@ async def surveymonkey_create_collector(
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /contact_lists
 @server.tool(
-    name="surveymonkey_create_contact_list",
+    name='surveymonkey_create_contact_list',
     description="Create a new contact list to hold recipients for email/sms invites.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {"name": {"type": "string"}}})
-async def surveymonkey_create_contact_list(
-    credentials: Dict[str, str], name: Optional[str] = None
+@declare_schema({'type': 'object', 'properties': {'name': {'type': 'string'}}})
+async def surveymonkey_create_contact_list(credentials: Dict[str, str], name: Optional[str] = None
 ) -> Dict[str, Any]:
-    data = await request(credentials, "POST", "/contact_lists", json_body=compact({"name": name}))
+    data = await request(
+        credentials, "POST", "/contact_lists", json_body=compact({"name": name})
+    )
     return {"success": True, "contact_list": data}
+
 
 
 # credential_headers: ['X-Surveymonkey-Access-Token']
@@ -965,18 +883,17 @@ async def surveymonkey_create_contact_list(
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /survey_folders
 @server.tool(
-    name="surveymonkey_create_folder",
+    name='surveymonkey_create_folder',
     description="Create a new survey folder.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {"title": {"type": "string"}}})
-async def surveymonkey_create_folder(
-    credentials: Dict[str, str], title: Optional[str] = None
+@declare_schema({'type': 'object', 'properties': {'title': {'type': 'string'}}})
+async def surveymonkey_create_folder(credentials: Dict[str, str], title: Optional[str] = None
 ) -> Dict[str, Any]:
     data = await request(
         credentials, "POST", "/survey_folders", json_body=compact({"title": title})
@@ -984,40 +901,33 @@ async def surveymonkey_create_folder(
     return {"success": True, "folder": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /collectors/{collector_id}/messages
 @server.tool(
-    name="surveymonkey_create_message",
+    name='surveymonkey_create_message',
     description="Create an invite/reminder/thank_you/sms message for an email or sms collector. Add recipients with surveymonkey_add_message_recipients, then send with surveymonkey_send_message. Custom body_text/body_html must include [SurveyLink], [OptOutLink], [PrivacyLink] and [FooterLink] placeholders - omit them to use SurveyMonkey's default template.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "collector_id": {"type": "string"},
-            "type": {
-                "type": "string",
-                "enum": ["invite", "reminder", "thank_you", "sms"],
-                "default": "invite",
-            },
-            "subject": {"type": "string", "description": "Default: 'We want your opinion'."},
-            "body_text": {"type": "string"},
-            "body_html": {"type": "string"},
-            "is_branding_enabled": {"type": "boolean", "default": True},
-        },
-        "required": ["collector_id"],
-    }
-)
-async def surveymonkey_create_message(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'collector_id': {'type': 'string'},
+                    'type': {'type': 'string',
+                             'enum': ['invite', 'reminder', 'thank_you', 'sms'],
+                             'default': 'invite'},
+                    'subject': {'type': 'string',
+                                'description': "Default: 'We want your opinion'."},
+                    'body_text': {'type': 'string'},
+                    'body_html': {'type': 'string'},
+                    'is_branding_enabled': {'type': 'boolean', 'default': True}},
+     'required': ['collector_id']})
+async def surveymonkey_create_message(credentials: Dict[str, str],
     collector_id: str,
     type: str = "invite",
     subject: Optional[str] = None,
@@ -1042,34 +952,29 @@ async def surveymonkey_create_message(
     return {"success": True, "message": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /surveys
 @server.tool(
-    name="surveymonkey_create_survey",
+    name='surveymonkey_create_survey',
     description="Create a survey. Three mutually exclusive modes: (1) blank survey - just a title, then add pages/questions with surveymonkey_add_page and surveymonkey_add_question; (2) from_template_id - prepopulated from a SurveyMonkey template (see surveymonkey_list_survey_templates); (3) from_survey_id - a copy of an existing survey. A brand-new survey needs at least one page and one question before it can accept responses.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "title": {"type": "string", "description": "Default: 'New Survey'."},
-            "from_template_id": {"type": "string"},
-            "from_survey_id": {"type": "string"},
-            "folder_id": {"type": "string"},
-            "language": {"type": "string", "description": "ISO 639-1 code, default 'en'."},
-        },
-    }
-)
-async def surveymonkey_create_survey(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'title': {'type': 'string', 'description': "Default: 'New Survey'."},
+                    'from_template_id': {'type': 'string'},
+                    'from_survey_id': {'type': 'string'},
+                    'folder_id': {'type': 'string'},
+                    'language': {'type': 'string',
+                                 'description': "ISO 639-1 code, default 'en'."}}})
+async def surveymonkey_create_survey(credentials: Dict[str, str],
     title: Optional[str] = None,
     from_template_id: Optional[str] = None,
     from_survey_id: Optional[str] = None,
@@ -1091,59 +996,46 @@ async def surveymonkey_create_survey(
     return {"success": True, "survey": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /webhooks
 @server.tool(
-    name="surveymonkey_create_webhook",
+    name='surveymonkey_create_webhook',
     description="Subscribe a URL to a SurveyMonkey event, e.g. to push new responses instead of polling. subscription_url must accept a HEAD request returning 200, and must be unique across every webhook in the account regardless of event type. Omit object_type/object_ids for the survey_created event; both are required otherwise.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "name": {"type": "string"},
-            "event_type": {
-                "type": "string",
-                "enum": [
-                    "response_completed",
-                    "response_updated",
-                    "response_disqualified",
-                    "response_created",
-                    "response_deleted",
-                    "response_overquota",
-                    "collector_created",
-                    "collector_updated",
-                    "collector_deleted",
-                    "survey_created",
-                    "survey_updated",
-                    "survey_deleted",
-                ],
-            },
-            "object_type": {
-                "type": "string",
-                "enum": ["survey", "collector"],
-                "description": "Omit for survey_created.",
-            },
-            "object_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Survey or collector ids to filter on. Omit for survey_created.",
-            },
-            "subscription_url": {"type": "string"},
-        },
-        "required": ["name", "event_type", "subscription_url"],
-    }
-)
-async def surveymonkey_create_webhook(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'name': {'type': 'string'},
+                    'event_type': {'type': 'string',
+                                   'enum': ['response_completed',
+                                            'response_updated',
+                                            'response_disqualified',
+                                            'response_created',
+                                            'response_deleted',
+                                            'response_overquota',
+                                            'collector_created',
+                                            'collector_updated',
+                                            'collector_deleted',
+                                            'survey_created',
+                                            'survey_updated',
+                                            'survey_deleted']},
+                    'object_type': {'type': 'string',
+                                    'enum': ['survey', 'collector'],
+                                    'description': 'Omit for survey_created.'},
+                    'object_ids': {'type': 'array',
+                                   'items': {'type': 'string'},
+                                   'description': 'Survey or collector ids to filter on. '
+                                                  'Omit for survey_created.'},
+                    'subscription_url': {'type': 'string'}},
+     'required': ['name', 'event_type', 'subscription_url']})
+async def surveymonkey_create_webhook(credentials: Dict[str, str],
     name: str,
     event_type: str,
     subscription_url: str,
@@ -1174,32 +1066,29 @@ async def surveymonkey_create_webhook(
     return {"success": True, "webhook": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /collectors/{collector_id}
 @server.tool(
-    name="surveymonkey_delete_collector",
+    name='surveymonkey_delete_collector',
     description="PERMANENTLY delete a collector. This stops it from collecting further responses and removes its distribution link - only call this when the user has explicitly confirmed they want it deleted.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {"collector_id": {"type": "string"}},
-        "required": ["collector_id"],
-    }
-)
-async def surveymonkey_delete_collector(
-    credentials: Dict[str, str], collector_id: str
+@declare_schema({'type': 'object',
+     'properties': {'collector_id': {'type': 'string'}},
+     'required': ['collector_id']})
+async def surveymonkey_delete_collector(credentials: Dict[str, str], collector_id: str
 ) -> Dict[str, Any]:
     await request(credentials, "DELETE", f"/collectors/{collector_id}")
     return {"success": True, "deleted_collector_id": collector_id}
+
 
 
 # credential_headers: ['X-Surveymonkey-Access-Token']
@@ -1207,27 +1096,23 @@ async def surveymonkey_delete_collector(
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /surveys/{survey_id}/pages/{page_id}
 @server.tool(
-    name="surveymonkey_delete_page",
+    name='surveymonkey_delete_page',
     description="PERMANENTLY delete a page and every question on it. This cannot be undone - only call this when the user has explicitly confirmed, not as a cleanup step you decide on.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {"survey_id": {"type": "string"}, "page_id": {"type": "string"}},
-        "required": ["survey_id", "page_id"],
-    }
-)
-async def surveymonkey_delete_page(
-    credentials: Dict[str, str], survey_id: str, page_id: str
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'}, 'page_id': {'type': 'string'}},
+     'required': ['survey_id', 'page_id']})
+async def surveymonkey_delete_page(credentials: Dict[str, str], survey_id: str, page_id: str
 ) -> Dict[str, Any]:
     await request(credentials, "DELETE", f"/surveys/{survey_id}/pages/{page_id}")
     return {"success": True, "deleted_page_id": page_id}
+
 
 
 # credential_headers: ['X-Surveymonkey-Access-Token']
@@ -1235,28 +1120,21 @@ async def surveymonkey_delete_page(
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE, path built at runtime
 @server.tool(
-    name="surveymonkey_delete_question",
+    name='surveymonkey_delete_question',
     description="PERMANENTLY delete a question. This cannot be undone - only call this when the user has explicitly confirmed, not as a cleanup step you decide on your own.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "page_id": {"type": "string"},
-            "question_id": {"type": "string"},
-        },
-        "required": ["survey_id", "page_id", "question_id"],
-    }
-)
-async def surveymonkey_delete_question(
-    credentials: Dict[str, str], survey_id: str, page_id: str, question_id: str
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'page_id': {'type': 'string'},
+                    'question_id': {'type': 'string'}},
+     'required': ['survey_id', 'page_id', 'question_id']})
+async def surveymonkey_delete_question(credentials: Dict[str, str], survey_id: str, page_id: str, question_id: str
 ) -> Dict[str, Any]:
     await request(
         credentials, "DELETE", f"/surveys/{survey_id}/pages/{page_id}/questions/{question_id}"
@@ -1264,26 +1142,29 @@ async def surveymonkey_delete_question(
     return {"success": True, "deleted_question_id": question_id}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /surveys/{survey_id}
 @server.tool(
-    name="surveymonkey_delete_survey",
+    name='surveymonkey_delete_survey',
     description="PERMANENTLY delete a survey, including its pages, questions, and all collected responses. This cannot be undone - only call this when the user has explicitly confirmed they want the survey deleted, not as a cleanup step you decide on your own.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {"type": "object", "properties": {"survey_id": {"type": "string"}}, "required": ["survey_id"]}
-)
-async def surveymonkey_delete_survey(credentials: Dict[str, str], survey_id: str) -> Dict[str, Any]:
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'}},
+     'required': ['survey_id']})
+async def surveymonkey_delete_survey(credentials: Dict[str, str], survey_id: str
+) -> Dict[str, Any]:
     await request(credentials, "DELETE", f"/surveys/{survey_id}")
     return {"success": True, "deleted_survey_id": survey_id}
+
 
 
 # credential_headers: ['X-Surveymonkey-Access-Token']
@@ -1291,23 +1172,23 @@ async def surveymonkey_delete_survey(credentials: Dict[str, str], survey_id: str
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /webhooks/{webhook_id}
 @server.tool(
-    name="surveymonkey_delete_webhook",
+    name='surveymonkey_delete_webhook',
     description="Delete a webhook subscription.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {"type": "object", "properties": {"webhook_id": {"type": "string"}}, "required": ["webhook_id"]}
-)
-async def surveymonkey_delete_webhook(
-    credentials: Dict[str, str], webhook_id: str
+@declare_schema({'type': 'object',
+     'properties': {'webhook_id': {'type': 'string'}},
+     'required': ['webhook_id']})
+async def surveymonkey_delete_webhook(credentials: Dict[str, str], webhook_id: str
 ) -> Dict[str, Any]:
     await request(credentials, "DELETE", f"/webhooks/{webhook_id}")
     return {"success": True, "deleted_webhook_id": webhook_id}
+
 
 
 # credential_headers: ['X-Surveymonkey-Access-Token']
@@ -1315,24 +1196,19 @@ async def surveymonkey_delete_webhook(
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /collectors/{collector_id}/messages/{message_id}/stats
 @server.tool(
-    name="surveymonkey_get_message_stats",
+    name='surveymonkey_get_message_stats',
     description="Get delivery/open/click and response stats for one message, or omit message_id for combined stats across every message sent from the collector.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {"collector_id": {"type": "string"}, "message_id": {"type": "string"}},
-        "required": ["collector_id"],
-    }
-)
-async def surveymonkey_get_message_stats(
-    credentials: Dict[str, str], collector_id: str, message_id: Optional[str] = None
+@declare_schema({'type': 'object',
+     'properties': {'collector_id': {'type': 'string'}, 'message_id': {'type': 'string'}},
+     'required': ['collector_id']})
+async def surveymonkey_get_message_stats(credentials: Dict[str, str], collector_id: str, message_id: Optional[str] = None
 ) -> Dict[str, Any]:
     path = (
         f"/collectors/{collector_id}/messages/{message_id}/stats"
@@ -1343,37 +1219,30 @@ async def surveymonkey_get_message_stats(
     return {"success": True, "stats": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys/{survey_id}/responses/{response_id}/details
 @server.tool(
-    name="surveymonkey_get_response_detail",
+    name='surveymonkey_get_response_detail',
     description="Fetch one full response (every question's answers) by response id.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "response_id": {"type": "string"},
-            "simple": {
-                "type": "boolean",
-                "default": True,
-                "description": "Include question/answer text, not just ids.",
-            },
-        },
-        "required": ["survey_id", "response_id"],
-    }
-)
-async def surveymonkey_get_response_detail(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'response_id': {'type': 'string'},
+                    'simple': {'type': 'boolean',
+                               'default': True,
+                               'description': 'Include question/answer text, not just '
+                                              'ids.'}},
+     'required': ['survey_id', 'response_id']})
+async def surveymonkey_get_response_detail(credentials: Dict[str, str],
     survey_id: str,
     response_id: str,
     simple: bool = True,
@@ -1387,86 +1256,71 @@ async def surveymonkey_get_response_detail(
     return {"success": True, "response": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys/{survey_id}/rollups
 @server.tool(
-    name="surveymonkey_get_response_summary",
+    name='surveymonkey_get_response_summary',
     description="Get per-question aggregate rollups for a survey: answered/skipped counts, per-choice counts, and basic stats (mean/median/min/max) for close-ended questions. Cheaper than pulling every response when only aggregate numbers are needed, e.g. 'how did the NPS survey do'. Supports the same filters as surveymonkey_list_responses (status, dates, respondent identity, time spent).",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "collector_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Only include responses from these collector ids.",
-            },
-            "status": {
-                "type": "string",
-                "enum": ["completed", "partial", "overquota", "disqualified"],
-            },
-            "start_created_at": {
-                "type": "string",
-                "description": "ISO 8601. Response started after this.",
-            },
-            "end_created_at": {
-                "type": "string",
-                "description": "ISO 8601. Response started before this.",
-            },
-            "start_modified_at": {
-                "type": "string",
-                "description": "ISO 8601. Response last modified after this.",
-            },
-            "end_modified_at": {
-                "type": "string",
-                "description": "ISO 8601. Response last modified before this.",
-            },
-            "email": {
-                "type": "string",
-                "description": "Filter to one respondent's email (email collectors only).",
-            },
-            "first_name": {
-                "type": "string",
-                "description": "Filter by respondent first name (email collectors only).",
-            },
-            "last_name": {
-                "type": "string",
-                "description": "Filter by respondent last name (email collectors only).",
-            },
-            "ip": {"type": "string", "description": "Filter to responses from this IP address."},
-            "custom": {
-                "type": "string",
-                "description": "Filter by SurveyMonkey's custom_value field on the response.",
-            },
-            "total_time_min": {
-                "type": "integer",
-                "description": "Only responses that took at least this long.",
-            },
-            "total_time_max": {
-                "type": "integer",
-                "description": "Only responses that took at most this long.",
-            },
-            "total_time_units": {
-                "type": "string",
-                "enum": ["second", "minute", "hour"],
-                "description": "Unit for total_time_min/total_time_max. Default seconds.",
-            },
-        },
-        "required": ["survey_id"],
-    }
-)
-async def surveymonkey_get_response_summary(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'collector_ids': {'type': 'array',
+                                      'items': {'type': 'string'},
+                                      'description': 'Only include responses from these '
+                                                     'collector ids.'},
+                    'status': {'type': 'string',
+                               'enum': ['completed',
+                                        'partial',
+                                        'overquota',
+                                        'disqualified']},
+                    'start_created_at': {'type': 'string',
+                                         'description': 'ISO 8601. Response started after '
+                                                        'this.'},
+                    'end_created_at': {'type': 'string',
+                                       'description': 'ISO 8601. Response started before '
+                                                      'this.'},
+                    'start_modified_at': {'type': 'string',
+                                          'description': 'ISO 8601. Response last modified '
+                                                         'after this.'},
+                    'end_modified_at': {'type': 'string',
+                                        'description': 'ISO 8601. Response last modified '
+                                                       'before this.'},
+                    'email': {'type': 'string',
+                              'description': "Filter to one respondent's email (email "
+                                             'collectors only).'},
+                    'first_name': {'type': 'string',
+                                   'description': 'Filter by respondent first name (email '
+                                                  'collectors only).'},
+                    'last_name': {'type': 'string',
+                                  'description': 'Filter by respondent last name (email '
+                                                 'collectors only).'},
+                    'ip': {'type': 'string',
+                           'description': 'Filter to responses from this IP address.'},
+                    'custom': {'type': 'string',
+                               'description': "Filter by SurveyMonkey's custom_value field "
+                                              'on the response.'},
+                    'total_time_min': {'type': 'integer',
+                                       'description': 'Only responses that took at least '
+                                                      'this long.'},
+                    'total_time_max': {'type': 'integer',
+                                       'description': 'Only responses that took at most '
+                                                      'this long.'},
+                    'total_time_units': {'type': 'string',
+                                         'enum': ['second', 'minute', 'hour'],
+                                         'description': 'Unit for '
+                                                        'total_time_min/total_time_max. '
+                                                        'Default seconds.'}},
+     'required': ['survey_id']})
+async def surveymonkey_get_response_summary(credentials: Dict[str, str],
     survey_id: str,
     collector_ids: Optional[List[str]] = None,
     status: Optional[str] = None,
@@ -1503,105 +1357,89 @@ async def surveymonkey_get_response_summary(
     return {"success": True, "questions": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys/{survey_id}/responses/bulk
 @server.tool(
-    name="surveymonkey_get_responses_bulk",
+    name='surveymonkey_get_responses_bulk',
     description="Fetch full responses (every question's answers) for a survey in one call. SurveyMonkey caps per_page at 100 for this endpoint - page through with increasing `page` for surveys with more responses than that. Set simple=true to include question/answer TEXT alongside ids. Supports the same filters as surveymonkey_list_responses.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "collector_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Only include responses from these collector ids.",
-            },
-            "status": {
-                "type": "string",
-                "enum": ["completed", "partial", "overquota", "disqualified"],
-            },
-            "start_created_at": {
-                "type": "string",
-                "description": "ISO 8601. Response started after this.",
-            },
-            "end_created_at": {
-                "type": "string",
-                "description": "ISO 8601. Response started before this.",
-            },
-            "start_modified_at": {
-                "type": "string",
-                "description": "ISO 8601. Response last modified after this.",
-            },
-            "end_modified_at": {
-                "type": "string",
-                "description": "ISO 8601. Response last modified before this.",
-            },
-            "email": {
-                "type": "string",
-                "description": "Filter to one respondent's email (email collectors only).",
-            },
-            "first_name": {
-                "type": "string",
-                "description": "Filter by respondent first name (email collectors only).",
-            },
-            "last_name": {
-                "type": "string",
-                "description": "Filter by respondent last name (email collectors only).",
-            },
-            "ip": {"type": "string", "description": "Filter to responses from this IP address."},
-            "custom": {
-                "type": "string",
-                "description": "Filter by SurveyMonkey's custom_value field on the response.",
-            },
-            "total_time_min": {
-                "type": "integer",
-                "description": "Only responses that took at least this long.",
-            },
-            "total_time_max": {
-                "type": "integer",
-                "description": "Only responses that took at most this long.",
-            },
-            "total_time_units": {
-                "type": "string",
-                "enum": ["second", "minute", "hour"],
-                "description": "Unit for total_time_min/total_time_max. Default seconds.",
-            },
-            "sort_by": {"type": "string", "enum": ["date_modified"]},
-            "sort_order": {"type": "string", "enum": ["ASC", "DESC"]},
-            "page_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Only include answers from these survey pages. Default: all pages.",
-            },
-            "question_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Only include answers to these questions. Default: all questions.",
-            },
-            "simple": {
-                "type": "boolean",
-                "default": True,
-                "description": "Include question/answer text, not just ids.",
-            },
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50, "description": "Max 100."},
-        },
-        "required": ["survey_id"],
-    }
-)
-async def surveymonkey_get_responses_bulk(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'collector_ids': {'type': 'array',
+                                      'items': {'type': 'string'},
+                                      'description': 'Only include responses from these '
+                                                     'collector ids.'},
+                    'status': {'type': 'string',
+                               'enum': ['completed',
+                                        'partial',
+                                        'overquota',
+                                        'disqualified']},
+                    'start_created_at': {'type': 'string',
+                                         'description': 'ISO 8601. Response started after '
+                                                        'this.'},
+                    'end_created_at': {'type': 'string',
+                                       'description': 'ISO 8601. Response started before '
+                                                      'this.'},
+                    'start_modified_at': {'type': 'string',
+                                          'description': 'ISO 8601. Response last modified '
+                                                         'after this.'},
+                    'end_modified_at': {'type': 'string',
+                                        'description': 'ISO 8601. Response last modified '
+                                                       'before this.'},
+                    'email': {'type': 'string',
+                              'description': "Filter to one respondent's email (email "
+                                             'collectors only).'},
+                    'first_name': {'type': 'string',
+                                   'description': 'Filter by respondent first name (email '
+                                                  'collectors only).'},
+                    'last_name': {'type': 'string',
+                                  'description': 'Filter by respondent last name (email '
+                                                 'collectors only).'},
+                    'ip': {'type': 'string',
+                           'description': 'Filter to responses from this IP address.'},
+                    'custom': {'type': 'string',
+                               'description': "Filter by SurveyMonkey's custom_value field "
+                                              'on the response.'},
+                    'total_time_min': {'type': 'integer',
+                                       'description': 'Only responses that took at least '
+                                                      'this long.'},
+                    'total_time_max': {'type': 'integer',
+                                       'description': 'Only responses that took at most '
+                                                      'this long.'},
+                    'total_time_units': {'type': 'string',
+                                         'enum': ['second', 'minute', 'hour'],
+                                         'description': 'Unit for '
+                                                        'total_time_min/total_time_max. '
+                                                        'Default seconds.'},
+                    'sort_by': {'type': 'string', 'enum': ['date_modified']},
+                    'sort_order': {'type': 'string', 'enum': ['ASC', 'DESC']},
+                    'page_ids': {'type': 'array',
+                                 'items': {'type': 'string'},
+                                 'description': 'Only include answers from these survey '
+                                                'pages. Default: all pages.'},
+                    'question_ids': {'type': 'array',
+                                     'items': {'type': 'string'},
+                                     'description': 'Only include answers to these '
+                                                    'questions. Default: all questions.'},
+                    'simple': {'type': 'boolean',
+                               'default': True,
+                               'description': 'Include question/answer text, not just '
+                                              'ids.'},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer',
+                                 'default': 50,
+                                 'description': 'Max 100.'}},
+     'required': ['survey_id']})
+async def surveymonkey_get_responses_bulk(credentials: Dict[str, str],
     survey_id: str,
     collector_ids: Optional[List[str]] = None,
     status: Optional[str] = None,
@@ -1652,7 +1490,9 @@ async def surveymonkey_get_responses_bulk(
         "page": page,
         "per_page": per_page,
     }
-    data = await request(credentials, "GET", f"/surveys/{survey_id}/responses/bulk", params=params)
+    data = await request(
+        credentials, "GET", f"/surveys/{survey_id}/responses/bulk", params=params
+    )
     return {
         "success": True,
         "total": data.get("total"),
@@ -1661,37 +1501,31 @@ async def surveymonkey_get_responses_bulk(
     }
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys/{survey_id}/details
 @server.tool(
-    name="surveymonkey_get_survey_details",
+    name='surveymonkey_get_survey_details',
     description="Get a survey's full structure: title, response_count, and every page and question with its answer choice ids. Call this before reading responses so question/choice ids returned by response tools can be matched to their text.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {
-                "type": "string",
-                "description": "Survey id from surveymonkey_list_surveys.",
-            }
-        },
-        "required": ["survey_id"],
-    }
-)
-async def surveymonkey_get_survey_details(
-    credentials: Dict[str, str], survey_id: str
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string',
+                                  'description': 'Survey id from '
+                                                 'surveymonkey_list_surveys.'}},
+     'required': ['survey_id']})
+async def surveymonkey_get_survey_details(credentials: Dict[str, str], survey_id: str
 ) -> Dict[str, Any]:
     data = await request(credentials, "GET", f"/surveys/{survey_id}/details")
     return {"success": True, "survey": data}
+
 
 
 # credential_headers: ['X-Surveymonkey-Access-Token']
@@ -1699,42 +1533,31 @@ async def surveymonkey_get_survey_details(
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys/{survey_id}/collectors
 @server.tool(
-    name="surveymonkey_list_collectors",
+    name='surveymonkey_list_collectors',
     description="List the distribution collectors for a survey (weblink, email, sms, popup), each with its status, url and response_count.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "name": {"type": "string", "description": "Filter by collector name."},
-            "start_date": {
-                "type": "string",
-                "description": "ISO 8601. Only collectors created after this.",
-            },
-            "end_date": {
-                "type": "string",
-                "description": "ISO 8601. Only collectors created before this.",
-            },
-            "sort_by": {
-                "type": "string",
-                "enum": ["id", "date_modified", "type", "status", "name"],
-            },
-            "sort_order": {"type": "string", "enum": ["ASC", "DESC"]},
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-        "required": ["survey_id"],
-    }
-)
-async def surveymonkey_list_collectors(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'name': {'type': 'string', 'description': 'Filter by collector name.'},
+                    'start_date': {'type': 'string',
+                                   'description': 'ISO 8601. Only collectors created after '
+                                                  'this.'},
+                    'end_date': {'type': 'string',
+                                 'description': 'ISO 8601. Only collectors created before '
+                                                'this.'},
+                    'sort_by': {'type': 'string',
+                                'enum': ['id', 'date_modified', 'type', 'status', 'name']},
+                    'sort_order': {'type': 'string', 'enum': ['ASC', 'DESC']},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}},
+     'required': ['survey_id']})
+async def surveymonkey_list_collectors(credentials: Dict[str, str],
     survey_id: str,
     name: Optional[str] = None,
     start_date: Optional[str] = None,
@@ -1769,31 +1592,25 @@ async def surveymonkey_list_collectors(
     }
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /contact_fields
 @server.tool(
-    name="surveymonkey_list_contact_fields",
+    name='surveymonkey_list_contact_fields',
     description="List this account's custom contact field labels (e.g. field id '1' -> label 'Company'). Call this before reading/writing `custom_fields` on a contact - the numbered keys ('1', '2', ...) are meaningless without their labels, which are account-specific and set up in SurveyMonkey's contact settings.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-    }
-)
-async def surveymonkey_list_contact_fields(
-    credentials: Dict[str, str], page: int = 1, per_page: int = 50
+@declare_schema({'type': 'object',
+     'properties': {'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}}})
+async def surveymonkey_list_contact_fields(credentials: Dict[str, str], page: int = 1, per_page: int = 50
 ) -> Dict[str, Any]:
     data = await request(
         credentials,
@@ -1804,31 +1621,25 @@ async def surveymonkey_list_contact_fields(
     return {"success": True, "fields": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /contact_lists
 @server.tool(
-    name="surveymonkey_list_contact_lists",
+    name='surveymonkey_list_contact_lists',
     description="List contact lists in the account.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-    }
-)
-async def surveymonkey_list_contact_lists(
-    credentials: Dict[str, str], page: int = 1, per_page: int = 50
+@declare_schema({'type': 'object',
+     'properties': {'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}}})
+async def surveymonkey_list_contact_lists(credentials: Dict[str, str], page: int = 1, per_page: int = 50
 ) -> Dict[str, Any]:
     data = await request(
         credentials,
@@ -1839,44 +1650,50 @@ async def surveymonkey_list_contact_lists(
     return {"success": True, "total": data.get("total"), "contact_lists": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /contact_lists/{contact_list_id}/contacts
 @server.tool(
-    name="surveymonkey_list_contacts",
+    name='surveymonkey_list_contacts',
     description="List contacts in a contact list. search+search_by find contacts by a field value; sort_by+sort_order order the results. Both accept a custom field slot ('1'..'6') instead of a built-in field - see surveymonkey_list_contact_fields for what those slots mean in this account.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "contact_list_id": {"type": "string"},
-            "status": {"type": "string", "enum": ["active", "optout", "bounced"]},
-            "search": {"type": "string"},
-            "search_by": {
-                "type": "string",
-                "enum": ["email", "first_name", "last_name", "1", "2", "3", "4", "5", "6"],
-            },
-            "sort_by": {
-                "type": "string",
-                "enum": ["email", "first_name", "last_name", "1", "2", "3", "4", "5", "6"],
-            },
-            "sort_order": {"type": "string", "enum": ["ASC", "DESC"]},
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-        "required": ["contact_list_id"],
-    }
-)
-async def surveymonkey_list_contacts(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'contact_list_id': {'type': 'string'},
+                    'status': {'type': 'string', 'enum': ['active', 'optout', 'bounced']},
+                    'search': {'type': 'string'},
+                    'search_by': {'type': 'string',
+                                  'enum': ['email',
+                                           'first_name',
+                                           'last_name',
+                                           '1',
+                                           '2',
+                                           '3',
+                                           '4',
+                                           '5',
+                                           '6']},
+                    'sort_by': {'type': 'string',
+                                'enum': ['email',
+                                         'first_name',
+                                         'last_name',
+                                         '1',
+                                         '2',
+                                         '3',
+                                         '4',
+                                         '5',
+                                         '6']},
+                    'sort_order': {'type': 'string', 'enum': ['ASC', 'DESC']},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}},
+     'required': ['contact_list_id']})
+async def surveymonkey_list_contacts(credentials: Dict[str, str],
     contact_list_id: str,
     status: Optional[str] = None,
     search: Optional[str] = None,
@@ -1911,31 +1728,25 @@ async def surveymonkey_list_contacts(
     return {"success": True, "total": data.get("total"), "contacts": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /survey_folders
 @server.tool(
-    name="surveymonkey_list_folders",
+    name='surveymonkey_list_folders',
     description="List survey folders in the account.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-    }
-)
-async def surveymonkey_list_folders(
-    credentials: Dict[str, str], page: int = 1, per_page: int = 50
+@declare_schema({'type': 'object',
+     'properties': {'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}}})
+async def surveymonkey_list_folders(credentials: Dict[str, str], page: int = 1, per_page: int = 50
 ) -> Dict[str, Any]:
     data = await request(
         credentials,
@@ -1946,33 +1757,27 @@ async def surveymonkey_list_folders(
     return {"success": True, "total": data.get("total"), "folders": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys/{survey_id}/pages
 @server.tool(
-    name="surveymonkey_list_pages",
+    name='surveymonkey_list_pages',
     description="List the pages on a survey, with question_count per page.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-        "required": ["survey_id"],
-    }
-)
-async def surveymonkey_list_pages(
-    credentials: Dict[str, str], survey_id: str, page: int = 1, per_page: int = 50
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}},
+     'required': ['survey_id']})
+async def surveymonkey_list_pages(credentials: Dict[str, str], survey_id: str, page: int = 1, per_page: int = 50
 ) -> Dict[str, Any]:
     data = await request(
         credentials,
@@ -1983,34 +1788,28 @@ async def surveymonkey_list_pages(
     return {"success": True, "total": data.get("total"), "pages": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys/{survey_id}/pages/{page_id}/questions
 @server.tool(
-    name="surveymonkey_list_questions",
+    name='surveymonkey_list_questions',
     description="List the questions on a survey page (heading, id, position - not full detail).",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "page_id": {"type": "string"},
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-        "required": ["survey_id", "page_id"],
-    }
-)
-async def surveymonkey_list_questions(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'page_id': {'type': 'string'},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}},
+     'required': ['survey_id', 'page_id']})
+async def surveymonkey_list_questions(credentials: Dict[str, str],
     survey_id: str,
     page_id: str,
     page: int = 1,
@@ -2025,53 +1824,41 @@ async def surveymonkey_list_questions(
     return {"success": True, "total": data.get("total"), "questions": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /collectors/{collector_id}/recipients
 @server.tool(
-    name="surveymonkey_list_recipients",
+    name='surveymonkey_list_recipients',
     description="List individual recipients of a collector's invites, with their response/mail status - who has completed, partially completed, or not responded, and whether their invite was sent/bounced. Requests survey_response_status and mail_status by default; SurveyMonkey only returns fields you explicitly ask for via `include`.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "collector_id": {"type": "string"},
-            "include": {
-                "type": "array",
-                "items": {
-                    "type": "string",
-                    "enum": [
-                        "survey_response_status",
-                        "mail_status",
-                        "custom_fields",
-                        "remove_link",
-                        "extra_fields",
-                        "survey_link",
-                    ],
-                },
-                "description": "Fields to include per recipient. Default: "
-                "survey_response_status, mail_status. "
-                "Options: ('survey_response_status', "
-                "'mail_status', 'custom_fields', "
-                "'remove_link', 'extra_fields', "
-                "'survey_link').",
-            },
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-        "required": ["collector_id"],
-    }
-)
-async def surveymonkey_list_recipients(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'collector_id': {'type': 'string'},
+                    'include': {'type': 'array',
+                                'items': {'type': 'string',
+                                          'enum': ['survey_response_status',
+                                                   'mail_status',
+                                                   'custom_fields',
+                                                   'remove_link',
+                                                   'extra_fields',
+                                                   'survey_link']},
+                                'description': 'Fields to include per recipient. Default: '
+                                               'survey_response_status, mail_status. '
+                                               "Options: ('survey_response_status', "
+                                               "'mail_status', 'custom_fields', "
+                                               "'remove_link', 'extra_fields', "
+                                               "'survey_link')."},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}},
+     'required': ['collector_id']})
+async def surveymonkey_list_recipients(credentials: Dict[str, str],
     collector_id: str,
     include=None,
     page: int = 1,
@@ -2080,7 +1867,9 @@ async def surveymonkey_list_recipients(
     fields = include or ["survey_response_status", "mail_status"]
     bad = [f for f in fields if f not in _INCLUDE_FIELDS]
     if bad:
-        raise ValueError(f"include contains unknown field(s) {bad}; must be from {_INCLUDE_FIELDS}")
+        raise ValueError(
+            f"include contains unknown field(s) {bad}; must be from {_INCLUDE_FIELDS}"
+        )
     params = compact({"include": ",".join(fields), "page": page, "per_page": per_page})
     data = await request(
         credentials, "GET", f"/collectors/{collector_id}/recipients", params=params
@@ -2088,100 +1877,83 @@ async def surveymonkey_list_recipients(
     return {"success": True, "total": data.get("total"), "recipients": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys/{survey_id}/responses
 @server.tool(
-    name="surveymonkey_list_responses",
+    name='surveymonkey_list_responses',
     description="List response ids for a survey (lightweight - id and href only, no answers). Use to count/filter responses before pulling full detail with surveymonkey_get_responses_bulk or surveymonkey_get_response_detail. Supports the full filter set: status, date range (created or modified), respondent identity (email collectors only), time spent, and sorting.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "collector_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Only include responses from these collector ids.",
-            },
-            "status": {
-                "type": "string",
-                "enum": ["completed", "partial", "overquota", "disqualified"],
-            },
-            "start_created_at": {
-                "type": "string",
-                "description": "ISO 8601. Response started after this.",
-            },
-            "end_created_at": {
-                "type": "string",
-                "description": "ISO 8601. Response started before this.",
-            },
-            "start_modified_at": {
-                "type": "string",
-                "description": "ISO 8601. Response last modified after this.",
-            },
-            "end_modified_at": {
-                "type": "string",
-                "description": "ISO 8601. Response last modified before this.",
-            },
-            "email": {
-                "type": "string",
-                "description": "Filter to one respondent's email (email collectors only).",
-            },
-            "first_name": {
-                "type": "string",
-                "description": "Filter by respondent first name (email collectors only).",
-            },
-            "last_name": {
-                "type": "string",
-                "description": "Filter by respondent last name (email collectors only).",
-            },
-            "ip": {"type": "string", "description": "Filter to responses from this IP address."},
-            "custom": {
-                "type": "string",
-                "description": "Filter by SurveyMonkey's custom_value field on the response.",
-            },
-            "total_time_min": {
-                "type": "integer",
-                "description": "Only responses that took at least this long.",
-            },
-            "total_time_max": {
-                "type": "integer",
-                "description": "Only responses that took at most this long.",
-            },
-            "total_time_units": {
-                "type": "string",
-                "enum": ["second", "minute", "hour"],
-                "description": "Unit for total_time_min/total_time_max. Default seconds.",
-            },
-            "sort_by": {"type": "string", "enum": ["date_modified"]},
-            "sort_order": {"type": "string", "enum": ["ASC", "DESC"]},
-            "page_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Only include answers from these survey pages. Default: all pages.",
-            },
-            "question_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Only include answers to these questions. Default: all questions.",
-            },
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-        "required": ["survey_id"],
-    }
-)
-async def surveymonkey_list_responses(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'collector_ids': {'type': 'array',
+                                      'items': {'type': 'string'},
+                                      'description': 'Only include responses from these '
+                                                     'collector ids.'},
+                    'status': {'type': 'string',
+                               'enum': ['completed',
+                                        'partial',
+                                        'overquota',
+                                        'disqualified']},
+                    'start_created_at': {'type': 'string',
+                                         'description': 'ISO 8601. Response started after '
+                                                        'this.'},
+                    'end_created_at': {'type': 'string',
+                                       'description': 'ISO 8601. Response started before '
+                                                      'this.'},
+                    'start_modified_at': {'type': 'string',
+                                          'description': 'ISO 8601. Response last modified '
+                                                         'after this.'},
+                    'end_modified_at': {'type': 'string',
+                                        'description': 'ISO 8601. Response last modified '
+                                                       'before this.'},
+                    'email': {'type': 'string',
+                              'description': "Filter to one respondent's email (email "
+                                             'collectors only).'},
+                    'first_name': {'type': 'string',
+                                   'description': 'Filter by respondent first name (email '
+                                                  'collectors only).'},
+                    'last_name': {'type': 'string',
+                                  'description': 'Filter by respondent last name (email '
+                                                 'collectors only).'},
+                    'ip': {'type': 'string',
+                           'description': 'Filter to responses from this IP address.'},
+                    'custom': {'type': 'string',
+                               'description': "Filter by SurveyMonkey's custom_value field "
+                                              'on the response.'},
+                    'total_time_min': {'type': 'integer',
+                                       'description': 'Only responses that took at least '
+                                                      'this long.'},
+                    'total_time_max': {'type': 'integer',
+                                       'description': 'Only responses that took at most '
+                                                      'this long.'},
+                    'total_time_units': {'type': 'string',
+                                         'enum': ['second', 'minute', 'hour'],
+                                         'description': 'Unit for '
+                                                        'total_time_min/total_time_max. '
+                                                        'Default seconds.'},
+                    'sort_by': {'type': 'string', 'enum': ['date_modified']},
+                    'sort_order': {'type': 'string', 'enum': ['ASC', 'DESC']},
+                    'page_ids': {'type': 'array',
+                                 'items': {'type': 'string'},
+                                 'description': 'Only include answers from these survey '
+                                                'pages. Default: all pages.'},
+                    'question_ids': {'type': 'array',
+                                     'items': {'type': 'string'},
+                                     'description': 'Only include answers to these '
+                                                    'questions. Default: all questions.'},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}},
+     'required': ['survey_id']})
+async def surveymonkey_list_responses(credentials: Dict[str, str],
     survey_id: str,
     collector_ids: Optional[List[str]] = None,
     status: Optional[str] = None,
@@ -2237,38 +2009,31 @@ async def surveymonkey_list_responses(
     }
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /survey_templates
 @server.tool(
-    name="surveymonkey_list_survey_templates",
+    name='surveymonkey_list_survey_templates',
     description="List SurveyMonkey's built-in survey templates. Template ids can be passed as from_template_id to surveymonkey_create_survey to bootstrap a pre-built survey instead of authoring pages/questions from scratch.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "category": {
-                "type": "string",
-                "description": "Filter by category id (see "
-                "survey_categories in SurveyMonkey's "
-                "docs).",
-            },
-            "language": {"type": "string", "description": "ISO 639-1 code, default 'en'."},
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-    }
-)
-async def surveymonkey_list_survey_templates(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'category': {'type': 'string',
+                                 'description': 'Filter by category id (see '
+                                                "survey_categories in SurveyMonkey's "
+                                                'docs).'},
+                    'language': {'type': 'string',
+                                 'description': "ISO 639-1 code, default 'en'."},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}}})
+async def surveymonkey_list_survey_templates(credentials: Dict[str, str],
     category: Optional[str] = None,
     language: Optional[str] = None,
     page: int = 1,
@@ -2281,35 +2046,34 @@ async def surveymonkey_list_survey_templates(
     return {"success": True, "total": data.get("total"), "templates": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /surveys
 @server.tool(
-    name="surveymonkey_list_surveys",
+    name='surveymonkey_list_surveys',
     description="List surveys in the connected SurveyMonkey account. Returns id, title, response_count, question_count and date_modified per survey so an agent can find the right survey by name before pulling its responses.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "title": {"type": "string", "description": "Filter by (partial) survey title."},
-            "folder_id": {"type": "string", "description": "Only return surveys in this folder."},
-            "sort_by": {"type": "string", "enum": ["title", "date_modified", "num_responses"]},
-            "sort_order": {"type": "string", "enum": ["ASC", "DESC"]},
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50, "description": "Max 1000."},
-        },
-    }
-)
-async def surveymonkey_list_surveys(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'title': {'type': 'string',
+                              'description': 'Filter by (partial) survey title.'},
+                    'folder_id': {'type': 'string',
+                                  'description': 'Only return surveys in this folder.'},
+                    'sort_by': {'type': 'string',
+                                'enum': ['title', 'date_modified', 'num_responses']},
+                    'sort_order': {'type': 'string', 'enum': ['ASC', 'DESC']},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer',
+                                 'default': 50,
+                                 'description': 'Max 1000.'}}})
+async def surveymonkey_list_surveys(credentials: Dict[str, str],
     title: Optional[str] = None,
     folder_id: Optional[str] = None,
     sort_by: Optional[str] = None,
@@ -2338,31 +2102,25 @@ async def surveymonkey_list_surveys(
     }
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /webhooks
 @server.tool(
-    name="surveymonkey_list_webhooks",
+    name='surveymonkey_list_webhooks',
     description="List active webhook subscriptions in this SurveyMonkey account.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-    }
-)
-async def surveymonkey_list_webhooks(
-    credentials: Dict[str, str], page: int = 1, per_page: int = 50
+@declare_schema({'type': 'object',
+     'properties': {'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}}})
+async def surveymonkey_list_webhooks(credentials: Dict[str, str], page: int = 1, per_page: int = 50
 ) -> Dict[str, Any]:
     data = await request(
         credentials, "GET", "/webhooks", params=compact({"page": page, "per_page": per_page})
@@ -2370,33 +2128,28 @@ async def surveymonkey_list_webhooks(
     return {"success": True, "total": data.get("total"), "webhooks": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /question_bank/questions
 @server.tool(
-    name="surveymonkey_search_question_bank",
+    name='surveymonkey_search_question_bank',
     description="Search SurveyMonkey's curated, methodology-validated question bank. Returns question_id values that can be referenced when authoring a question, and each result's text/modifiers show the correctly-formatted wording for that question type.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "search": {"type": "string", "description": "Free-text search query."},
-            "locale": {"type": "string", "description": "e.g. en_US. Default en_US."},
-            "page": {"type": "integer", "default": 1},
-            "per_page": {"type": "integer", "default": 50},
-        },
-    }
-)
-async def surveymonkey_search_question_bank(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'search': {'type': 'string', 'description': 'Free-text search query.'},
+                    'locale': {'type': 'string',
+                               'description': 'e.g. en_US. Default en_US.'},
+                    'page': {'type': 'integer', 'default': 1},
+                    'per_page': {'type': 'integer', 'default': 50}}})
+async def surveymonkey_search_question_bank(credentials: Dict[str, str],
     search: Optional[str] = None,
     locale: Optional[str] = None,
     page: int = 1,
@@ -2407,36 +2160,29 @@ async def surveymonkey_search_question_bank(
     return {"success": True, "total": data.get("total"), "questions": data.get("data", [])}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /collectors/{collector_id}/messages/{message_id}/send
 @server.tool(
-    name="surveymonkey_send_message",
+    name='surveymonkey_send_message',
     description="Send (or schedule) a message to all its recipients. The message must have status 'not_sent' and already have recipients added.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "collector_id": {"type": "string"},
-            "message_id": {"type": "string"},
-            "scheduled_date": {
-                "type": "string",
-                "description": "ISO 8601. Omit to send immediately.",
-            },
-        },
-        "required": ["collector_id", "message_id"],
-    }
-)
-async def surveymonkey_send_message(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'collector_id': {'type': 'string'},
+                    'message_id': {'type': 'string'},
+                    'scheduled_date': {'type': 'string',
+                                       'description': 'ISO 8601. Omit to send '
+                                                      'immediately.'}},
+     'required': ['collector_id', 'message_id']})
+async def surveymonkey_send_message(credentials: Dict[str, str],
     collector_id: str,
     message_id: str,
     scheduled_date: Optional[str] = None,
@@ -2450,6 +2196,7 @@ async def surveymonkey_send_message(
     return {"success": True, "result": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -2457,91 +2204,70 @@ async def surveymonkey_send_message(
 # stops a live collector accepting responses.
 # Evidence: PATCH /collectors/{collector_id}
 @server.tool(
-    name="surveymonkey_update_collector",
+    name='surveymonkey_update_collector',
     description="Update a collector - most commonly to close it (status='closed') or reopen it (status='open'), or change any of its behavior settings (same fields as surveymonkey_create_collector, minus type which can't be changed after creation).",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "collector_id": {"type": "string"},
-            "status": {"type": "string", "enum": ["open", "closed"]},
-            "name": {"type": "string", "description": "Collector display name."},
-            "thank_you_message": {"type": "string"},
-            "disqualification_message": {"type": "string"},
-            "disqualification_url": {
-                "type": "string",
-                "description": "Redirect here on disqualification.",
-            },
-            "close_date": {
-                "type": "string",
-                "description": "ISO 8601. Collector auto-closes at this time.",
-            },
-            "closed_page_message": {
-                "type": "string",
-                "description": "Shown to respondents once closed.",
-            },
-            "redirect_url": {
-                "type": "string",
-                "description": "Redirect respondents here on completion.",
-            },
-            "redirect_type": {
-                "type": "string",
-                "enum": ["url", "close", "loop"],
-                "description": "'url' uses redirect_url, 'close' "
-                "closes the tab, 'loop' restarts the "
-                "survey (weblink + "
-                "allow_multiple_responses only).",
-            },
-            "display_survey_results": {
-                "type": "boolean",
-                "description": "Show respondents instant results after they complete the survey.",
-            },
-            "edit_response_type": {
-                "type": "string",
-                "enum": ["until_complete", "never", "always"],
-                "description": "When respondents can edit their submitted response.",
-            },
-            "anonymous_type": {
-                "type": "string",
-                "enum": ["not_anonymous", "partially_anonymous", "fully_anonymous"],
-                "description": "Turns off IP tracking; "
-                "'fully_anonymous' on an email "
-                "collector also strips respondent "
-                "identity.",
-            },
-            "allow_multiple_responses": {
-                "type": "boolean",
-                "description": "Let the same "
-                "browser/device respond "
-                "more than once. Not "
-                "available for email "
-                "collectors.",
-            },
-            "password": {
-                "type": "string",
-                "description": "Require a password to access the survey.",
-            },
-            "sender_email": {
-                "type": "string",
-                "description": "Sender address for email collectors.",
-            },
-            "response_limit": {
-                "type": "integer",
-                "description": "Auto-close after this many responses.",
-            },
-        },
-        "required": ["collector_id"],
-    }
-)
-async def surveymonkey_update_collector(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'collector_id': {'type': 'string'},
+                    'status': {'type': 'string', 'enum': ['open', 'closed']},
+                    'name': {'type': 'string', 'description': 'Collector display name.'},
+                    'thank_you_message': {'type': 'string'},
+                    'disqualification_message': {'type': 'string'},
+                    'disqualification_url': {'type': 'string',
+                                             'description': 'Redirect here on '
+                                                            'disqualification.'},
+                    'close_date': {'type': 'string',
+                                   'description': 'ISO 8601. Collector auto-closes at this '
+                                                  'time.'},
+                    'closed_page_message': {'type': 'string',
+                                            'description': 'Shown to respondents once '
+                                                           'closed.'},
+                    'redirect_url': {'type': 'string',
+                                     'description': 'Redirect respondents here on '
+                                                    'completion.'},
+                    'redirect_type': {'type': 'string',
+                                      'enum': ['url', 'close', 'loop'],
+                                      'description': "'url' uses redirect_url, 'close' "
+                                                     "closes the tab, 'loop' restarts the "
+                                                     'survey (weblink + '
+                                                     'allow_multiple_responses only).'},
+                    'display_survey_results': {'type': 'boolean',
+                                               'description': 'Show respondents instant '
+                                                              'results after they complete '
+                                                              'the survey.'},
+                    'edit_response_type': {'type': 'string',
+                                           'enum': ['until_complete', 'never', 'always'],
+                                           'description': 'When respondents can edit their '
+                                                          'submitted response.'},
+                    'anonymous_type': {'type': 'string',
+                                       'enum': ['not_anonymous',
+                                                'partially_anonymous',
+                                                'fully_anonymous'],
+                                       'description': 'Turns off IP tracking; '
+                                                      "'fully_anonymous' on an email "
+                                                      'collector also strips respondent '
+                                                      'identity.'},
+                    'allow_multiple_responses': {'type': 'boolean',
+                                                 'description': 'Let the same '
+                                                                'browser/device respond '
+                                                                'more than once. Not '
+                                                                'available for email '
+                                                                'collectors.'},
+                    'password': {'type': 'string',
+                                 'description': 'Require a password to access the survey.'},
+                    'sender_email': {'type': 'string',
+                                     'description': 'Sender address for email collectors.'},
+                    'response_limit': {'type': 'integer',
+                                       'description': 'Auto-close after this many '
+                                                      'responses.'}},
+     'required': ['collector_id']})
+async def surveymonkey_update_collector(credentials: Dict[str, str],
     collector_id: str,
     status: Optional[str] = None,
     name: Optional[str] = None,
@@ -2587,6 +2313,7 @@ async def surveymonkey_update_collector(
     return {"success": True, "collector": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -2594,30 +2321,23 @@ async def surveymonkey_update_collector(
 # title and description, and reorders via position.
 # Evidence: PATCH /surveys/{survey_id}/pages/{page_id}
 @server.tool(
-    name="surveymonkey_update_page",
+    name='surveymonkey_update_page',
     description="Update a page's title, description, or position within the survey.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "page_id": {"type": "string"},
-            "title": {"type": "string"},
-            "description": {"type": "string"},
-            "position": {"type": "integer"},
-        },
-        "required": ["survey_id", "page_id"],
-    }
-)
-async def surveymonkey_update_page(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'page_id': {'type': 'string'},
+                    'title': {'type': 'string'},
+                    'description': {'type': 'string'},
+                    'position': {'type': 'integer'}},
+     'required': ['survey_id', 'page_id']})
+async def surveymonkey_update_page(credentials: Dict[str, str],
     survey_id: str,
     page_id: str,
     title: Optional[str] = None,
@@ -2633,6 +2353,7 @@ async def surveymonkey_update_page(
     return {"success": True, "page": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -2640,41 +2361,31 @@ async def surveymonkey_update_page(
 # is rebuilt from the passed list, discarding the existing options.
 # Evidence: PATCH, path built at runtime
 @server.tool(
-    name="surveymonkey_update_question",
+    name='surveymonkey_update_question',
     description="Update a question - most commonly its heading, choices, or whether it's required. For a deeper change (e.g. switching family/subtype or restructuring answers), pass a raw `question` object instead (same shape as surveymonkey_add_question's type='advanced').",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "page_id": {"type": "string"},
-            "question_id": {"type": "string"},
-            "heading": {"type": "string"},
-            "choices": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Replaces the answer choices for a single/multiple choice question.",
-            },
-            "required": {"type": "boolean"},
-            "question": {
-                "type": "object",
-                "description": "Raw partial SurveyMonkey question body, "
-                "for changes the other fields don't "
-                "cover.",
-            },
-        },
-        "required": ["survey_id", "page_id", "question_id"],
-    }
-)
-async def surveymonkey_update_question(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'page_id': {'type': 'string'},
+                    'question_id': {'type': 'string'},
+                    'heading': {'type': 'string'},
+                    'choices': {'type': 'array',
+                                'items': {'type': 'string'},
+                                'description': 'Replaces the answer choices for a '
+                                               'single/multiple choice question.'},
+                    'required': {'type': 'boolean'},
+                    'question': {'type': 'object',
+                                 'description': 'Raw partial SurveyMonkey question body, '
+                                                "for changes the other fields don't "
+                                                'cover.'}},
+     'required': ['survey_id', 'page_id', 'question_id']})
+async def surveymonkey_update_question(credentials: Dict[str, str],
     survey_id: str,
     page_id: str,
     question_id: str,
@@ -2716,6 +2427,7 @@ async def surveymonkey_update_question(
     return {"success": True, "question": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -2723,30 +2435,23 @@ async def surveymonkey_update_question(
 # nickname and language, and moves the survey between folders.
 # Evidence: PATCH /surveys/{survey_id}
 @server.tool(
-    name="surveymonkey_update_survey",
+    name='surveymonkey_update_survey',
     description="Update a survey's title, nickname, language, or folder.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "survey_id": {"type": "string"},
-            "title": {"type": "string"},
-            "nickname": {"type": "string"},
-            "language": {"type": "string"},
-            "folder_id": {"type": "string"},
-        },
-        "required": ["survey_id"],
-    }
-)
-async def surveymonkey_update_survey(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'survey_id': {'type': 'string'},
+                    'title': {'type': 'string'},
+                    'nickname': {'type': 'string'},
+                    'language': {'type': 'string'},
+                    'folder_id': {'type': 'string'}},
+     'required': ['survey_id']})
+async def surveymonkey_update_survey(credentials: Dict[str, str],
     survey_id: str,
     title: Optional[str] = None,
     nickname: Optional[str] = None,
@@ -2762,6 +2467,7 @@ async def surveymonkey_update_survey(
     return {"success": True, "survey": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -2769,47 +2475,36 @@ async def surveymonkey_update_survey(
 # and subscription_url, silently redirecting an existing event stream.
 # Evidence: PATCH /webhooks/{webhook_id}
 @server.tool(
-    name="surveymonkey_update_webhook",
+    name='surveymonkey_update_webhook',
     description="Update a webhook's name, event_type, object_type/object_ids, or subscription_url.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "webhook_id": {"type": "string"},
-            "name": {"type": "string"},
-            "event_type": {
-                "type": "string",
-                "enum": [
-                    "response_completed",
-                    "response_updated",
-                    "response_disqualified",
-                    "response_created",
-                    "response_deleted",
-                    "response_overquota",
-                    "collector_created",
-                    "collector_updated",
-                    "collector_deleted",
-                    "survey_created",
-                    "survey_updated",
-                    "survey_deleted",
-                ],
-            },
-            "object_type": {"type": "string", "enum": ["survey", "collector"]},
-            "object_ids": {"type": "array", "items": {"type": "string"}},
-            "subscription_url": {"type": "string"},
-        },
-        "required": ["webhook_id"],
-    }
-)
-async def surveymonkey_update_webhook(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'webhook_id': {'type': 'string'},
+                    'name': {'type': 'string'},
+                    'event_type': {'type': 'string',
+                                   'enum': ['response_completed',
+                                            'response_updated',
+                                            'response_disqualified',
+                                            'response_created',
+                                            'response_deleted',
+                                            'response_overquota',
+                                            'collector_created',
+                                            'collector_updated',
+                                            'collector_deleted',
+                                            'survey_created',
+                                            'survey_updated',
+                                            'survey_deleted']},
+                    'object_type': {'type': 'string', 'enum': ['survey', 'collector']},
+                    'object_ids': {'type': 'array', 'items': {'type': 'string'}},
+                    'subscription_url': {'type': 'string'}},
+     'required': ['webhook_id']})
+async def surveymonkey_update_webhook(credentials: Dict[str, str],
     webhook_id: str,
     name: Optional[str] = None,
     event_type: Optional[str] = None,
@@ -2838,20 +2533,21 @@ async def surveymonkey_update_webhook(
     return {"success": True, "webhook": data}
 
 
+
 # credential_headers: ['X-Surveymonkey-Access-Token']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint corrected to True - GET /users/me.
 @server.tool(
-    name="surveymonkey_whoami",
+    name='surveymonkey_whoami',
     description="Get the connected SurveyMonkey account's identity, plan, and OAuth scopes. Returns account_type (the plan) plus scopes.available (what the account CAN grant) and scopes.granted (what THIS token actually has). Call this first when a tool fails with a Permission Error (code 1014/1015) - it tells you directly whether a scope is missing from the app config or genuinely requires a paid plan, instead of guessing tool by tool.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Surveymonkey-Access-Token"],
-    permission_group="default",
+    credential_headers=['X-Surveymonkey-Access-Token'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def surveymonkey_whoami(credentials: Dict[str, str]) -> Dict[str, Any]:
     data = await request(credentials, "GET", "/users/me")
     return {

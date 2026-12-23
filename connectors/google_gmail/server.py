@@ -48,7 +48,6 @@ _DATA_URI_RE = re.compile(r"^data:[\w.+-]*/?[\w.+-]*(;[\w.+-]+=[\w.+-]+)*;base64
 
 _WHITESPACE_RE = re.compile(r"\s+")
 
-
 def _normalize_base64(value: str) -> str:
     """Strip the wrappings producers commonly add around base64 payloads:
     MIME-style line wrapping (base64.encodebytes) and `data:<mime>;base64,`
@@ -64,7 +63,6 @@ def _normalize_base64(value: str) -> str:
         text = text[match.end() :]
     return _WHITESPACE_RE.sub("", text)
 
-
 GMAIL_API_BASE_URL = "https://gmail.googleapis.com/gmail/v1"
 
 GMAIL_SCOPE = (
@@ -72,48 +70,34 @@ GMAIL_SCOPE = (
 )
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /users/me/messages/{message_id}
 @server.tool(
-    name="google_gmail_get_message",
+    name='google_gmail_get_message',
     description="Get Gmail message details by message ID.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "message_id": {"type": "string"},
-            "format": {
-                "type": "string",
-                "enum": ["metadata", "full", "minimal"],
-                "default": "full",
-            },
-        },
-        "required": ["message_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "id": {"type": "string"},
-            "payload": {"type": "object"},
-            "snippet": {"type": "string"},
-            "threadId": {"type": "string"},
-        },
-        "required": ["id", "threadId"],
-        "type": "object",
-    }
-)
-async def google_gmail_get_message(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'message_id': {'type': 'string'},
+                    'format': {'type': 'string',
+                               'enum': ['metadata', 'full', 'minimal'],
+                               'default': 'full'}},
+     'required': ['message_id']})
+@declare_output_schema({'properties': {'id': {'type': 'string'},
+                                       'payload': {'type': 'object'},
+                                       'snippet': {'type': 'string'},
+                                       'threadId': {'type': 'string'}},
+                        'required': ['id', 'threadId'],
+                        'type': 'object'})
+async def google_gmail_get_message(credentials: Dict[str, Any],
     message_id: str,
     format: str = "full",
 ) -> Dict[str, Any]:
@@ -129,62 +113,42 @@ async def google_gmail_get_message(
     return data
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="google_gmail_list_messages",
+    name='google_gmail_list_messages',
     description="List Gmail messages using query syntax.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "Gmail search query (e.g. from:alice newer_than:7d).",
-            },
-            "max_results": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 100,
-                "default": 20,
-                "description": "Maximum number of messages to list.",
-            },
-            "label_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Optional Gmail label IDs to filter on.",
-            },
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "messages": {
-                "items": {
-                    "properties": {"id": {"type": "string"}, "threadId": {"type": "string"}},
-                    "required": ["id", "threadId"],
-                    "type": "object",
-                },
-                "type": "array",
-            },
-            "resultSizeEstimate": {"type": "integer"},
-        },
-        "required": ["messages"],
-        "type": "object",
-    }
-)
-async def google_gmail_list_messages(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'query': {'type': 'string',
+                              'description': 'Gmail search query (e.g. from:alice '
+                                             'newer_than:7d).'},
+                    'max_results': {'type': 'integer',
+                                    'minimum': 1,
+                                    'maximum': 100,
+                                    'default': 20,
+                                    'description': 'Maximum number of messages to list.'},
+                    'label_ids': {'type': 'array',
+                                  'items': {'type': 'string'},
+                                  'description': 'Optional Gmail label IDs to filter on.'}}})
+@declare_output_schema({'properties': {'messages': {'items': {'properties': {'id': {'type': 'string'},
+                                                                             'threadId': {'type': 'string'}},
+                                                              'required': ['id', 'threadId'],
+                                                              'type': 'object'},
+                                                    'type': 'array'},
+                                       'resultSizeEstimate': {'type': 'integer'}},
+                        'required': ['messages'],
+                        'type': 'object'})
+async def google_gmail_list_messages(credentials: Dict[str, Any],
     query: Optional[str] = None,
     max_results: int = 20,
     label_ids: Optional[List[str]] = None,
@@ -211,71 +175,50 @@ async def google_gmail_list_messages(
     }
 
 
+
 # credential_headers: ['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST, path built at runtime
 @server.tool(
-    name="google_gmail_send_message",
+    name='google_gmail_send_message',
     description="Send a plain-text Gmail message.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Google-Refresh-Token", "X-Google-Client-Id", "X-Google-Client-Secret"],
-    permission_group="default",
+    credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "to": {"type": "string", "description": "Recipient email address."},
-            "subject": {"type": "string"},
-            "body": {"type": "string"},
-            "attachments": {
-                "type": "array",
-                "items": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "description": "File ID resolved automatically by the platform",
-                        },
-                        {
-                            "type": "object",
-                            "description": "Inline attachment "
-                            "resolved by the "
-                            "platform from a "
-                            "file_id",
-                            "properties": {
-                                "filename": {"type": "string"},
-                                "content_base64": {"type": "string"},
-                                "content_type": {"type": "string"},
-                            },
-                            "required": ["filename", "content_base64"],
-                        },
-                    ]
-                },
-                "description": "Optional array of file IDs to attach. "
-                "The platform automatically resolves "
-                "file IDs to base64 attachments.",
-            },
-        },
-        "required": ["to", "subject", "body"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "id": {"type": "string"},
-            "labelIds": {"items": {"type": "string"}, "type": "array"},
-            "threadId": {"type": "string"},
-        },
-        "required": ["id", "threadId"],
-        "type": "object",
-    }
-)
-async def google_gmail_send_message(
-    credentials: Dict[str, Any],
+@declare_schema({'type': 'object',
+     'properties': {'to': {'type': 'string', 'description': 'Recipient email address.'},
+                    'subject': {'type': 'string'},
+                    'body': {'type': 'string'},
+                    'attachments': {'type': 'array',
+                                    'items': {'anyOf': [{'type': 'string',
+                                                         'description': 'File ID resolved '
+                                                                        'automatically by '
+                                                                        'the platform'},
+                                                        {'type': 'object',
+                                                         'description': 'Inline attachment '
+                                                                        'resolved by the '
+                                                                        'platform from a '
+                                                                        'file_id',
+                                                         'properties': {'filename': {'type': 'string'},
+                                                                        'content_base64': {'type': 'string'},
+                                                                        'content_type': {'type': 'string'}},
+                                                         'required': ['filename',
+                                                                      'content_base64']}]},
+                                    'description': 'Optional array of file IDs to attach. '
+                                                   'The platform automatically resolves '
+                                                   'file IDs to base64 attachments.'}},
+     'required': ['to', 'subject', 'body']})
+@declare_output_schema({'properties': {'id': {'type': 'string'},
+                                       'labelIds': {'items': {'type': 'string'}, 'type': 'array'},
+                                       'threadId': {'type': 'string'}},
+                        'required': ['id', 'threadId'],
+                        'type': 'object'})
+async def google_gmail_send_message(credentials: Dict[str, Any],
     to: str,
     subject: str,
     body: str,

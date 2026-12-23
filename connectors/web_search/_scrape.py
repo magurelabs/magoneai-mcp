@@ -85,8 +85,6 @@ REQUEST_HEADERS = {
 def request_headers() -> dict[str, str]:
     """Headers sent on every page fetch: REQUEST_HEADERS plus USER_AGENT."""
     return {**REQUEST_HEADERS, "User-Agent": USER_AGENT}
-
-
 _TIMEOUT = httpx.Timeout(20.0, connect=10.0)
 _RETRY_STATUS = {429, 502, 503, 504}
 
@@ -596,7 +594,9 @@ async def fetch_url(url: str) -> Fetched:
                     # Not transient, so no retry: a body that does not match
                     # its Content-Encoding (httpx.DecodingError), a malformed
                     # URL or port. Still an error code, never an exception.
-                    raise ScrapeError(FETCH_FAILED, f"could not read {parsed.hostname}: {e}") from e
+                    raise ScrapeError(
+                        FETCH_FAILED, f"could not read {parsed.hostname}: {e}"
+                    ) from e
                 else:
                     if res.status in _RETRY_STATUS and i == 0:
                         last = None

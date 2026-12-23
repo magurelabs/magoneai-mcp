@@ -70,11 +70,9 @@ from typing import Any, Dict, Tuple
 
 PRODUCT = "Jira"
 
-
 async def resolve_cloud_id(credentials: Dict[str, str]):
     """(cloud_id, site_url) for the Jira site this connection targets."""
     return await _resolve_cloud_id(credentials, PRODUCT)
-
 
 def _error_message(response: httpx.Response, method: str, path: str) -> str:
     """Jira's own message where it has one, so the caller can act on it."""
@@ -108,7 +106,6 @@ def _error_message(response: httpx.Response, method: str, path: str) -> str:
         f"Jira API error {response.status_code} on {method} {path}: "
         f"{detail or response.reason_phrase}.{hint}"
     )
-
 
 async def request(
     credentials: Dict[str, str],
@@ -150,22 +147,17 @@ async def request(
     except ValueError:
         return None
 
-
 async def get(credentials: Dict[str, str], path: str, **params: Any) -> Any:
     return await request(credentials, "GET", path, params=params)
-
 
 async def post(credentials: Dict[str, str], path: str, body: Any, **params: Any) -> Any:
     return await request(credentials, "POST", path, json_body=body, params=params)
 
-
 async def put(credentials: Dict[str, str], path: str, body: Any, **params: Any) -> Any:
     return await request(credentials, "PUT", path, json_body=body, params=params)
 
-
 async def delete(credentials: Dict[str, str], path: str, **params: Any) -> Any:
     return await request(credentials, "DELETE", path, params=params)
-
 
 async def upload_attachment(
     credentials: Dict[str, str],
@@ -200,11 +192,9 @@ async def upload_attachment(
     except ValueError:
         return None
 
-
 def issue_url(site_url: str, key: str) -> str:
     """A link a human can actually open, built from the site rather than the gateway."""
     return f"{site_url.rstrip('/')}/browse/{key}" if site_url and key else ""
-
 
 READ_GROUP = "read_jira_software"
 
@@ -216,7 +206,6 @@ _ISSUE_FIELDS = (
     "updated,duedate,labels,parent,issuelinks"
 )
 
-
 def _person(field: Optional[dict]) -> Optional[dict]:
     if not isinstance(field, dict):
         return None
@@ -225,7 +214,6 @@ def _person(field: Optional[dict]) -> Optional[dict]:
         "display_name": field.get("displayName"),
         "email": field.get("emailAddress"),
     }
-
 
 def _shape_links(fields: dict) -> list:
     """Issue-to-issue links, each with the id removeJiraIssueLink needs.
@@ -259,7 +247,6 @@ def _shape_links(fields: dict) -> list:
             }
         )
     return links
-
 
 def _shape_issue(issue: dict, site_url: str = "") -> dict:
     """Flatten a Jira issue into the shape every tool here returns."""
@@ -304,7 +291,6 @@ def to_adf(text: str) -> Dict[str, Any]:
             {"type": "paragraph", "content": [{"type": "text", "text": block}]} for block in blocks
         ],
     }
-
 
 BASE_SCOPES: List[str] = ["read:me", "offline_access"]
 
@@ -415,7 +401,6 @@ CONFLUENCE_GROUPS = [
     "read_confluence_template",
 ]
 
-
 def scopes_for(groups: Iterable[str]) -> List[str]:
     """The minimal scope set for a selection of permission groups.
 
@@ -431,7 +416,6 @@ def scopes_for(groups: Iterable[str]) -> List[str]:
     for group in groups:
         scopes.update(GROUP_SCOPES.get(group, []))
     return sorted(scopes)
-
 
 ALL_SCOPES: List[str] = scopes_for(GROUP_SCOPES)
 
@@ -468,7 +452,6 @@ COMMON_GROUP = "common"
 
 COMMON_SCOPES = ["read:me"]
 
-
 def access_token(credentials: Dict[str, str]) -> str:
     """The bearer token for this connection.
 
@@ -484,13 +467,11 @@ def access_token(credentials: Dict[str, str]) -> str:
         )
     return token
 
-
 def auth_headers(credentials: Dict[str, str]) -> Dict[str, str]:
     return {
         "Authorization": f"Bearer {access_token(credentials)}",
         "Accept": "application/json",
     }
-
 
 def reject_bad_token(response: httpx.Response) -> None:
     """Turn a gateway auth failure into something the reader can act on."""
@@ -500,7 +481,6 @@ def reject_bad_token(response: httpx.Response) -> None:
             "The connection may need to be re-authorized."
         )
 
-
 async def accessible_resources(credentials: Dict[str, str]) -> list:
     """Every Atlassian site this token can reach, with its cloudId."""
     async with httpx.AsyncClient(timeout=TIMEOUT) as client:
@@ -509,7 +489,6 @@ async def accessible_resources(credentials: Dict[str, str]) -> list:
     response.raise_for_status()
     resources = response.json()
     return resources if isinstance(resources, list) else []
-
 
 async def _resolve_cloud_id(credentials: Dict[str, str], product: str) -> Tuple[str, str]:
     """Return (cloud_id, site_url) for the site this connection targets.
@@ -548,6 +527,7 @@ async def _resolve_cloud_id(credentials: Dict[str, str], product: str) -> Tuple[
     return resources[0]["id"], resources[0].get("url", "")
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -555,33 +535,25 @@ async def _resolve_cloud_id(credentials: Dict[str, str], product: str) -> Tuple[
 # given, replacing an existing comment's body.
 # Evidence: PUT /rest/api/3/issue/{issueIdOrKey}/comment/{commentId}
 @server.tool(
-    name="addCommentToJiraIssue",
+    name='addCommentToJiraIssue',
     description="Add a comment to a Jira issue, or update an existing comment when commentId is given.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "body": {"type": "string", "description": "Comment text"},
-            "commentId": {
-                "type": "string",
-                "description": "(Optional) Id of an existing comment to "
-                "update instead of adding a new one",
-            },
-        },
-        "required": ["issueIdOrKey", "body"],
-    }
-)
-async def addCommentToJiraIssue(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'body': {'type': 'string', 'description': 'Comment text'},
+                    'commentId': {'type': 'string',
+                                  'description': '(Optional) Id of an existing comment to '
+                                                 'update instead of adding a new one'}},
+     'required': ['issueIdOrKey', 'body']})
+async def addCommentToJiraIssue(credentials: Dict[str, str],
     issueIdOrKey: str,
     body: str,
     commentId: Optional[str] = None,
@@ -602,6 +574,7 @@ async def addCommentToJiraIssue(
         "comment_id": (result or {}).get("id", commentId),
         "issue": issueIdOrKey,
     }
+
 
 
 MAX_ATTACHMENTS = 10
@@ -658,7 +631,7 @@ def _attachment_file(item: Any, position: int) -> Tuple[str, bytes, Optional[str
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /rest/api/3/issue/{key}/attachments as multipart.
 @server.tool(
-    name="addJiraIssueAttachment",
+    name='addJiraIssueAttachment',
     description=(
         "Attach one or more files to a Jira issue. Pass files uploaded to the "
         "workflow (e.g. a Start node file or image field) or produced by "
@@ -671,87 +644,64 @@ def _attachment_file(item: Any, position: int) -> Tuple[str, bytes, Optional[str
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "attachments": {
-                "type": "array",
-                "items": {
-                    "anyOf": [
-                        {"type": "string", "description": "Platform file_id (UUID) or storage key"},
-                        {
-                            "type": "object",
-                            "properties": {
-                                "file_id": {"type": "string"},
-                                "filename": {"type": "string"},
-                            },
-                            "required": ["file_id"],
-                        },
-                        {
-                            "type": "object",
-                            "properties": {
-                                "filename": {"type": "string"},
-                                "content_base64": {"type": "string"},
-                                "content_type": {"type": "string"},
-                            },
-                            "required": ["content_base64"],
-                        },
-                    ]
-                },
-                "maxItems": 10,
-                "description": "Files to attach (max 10). Pass a "
-                "platform file reference: the file_id "
-                "UUID of a file uploaded to the "
-                "workflow (e.g. a Start node file or "
-                "image field) or an exports/... storage "
-                "key from a tool such as "
-                "render_document, either as a plain "
-                'string or as {"file_id": '
-                '"<uuid-or-key>"}. The platform reads '
-                "the file from its own storage and "
-                "replaces the reference with {filename, "
-                "content_base64, content_type} before "
-                "this tool runs, so the file never "
-                "passes through the model and its size "
-                'is not limited by it. Add a "filename" '
-                "key next to file_id to rename the "
-                "attachment. DO NOT ENCODE "
-                "content_base64 YOURSELF: a "
-                "hand-encoded file arrives silently "
-                "corrupt. If you hold no file_id or "
-                "storage key, do not improvise one.",
-            },
-            "fileName": {
-                "type": "string",
-                "description": "(Optional) Name the attachment is saved "
-                "as, e.g. 'report.pdf'. Only with "
-                "fileContentBase64.",
-            },
-            "fileContentBase64": {
-                "type": "string",
-                "description": "(Optional) File content, "
-                "base64-encoded, for a caller "
-                "that already holds the bytes. "
-                "Prefer `attachments`.",
-            },
-            "mimeType": {
-                "type": "string",
-                "description": "(Optional) MIME type, e.g. "
-                "'application/pdf'. Defaults to "
-                "application/octet-stream when omitted.",
-            },
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
-async def addJiraIssueAttachment(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'attachments': {'type': 'array',
+                                    'items': {'anyOf': [{'type': 'string',
+                                                         'description': 'Platform file_id '
+                                                                        '(UUID) or storage '
+                                                                        'key'},
+                                                        {'type': 'object',
+                                                         'properties': {'file_id': {'type': 'string'},
+                                                                        'filename': {'type': 'string'}},
+                                                         'required': ['file_id']},
+                                                        {'type': 'object',
+                                                         'properties': {'filename': {'type': 'string'},
+                                                                        'content_base64': {'type': 'string'},
+                                                                        'content_type': {'type': 'string'}},
+                                                         'required': ['content_base64']}]},
+                                    'maxItems': 10,
+                                    'description': 'Files to attach (max 10). Pass a '
+                                                   'platform file reference: the file_id '
+                                                   'UUID of a file uploaded to the '
+                                                   'workflow (e.g. a Start node file or '
+                                                   'image field) or an exports/... storage '
+                                                   'key from a tool such as '
+                                                   'render_document, either as a plain '
+                                                   'string or as {"file_id": '
+                                                   '"<uuid-or-key>"}. The platform reads '
+                                                   'the file from its own storage and '
+                                                   'replaces the reference with {filename, '
+                                                   'content_base64, content_type} before '
+                                                   'this tool runs, so the file never '
+                                                   'passes through the model and its size '
+                                                   'is not limited by it. Add a "filename" '
+                                                   'key next to file_id to rename the '
+                                                   'attachment. DO NOT ENCODE '
+                                                   'content_base64 YOURSELF: a '
+                                                   'hand-encoded file arrives silently '
+                                                   'corrupt. If you hold no file_id or '
+                                                   'storage key, do not improvise one.'},
+                    'fileName': {'type': 'string',
+                                 'description': '(Optional) Name the attachment is saved '
+                                                "as, e.g. 'report.pdf'. Only with "
+                                                'fileContentBase64.'},
+                    'fileContentBase64': {'type': 'string',
+                                          'description': '(Optional) File content, '
+                                                         'base64-encoded, for a caller '
+                                                         'that already holds the bytes. '
+                                                         'Prefer `attachments`.'},
+                    'mimeType': {'type': 'string',
+                                 'description': '(Optional) MIME type, e.g. '
+                                                "'application/pdf'. Defaults to "
+                                                'application/octet-stream when omitted.'}},
+     'required': ['issueIdOrKey']})
+async def addJiraIssueAttachment(credentials: Dict[str, str],
     issueIdOrKey: str,
     attachments: Optional[List[Any]] = None,
     fileName: Optional[str] = None,
@@ -794,36 +744,30 @@ async def addJiraIssueAttachment(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /rest/api/3/issue/{issueIdOrKey}/watchers
 @server.tool(
-    name="addJiraIssueWatcher",
+    name='addJiraIssueWatcher',
     description="Add a user as a watcher on a Jira issue, so they are notified of changes. Takes an account id: use lookupJiraAccountId to turn a name or email into one.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "accountId": {
-                "type": "string",
-                "description": "Account id of the user to add as a watcher",
-            },
-        },
-        "required": ["issueIdOrKey", "accountId"],
-    }
-)
-async def addJiraIssueWatcher(
-    credentials: Dict[str, str], issueIdOrKey: str, accountId: str
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'accountId': {'type': 'string',
+                                  'description': 'Account id of the user to add as a '
+                                                 'watcher'}},
+     'required': ['issueIdOrKey', 'accountId']})
+async def addJiraIssueWatcher(credentials: Dict[str, str], issueIdOrKey: str, accountId: str
 ) -> dict:
     """Start watching an issue on someone's behalf."""
     # This endpoint takes the bare account id as the JSON body, not an
@@ -832,44 +776,37 @@ async def addJiraIssueWatcher(
     return {"success": True, "issue": issueIdOrKey, "account_id": accountId}
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /rest/api/3/issue/{issueIdOrKey}/worklog
 @server.tool(
-    name="addWorklogToJiraIssue",
+    name='addWorklogToJiraIssue',
     description="Log time against a Jira issue. timeSpent uses Jira's own duration wording, for example '3h 30m', '1d', '45m'.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "timeSpent": {
-                "type": "string",
-                "description": "Duration in Jira format, e.g. '3h 30m', '1d', '45m'",
-            },
-            "comment": {"type": "string", "description": "(Optional) What the time was spent on"},
-            "started": {
-                "type": "string",
-                "description": "(Optional) When the work started, ISO 8601 "
-                "with offset, e.g. "
-                "'2026-08-21T09:00:00.000+0000'. Defaults "
-                "to now.",
-            },
-        },
-        "required": ["issueIdOrKey", "timeSpent"],
-    }
-)
-async def addWorklogToJiraIssue(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'timeSpent': {'type': 'string',
+                                  'description': "Duration in Jira format, e.g. '3h 30m', "
+                                                 "'1d', '45m'"},
+                    'comment': {'type': 'string',
+                                'description': '(Optional) What the time was spent on'},
+                    'started': {'type': 'string',
+                                'description': '(Optional) When the work started, ISO 8601 '
+                                               'with offset, e.g. '
+                                               "'2026-08-21T09:00:00.000+0000'. Defaults "
+                                               'to now.'}},
+     'required': ['issueIdOrKey', 'timeSpent']})
+async def addWorklogToJiraIssue(credentials: Dict[str, str],
     issueIdOrKey: str,
     timeSpent: str,
     comment: Optional[str] = None,
@@ -891,6 +828,7 @@ async def addWorklogToJiraIssue(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -898,35 +836,28 @@ async def addWorklogToJiraIssue(
 # writes null when unassign is set.
 # Evidence: PUT /rest/api/3/issue/{issueIdOrKey}/assignee
 @server.tool(
-    name="assignJiraIssue",
+    name='assignJiraIssue',
     description="Assign a Jira issue to a user, or unassign it. Takes an account id: use lookupJiraAccountId to turn a name or email into one. Send either accountId or unassign, not neither.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "accountId": {"type": "string", "description": "(Optional) Account id to assign to"},
-            "unassign": {
-                "type": "boolean",
-                "description": "(Optional) Remove the current assignee "
-                "instead of setting a new one",
-                "default": False,
-            },
-        },
-        "required": ["issueIdOrKey"],
-        "anyOf": [{"required": ["accountId"]}, {"required": ["unassign"]}],
-    }
-)
-async def assignJiraIssue(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'accountId': {'type': 'string',
+                                  'description': '(Optional) Account id to assign to'},
+                    'unassign': {'type': 'boolean',
+                                 'description': '(Optional) Remove the current assignee '
+                                                'instead of setting a new one',
+                                 'default': False}},
+     'required': ['issueIdOrKey'],
+     'anyOf': [{'required': ['accountId']}, {'required': ['unassign']}]})
+async def assignJiraIssue(credentials: Dict[str, str],
     issueIdOrKey: str,
     accountId: Optional[str] = None,
     unassign: bool = False,
@@ -940,21 +871,22 @@ async def assignJiraIssue(
     return {"success": True, "issue": issueIdOrKey, "assignee_account_id": target}
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'common'  required_scopes: ['read:me']
 # REVIEWED: readOnlyHint corrected to True - GET /me; reads the caller's own profile.
 @server.tool(
-    name="atlassianUserInfo",
+    name='atlassianUserInfo',
     description="Get the current authenticated user's Atlassian account information (account id, name, email). Useful for resolving 'me' or 'assign it to me' to a concrete account id.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="common",
-    required_scopes=["read:me"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='common',
+    required_scopes=['read:me'],
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def atlassianUserInfo(credentials: Dict[str, str]) -> dict:
     """Read the profile behind this connection's token."""
     async with httpx.AsyncClient(timeout=TIMEOUT) as client:
@@ -971,55 +903,44 @@ async def atlassianUserInfo(credentials: Dict[str, str]) -> dict:
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /rest/api/3/issue
 @server.tool(
-    name="createJiraIssue",
+    name='createJiraIssue',
     description="Create a Jira issue in a project. When the project's required fields are not known, call getJiraIssueTypeMetaWithFields first: a project can require fields this tool does not name explicitly, and those go in additionalFields.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "projectKey": {"type": "string", "description": "Project key, e.g. 'PROJ'"},
-            "summary": {"type": "string", "description": "Issue title"},
-            "issueTypeName": {
-                "type": "string",
-                "description": "Issue type name, e.g. 'Task', 'Bug', 'Story'",
-            },
-            "description": {
-                "type": "string",
-                "description": "(Optional) Issue description as plain text",
-            },
-            "assigneeAccountId": {
-                "type": "string",
-                "description": "(Optional) Account id to assign "
-                "to. Use lookupJiraAccountId to "
-                "turn a name or email into one.",
-            },
-            "additionalFields": {
-                "type": "object",
-                "description": "(Optional) Any other fields, in "
-                "Jira's own field format, e.g. "
-                '{"labels": ["urgent"], '
-                '"priority": {"name": "High"}}',
-                "additionalProperties": True,
-            },
-        },
-        "required": ["projectKey", "summary", "issueTypeName"],
-    }
-)
-async def createJiraIssue(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'projectKey': {'type': 'string',
+                                   'description': "Project key, e.g. 'PROJ'"},
+                    'summary': {'type': 'string', 'description': 'Issue title'},
+                    'issueTypeName': {'type': 'string',
+                                      'description': "Issue type name, e.g. 'Task', 'Bug', "
+                                                     "'Story'"},
+                    'description': {'type': 'string',
+                                    'description': '(Optional) Issue description as plain '
+                                                   'text'},
+                    'assigneeAccountId': {'type': 'string',
+                                          'description': '(Optional) Account id to assign '
+                                                         'to. Use lookupJiraAccountId to '
+                                                         'turn a name or email into one.'},
+                    'additionalFields': {'type': 'object',
+                                         'description': '(Optional) Any other fields, in '
+                                                        "Jira's own field format, e.g. "
+                                                        '{"labels": ["urgent"], '
+                                                        '"priority": {"name": "High"}}',
+                                         'additionalProperties': True}},
+     'required': ['projectKey', 'summary', 'issueTypeName']})
+async def createJiraIssue(credentials: Dict[str, str],
     projectKey: str,
     summary: str,
     issueTypeName: str,
@@ -1050,51 +971,39 @@ async def createJiraIssue(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /rest/api/3/issueLink
 @server.tool(
-    name="createJiraIssueLink",
+    name='createJiraIssueLink',
     description="Link two Jira issues, for example 'PROJ-1 blocks PROJ-2'. The link type name must be one getIssueLinkTypes returns, and direction matters: inwardIssue is the one the relationship points at.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "linkTypeName": {
-                "type": "string",
-                "description": "Link type name from getIssueLinkTypes, e.g. 'Blocks'",
-            },
-            "inwardIssueKey": {
-                "type": "string",
-                "description": "Key of the inward issue. For a "
-                "'Blocks' link this is the issue "
-                "that IS blocked.",
-            },
-            "outwardIssueKey": {
-                "type": "string",
-                "description": "Key of the outward issue. For a "
-                "'Blocks' link this is the issue "
-                "doing the blocking.",
-            },
-            "comment": {
-                "type": "string",
-                "description": "(Optional) Comment to add alongside the link",
-            },
-        },
-        "required": ["linkTypeName", "inwardIssueKey", "outwardIssueKey"],
-    }
-)
-async def createJiraIssueLink(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'linkTypeName': {'type': 'string',
+                                     'description': 'Link type name from '
+                                                    "getIssueLinkTypes, e.g. 'Blocks'"},
+                    'inwardIssueKey': {'type': 'string',
+                                       'description': 'Key of the inward issue. For a '
+                                                      "'Blocks' link this is the issue "
+                                                      'that IS blocked.'},
+                    'outwardIssueKey': {'type': 'string',
+                                        'description': 'Key of the outward issue. For a '
+                                                       "'Blocks' link this is the issue "
+                                                       'doing the blocking.'},
+                    'comment': {'type': 'string',
+                                'description': '(Optional) Comment to add alongside the '
+                                               'link'}},
+     'required': ['linkTypeName', 'inwardIssueKey', 'outwardIssueKey']})
+async def createJiraIssueLink(credentials: Dict[str, str],
     linkTypeName: str,
     inwardIssueKey: str,
     outwardIssueKey: str,
@@ -1118,38 +1027,34 @@ async def createJiraIssueLink(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'manage_jira_project'  required_scopes: ['manage:jira-project']
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /rest/api/3/component
 @server.tool(
-    name="createJiraProjectComponent",
+    name='createJiraProjectComponent',
     description="Create a component in a Jira project, so issues can be assigned to it. leadAccountId sets who owns it; use lookupJiraAccountId to turn a name or email into one.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="manage_jira_project",
-    required_scopes=["manage:jira-project"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='manage_jira_project',
+    required_scopes=['manage:jira-project'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "projectKey": {"type": "string", "description": "Project key, e.g. 'PROJ'"},
-            "name": {"type": "string", "description": "Component name, e.g. 'Backend'"},
-            "description": {"type": "string", "description": "(Optional) Component description"},
-            "leadAccountId": {
-                "type": "string",
-                "description": "(Optional) Account id of the component's owner",
-            },
-        },
-        "required": ["projectKey", "name"],
-    }
-)
-async def createJiraProjectComponent(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'projectKey': {'type': 'string',
+                                   'description': "Project key, e.g. 'PROJ'"},
+                    'name': {'type': 'string',
+                             'description': "Component name, e.g. 'Backend'"},
+                    'description': {'type': 'string',
+                                    'description': '(Optional) Component description'},
+                    'leadAccountId': {'type': 'string',
+                                      'description': '(Optional) Account id of the '
+                                                     "component's owner"}},
+     'required': ['projectKey', 'name']})
+async def createJiraProjectComponent(credentials: Dict[str, str],
     projectKey: str,
     name: str,
     description: Optional[str] = None,
@@ -1170,38 +1075,33 @@ async def createJiraProjectComponent(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'manage_jira_project'  required_scopes: ['manage:jira-project']
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /rest/api/3/version
 @server.tool(
-    name="createJiraProjectVersion",
+    name='createJiraProjectVersion',
     description="Create a version (release) in a Jira project, so issues can be assigned to it via fixVersions.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="manage_jira_project",
-    required_scopes=["manage:jira-project"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='manage_jira_project',
+    required_scopes=['manage:jira-project'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "projectKey": {"type": "string", "description": "Project key, e.g. 'PROJ'"},
-            "name": {"type": "string", "description": "Version name, e.g. '2.4.0'"},
-            "description": {"type": "string", "description": "(Optional) Version description"},
-            "releaseDate": {
-                "type": "string",
-                "description": "(Optional) Planned release date, 'YYYY-MM-DD'",
-            },
-        },
-        "required": ["projectKey", "name"],
-    }
-)
-async def createJiraProjectVersion(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'projectKey': {'type': 'string',
+                                   'description': "Project key, e.g. 'PROJ'"},
+                    'name': {'type': 'string', 'description': "Version name, e.g. '2.4.0'"},
+                    'description': {'type': 'string',
+                                    'description': '(Optional) Version description'},
+                    'releaseDate': {'type': 'string',
+                                    'description': '(Optional) Planned release date, '
+                                                   "'YYYY-MM-DD'"}},
+     'required': ['projectKey', 'name']})
+async def createJiraProjectVersion(credentials: Dict[str, str],
     projectKey: str,
     name: str,
     description: Optional[str] = None,
@@ -1222,41 +1122,34 @@ async def createJiraProjectVersion(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /rest/api/3/issue/{issueIdOrKey}
 @server.tool(
-    name="deleteJiraIssue",
+    name='deleteJiraIssue',
     description="Permanently delete a Jira issue. This cannot be undone. Jira rejects the call rather than leaving orphaned subtasks when deleteSubtasks is false and subtasks exist.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "deleteSubtasks": {
-                "type": "boolean",
-                "description": "(Optional) Also delete the issue's "
-                "subtasks. Off by default, matching "
-                "Jira's own default: widening one "
-                "delete into several is something to "
-                "ask for, not to inherit.",
-                "default": False,
-            },
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
-async def deleteJiraIssue(
-    credentials: Dict[str, str], issueIdOrKey: str, deleteSubtasks: bool = False
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'deleteSubtasks': {'type': 'boolean',
+                                       'description': "(Optional) Also delete the issue's "
+                                                      'subtasks. Off by default, matching '
+                                                      "Jira's own default: widening one "
+                                                      'delete into several is something to '
+                                                      'ask for, not to inherit.',
+                                       'default': False}},
+     'required': ['issueIdOrKey']})
+async def deleteJiraIssue(credentials: Dict[str, str], issueIdOrKey: str, deleteSubtasks: bool = False
 ) -> dict:
     """Permanently delete one issue."""
     await delete(
@@ -1267,37 +1160,33 @@ async def deleteJiraIssue(
     return {"success": True, "issue": issueIdOrKey}
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /rest/api/3/attachment/{attachmentId}
 @server.tool(
-    name="deleteJiraIssueAttachment",
+    name='deleteJiraIssueAttachment',
     description="Delete an attachment from a Jira issue by its attachment id.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "attachmentId": {
-                "type": "string",
-                "description": "Attachment id, from getJiraIssueAttachments",
-            }
-        },
-        "required": ["attachmentId"],
-    }
-)
-async def deleteJiraIssueAttachment(credentials: Dict[str, str], attachmentId: str) -> dict:
+@declare_schema({'type': 'object',
+     'properties': {'attachmentId': {'type': 'string',
+                                     'description': 'Attachment id, from '
+                                                    'getJiraIssueAttachments'}},
+     'required': ['attachmentId']})
+async def deleteJiraIssueAttachment(credentials: Dict[str, str], attachmentId: str
+) -> dict:
     """Remove one attachment."""
     await delete(credentials, f"/rest/api/3/attachment/{attachmentId}")
     return {"success": True, "attachment_id": attachmentId}
+
 
 
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
@@ -1307,49 +1196,37 @@ async def deleteJiraIssueAttachment(credentials: Dict[str, str], attachmentId: s
 # description "Replaces the existing description entirely".
 # Evidence: PUT /rest/api/3/issue/{issueIdOrKey}
 @server.tool(
-    name="editJiraIssue",
+    name='editJiraIssue',
     description="Update fields on an existing Jira issue. Only the fields supplied are changed; everything else is left as it is. Send at least one of summary, description, assigneeAccountId or additionalFields.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "summary": {"type": "string", "description": "(Optional) New title"},
-            "description": {
-                "type": "string",
-                "description": "(Optional) New description as plain "
-                "text. Replaces the existing "
-                "description entirely.",
-            },
-            "assigneeAccountId": {
-                "type": "string",
-                "description": "(Optional) Account id to assign to",
-            },
-            "additionalFields": {
-                "type": "object",
-                "description": "(Optional) Any other fields in Jira's field format",
-                "additionalProperties": True,
-            },
-        },
-        "required": ["issueIdOrKey"],
-        "anyOf": [
-            {"required": ["summary"]},
-            {"required": ["description"]},
-            {"required": ["assigneeAccountId"]},
-            {"required": ["additionalFields"]},
-        ],
-    }
-)
-async def editJiraIssue(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'summary': {'type': 'string', 'description': '(Optional) New title'},
+                    'description': {'type': 'string',
+                                    'description': '(Optional) New description as plain '
+                                                   'text. Replaces the existing '
+                                                   'description entirely.'},
+                    'assigneeAccountId': {'type': 'string',
+                                          'description': '(Optional) Account id to assign '
+                                                         'to'},
+                    'additionalFields': {'type': 'object',
+                                         'description': '(Optional) Any other fields in '
+                                                        "Jira's field format",
+                                         'additionalProperties': True}},
+     'required': ['issueIdOrKey'],
+     'anyOf': [{'required': ['summary']},
+               {'required': ['description']},
+               {'required': ['assigneeAccountId']},
+               {'required': ['additionalFields']}]})
+async def editJiraIssue(credentials: Dict[str, str],
     issueIdOrKey: str,
     summary: Optional[str] = None,
     description: Optional[str] = None,
@@ -1380,22 +1257,23 @@ async def editJiraIssue(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'common'  required_scopes: ['read:me']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET https://api.atlassian.com/oauth/token/accessible-resources.
 @server.tool(
-    name="getAccessibleAtlassianResources",
+    name='getAccessibleAtlassianResources',
     description="List every Atlassian site this connection can reach, with the cloudId of each. Every other tool needs a cloudId, so call this first when the site is not already known, and whenever an account has access to more than one site.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="common",
-    required_scopes=["read:me"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='common',
+    required_scopes=['read:me'],
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def getAccessibleAtlassianResources(credentials: Dict[str, str]) -> dict:
     """Enumerate the sites this token reaches."""
     resources = await accessible_resources(credentials)
@@ -1414,22 +1292,23 @@ async def getAccessibleAtlassianResources(credentials: Dict[str, str]) -> dict:
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issueLinkType
 @server.tool(
-    name="getIssueLinkTypes",
+    name='getIssueLinkTypes',
     description="List the issue link types this site defines (for example 'Blocks', 'Relates'), with the inward and outward wording of each.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def getIssueLinkTypes(credentials: Dict[str, str]) -> dict:
     """Link types available on this site."""
     payload = await get(credentials, "/rest/api/3/issueLinkType")
@@ -1449,45 +1328,37 @@ async def getIssueLinkTypes(credentials: Dict[str, str]) -> dict:
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira_software'  required_scopes: ['read:board-scope:jira-software', 'read:project:jira']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/agile/1.0/board
 @server.tool(
-    name="getJiraBoardsForProject",
+    name='getJiraBoardsForProject',
     description="List the Scrum/Kanban boards for a Jira project.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira_software",
-    required_scopes=["read:board-scope:jira-software", "read:project:jira"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira_software',
+    required_scopes=['read:board-scope:jira-software', 'read:project:jira'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "projectKeyOrId": {"type": "string", "description": "Project key or numeric id"},
-            "maxResults": {
-                "type": "integer",
-                "description": "(Optional) Maximum boards to return (1-50)",
-                "default": 50,
-            },
-            "startAt": {
-                "type": "integer",
-                "description": "(Optional) 0-based offset. Pass "
-                "'next_start' from the previous response; "
-                "it is null once there are no further "
-                "results.",
-                "default": 0,
-            },
-        },
-        "required": ["projectKeyOrId"],
-    }
-)
-async def getJiraBoardsForProject(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'projectKeyOrId': {'type': 'string',
+                                       'description': 'Project key or numeric id'},
+                    'maxResults': {'type': 'integer',
+                                   'description': '(Optional) Maximum boards to return '
+                                                  '(1-50)',
+                                   'default': 50},
+                    'startAt': {'type': 'integer',
+                                'description': '(Optional) 0-based offset. Pass '
+                                               "'next_start' from the previous response; "
+                                               'it is null once there are no further '
+                                               'results.',
+                                'default': 0}},
+     'required': ['projectKeyOrId']})
+async def getJiraBoardsForProject(credentials: Dict[str, str],
     projectKeyOrId: str,
     maxResults: int = 50,
     startAt: int = 0,
@@ -1514,45 +1385,37 @@ async def getJiraBoardsForProject(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira_software'  required_scopes: ['read:epic:jira-software', 'read:issue-details:jira', 'read:jql:jira']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/agile/1.0/epic/{epicIdOrKey}/issue
 @server.tool(
-    name="getJiraEpicIssues",
+    name='getJiraEpicIssues',
     description="List the issues under a Jira epic.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira_software",
-    required_scopes=["read:epic:jira-software", "read:issue-details:jira", "read:jql:jira"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira_software',
+    required_scopes=['read:epic:jira-software', 'read:issue-details:jira', 'read:jql:jira'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "epicIdOrKey": {"type": "string", "description": "Epic's issue key or numeric id"},
-            "maxResults": {
-                "type": "integer",
-                "description": "(Optional) Maximum issues to return (1-100)",
-                "default": 50,
-            },
-            "startAt": {
-                "type": "integer",
-                "description": "(Optional) 0-based offset. Pass "
-                "'next_start' from the previous response; "
-                "it is null once there are no further "
-                "results.",
-                "default": 0,
-            },
-        },
-        "required": ["epicIdOrKey"],
-    }
-)
-async def getJiraEpicIssues(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'epicIdOrKey': {'type': 'string',
+                                    'description': "Epic's issue key or numeric id"},
+                    'maxResults': {'type': 'integer',
+                                   'description': '(Optional) Maximum issues to return '
+                                                  '(1-100)',
+                                   'default': 50},
+                    'startAt': {'type': 'integer',
+                                'description': '(Optional) 0-based offset. Pass '
+                                               "'next_start' from the previous response; "
+                                               'it is null once there are no further '
+                                               'results.',
+                                'default': 0}},
+     'required': ['epicIdOrKey']})
+async def getJiraEpicIssues(credentials: Dict[str, str],
     epicIdOrKey: str,
     maxResults: int = 50,
     startAt: int = 0,
@@ -1583,43 +1446,34 @@ async def getJiraEpicIssues(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/{issueIdOrKey}
 @server.tool(
-    name="getJiraIssue",
+    name='getJiraIssue',
     description="Get a Jira issue by its key (for example 'PROJ-123') or numeric id.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {
-                "type": "string",
-                "description": "Issue key such as 'PROJ-123', or the numeric issue id",
-            },
-            "includeComments": {
-                "type": "boolean",
-                "description": "(Optional) Include the issue's "
-                "comments. Off by default because a "
-                "long thread can dwarf the issue "
-                "itself.",
-                "default": False,
-            },
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
-async def getJiraIssue(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': "Issue key such as 'PROJ-123', or the "
+                                                    'numeric issue id'},
+                    'includeComments': {'type': 'boolean',
+                                        'description': "(Optional) Include the issue's "
+                                                       'comments. Off by default because a '
+                                                       'long thread can dwarf the issue '
+                                                       'itself.',
+                                        'default': False}},
+     'required': ['issueIdOrKey']})
+async def getJiraIssue(credentials: Dict[str, str],
     issueIdOrKey: str,
     includeComments: bool = False,
 ) -> dict:
@@ -1643,30 +1497,26 @@ async def getJiraIssue(
     return shaped
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/{issueIdOrKey}
 @server.tool(
-    name="getJiraIssueAttachments",
+    name='getJiraIssueAttachments',
     description="List the attachments on a Jira issue: filename, size, type, and a link. addJiraIssueAttachment adds one; deleteJiraIssueAttachment removes one by its id.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"}
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'}},
+     'required': ['issueIdOrKey']})
 async def getJiraIssueAttachments(credentials: Dict[str, str], issueIdOrKey: str) -> dict:
     """Attachments currently on this issue."""
     _, site_url = await resolve_cloud_id(credentials)
@@ -1696,45 +1546,37 @@ async def getJiraIssueAttachments(credentials: Dict[str, str], issueIdOrKey: str
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/{issueIdOrKey}/changelog
 @server.tool(
-    name="getJiraIssueChangelog",
+    name='getJiraIssueChangelog',
     description="List the field changes recorded on a Jira issue: who changed what, from what, to what, and when. This is the issue's audit trail.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "maxResults": {
-                "type": "integer",
-                "description": "(Optional) Maximum changelog entries to return (1-100)",
-                "default": 50,
-            },
-            "startAt": {
-                "type": "integer",
-                "description": "(Optional) 0-based offset. Pass "
-                "'next_start' from the previous response; "
-                "it is null once there are no further "
-                "results.",
-                "default": 0,
-            },
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
-async def getJiraIssueChangelog(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'maxResults': {'type': 'integer',
+                                   'description': '(Optional) Maximum changelog entries to '
+                                                  'return (1-100)',
+                                   'default': 50},
+                    'startAt': {'type': 'integer',
+                                'description': '(Optional) 0-based offset. Pass '
+                                               "'next_start' from the previous response; "
+                                               'it is null once there are no further '
+                                               'results.',
+                                'default': 0}},
+     'required': ['issueIdOrKey']})
+async def getJiraIssueChangelog(credentials: Dict[str, str],
     issueIdOrKey: str,
     maxResults: int = 50,
     startAt: int = 0,
@@ -1775,31 +1617,28 @@ async def getJiraIssueChangelog(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/{issueIdOrKey}/remotelink
 @server.tool(
-    name="getJiraIssueRemoteIssueLinks",
+    name='getJiraIssueRemoteIssueLinks',
     description="List remote links on a Jira issue, such as linked Confluence pages or external URLs. These are separate from issue-to-issue links.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"}
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
-async def getJiraIssueRemoteIssueLinks(credentials: Dict[str, str], issueIdOrKey: str) -> dict:
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'}},
+     'required': ['issueIdOrKey']})
+async def getJiraIssueRemoteIssueLinks(credentials: Dict[str, str], issueIdOrKey: str
+) -> dict:
     """List remote links attached to an issue."""
     links = await get(credentials, f"/rest/api/3/issue/{issueIdOrKey}/remotelink")
     items = links if isinstance(links, list) else []
@@ -1818,34 +1657,29 @@ async def getJiraIssueRemoteIssueLinks(credentials: Dict[str, str], issueIdOrKey
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/createmeta/{projectId}/issuetypes/{id}.
 # Reads the metadata for creating an issue; it creates nothing.
 @server.tool(
-    name="getJiraIssueTypeMetaWithFields",
+    name='getJiraIssueTypeMetaWithFields',
     description="Get the fields available when creating an issue of a given type in a given project, including which are required. Call this before createJiraIssue when the project's required fields are unknown.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "projectIdOrKey": {"type": "string", "description": "Project key, e.g. 'PROJ'"},
-            "issueTypeId": {"type": "string", "description": "Issue type id"},
-        },
-        "required": ["projectIdOrKey", "issueTypeId"],
-    }
-)
-async def getJiraIssueTypeMetaWithFields(
-    credentials: Dict[str, str], projectIdOrKey: str, issueTypeId: str
+@declare_schema({'type': 'object',
+     'properties': {'projectIdOrKey': {'type': 'string',
+                                       'description': "Project key, e.g. 'PROJ'"},
+                    'issueTypeId': {'type': 'string', 'description': 'Issue type id'}},
+     'required': ['projectIdOrKey', 'issueTypeId']})
+async def getJiraIssueTypeMetaWithFields(credentials: Dict[str, str], projectIdOrKey: str, issueTypeId: str
 ) -> dict:
     """Create-field metadata for one project and issue type."""
     meta = await get(
@@ -1873,30 +1707,26 @@ async def getJiraIssueTypeMetaWithFields(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/{issueIdOrKey}/watchers
 @server.tool(
-    name="getJiraIssueWatchers",
+    name='getJiraIssueWatchers',
     description="List the users watching a Jira issue. Watchers are notified of every change, so this answers who is already following an issue.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"}
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'}},
+     'required': ['issueIdOrKey']})
 async def getJiraIssueWatchers(credentials: Dict[str, str], issueIdOrKey: str) -> dict:
     """Who is watching this issue."""
     payload = await get(credentials, f"/rest/api/3/issue/{issueIdOrKey}/watchers")
@@ -1908,45 +1738,37 @@ async def getJiraIssueWatchers(credentials: Dict[str, str], issueIdOrKey: str) -
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/{issueIdOrKey}/worklog
 @server.tool(
-    name="getJiraIssueWorklogs",
+    name='getJiraIssueWorklogs',
     description="List the worklog entries on a Jira issue: who logged time, how much, and when. addWorklogToJiraIssue writes these.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "maxResults": {
-                "type": "integer",
-                "description": "(Optional) Maximum worklog entries to return (1-1000)",
-                "default": 100,
-            },
-            "startAt": {
-                "type": "integer",
-                "description": "(Optional) 0-based offset. Pass "
-                "'next_start' from the previous response; "
-                "it is null once there are no further "
-                "results.",
-                "default": 0,
-            },
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
-async def getJiraIssueWorklogs(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'maxResults': {'type': 'integer',
+                                   'description': '(Optional) Maximum worklog entries to '
+                                                  'return (1-1000)',
+                                   'default': 100},
+                    'startAt': {'type': 'integer',
+                                'description': '(Optional) 0-based offset. Pass '
+                                               "'next_start' from the previous response; "
+                                               'it is null once there are no further '
+                                               'results.',
+                                'default': 0}},
+     'required': ['issueIdOrKey']})
+async def getJiraIssueWorklogs(credentials: Dict[str, str],
     issueIdOrKey: str,
     maxResults: int = 100,
     startAt: int = 0,
@@ -1982,22 +1804,23 @@ async def getJiraIssueWorklogs(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/priority
 @server.tool(
-    name="getJiraPriorities",
+    name='getJiraPriorities',
     description="List the issue priorities this site defines (for example 'High', 'Low').",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def getJiraPriorities(credentials: Dict[str, str]) -> dict:
     """Priorities available on this site."""
     priorities = await get(credentials, "/rest/api/3/priority")
@@ -2010,31 +1833,28 @@ async def getJiraPriorities(credentials: Dict[str, str]) -> dict:
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/project/{projectIdOrKey}/components
 @server.tool(
-    name="getJiraProjectComponents",
+    name='getJiraProjectComponents',
     description="List the components defined in a Jira project. createJiraProjectComponent adds one.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "projectIdOrKey": {"type": "string", "description": "Project key or numeric id"}
-        },
-        "required": ["projectIdOrKey"],
-    }
-)
-async def getJiraProjectComponents(credentials: Dict[str, str], projectIdOrKey: str) -> dict:
+@declare_schema({'type': 'object',
+     'properties': {'projectIdOrKey': {'type': 'string',
+                                       'description': 'Project key or numeric id'}},
+     'required': ['projectIdOrKey']})
+async def getJiraProjectComponents(credentials: Dict[str, str], projectIdOrKey: str
+) -> dict:
     """Components defined on one project."""
     components = await get(credentials, f"/rest/api/3/project/{projectIdOrKey}/components")
     items = components if isinstance(components, list) else []
@@ -2053,32 +1873,27 @@ async def getJiraProjectComponents(credentials: Dict[str, str], projectIdOrKey: 
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes
 @server.tool(
-    name="getJiraProjectIssueTypesMetadata",
+    name='getJiraProjectIssueTypesMetadata',
     description="List the issue types available in a Jira project, with their ids.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "projectIdOrKey": {"type": "string", "description": "Project key, e.g. 'PROJ'"}
-        },
-        "required": ["projectIdOrKey"],
-    }
-)
-async def getJiraProjectIssueTypesMetadata(
-    credentials: Dict[str, str], projectIdOrKey: str
+@declare_schema({'type': 'object',
+     'properties': {'projectIdOrKey': {'type': 'string',
+                                       'description': "Project key, e.g. 'PROJ'"}},
+     'required': ['projectIdOrKey']})
+async def getJiraProjectIssueTypesMetadata(credentials: Dict[str, str], projectIdOrKey: str
 ) -> dict:
     """Issue types for one project."""
     meta = await get(credentials, f"/rest/api/3/issue/createmeta/{projectIdOrKey}/issuetypes")
@@ -2098,31 +1913,28 @@ async def getJiraProjectIssueTypesMetadata(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/project/{projectIdOrKey}/versions
 @server.tool(
-    name="getJiraProjectVersions",
+    name='getJiraProjectVersions',
     description="List the versions (releases) defined in a Jira project, with their release status. createJiraProjectVersion adds one.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "projectIdOrKey": {"type": "string", "description": "Project key or numeric id"}
-        },
-        "required": ["projectIdOrKey"],
-    }
-)
-async def getJiraProjectVersions(credentials: Dict[str, str], projectIdOrKey: str) -> dict:
+@declare_schema({'type': 'object',
+     'properties': {'projectIdOrKey': {'type': 'string',
+                                       'description': 'Project key or numeric id'}},
+     'required': ['projectIdOrKey']})
+async def getJiraProjectVersions(credentials: Dict[str, str], projectIdOrKey: str
+) -> dict:
     """Versions defined on one project."""
     versions = await get(credentials, f"/rest/api/3/project/{projectIdOrKey}/versions")
     items = versions if isinstance(versions, list) else []
@@ -2143,22 +1955,23 @@ async def getJiraProjectVersions(credentials: Dict[str, str], projectIdOrKey: st
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/resolution
 @server.tool(
-    name="getJiraResolutions",
+    name='getJiraResolutions',
     description="List the issue resolutions this site defines (for example 'Fixed', \"Won't Do\").",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def getJiraResolutions(credentials: Dict[str, str]) -> dict:
     """Resolutions available on this site."""
     resolutions = await get(credentials, "/rest/api/3/resolution")
@@ -2171,50 +1984,40 @@ async def getJiraResolutions(credentials: Dict[str, str]) -> dict:
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira_software'  required_scopes: ['read:sprint:jira-software']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/agile/1.0/board/{boardId}/sprint
 @server.tool(
-    name="getJiraSprintsForBoard",
+    name='getJiraSprintsForBoard',
     description="List the sprints on a board, newest first. Filter by state to find the active sprint, e.g. state='active'.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira_software",
-    required_scopes=["read:sprint:jira-software"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira_software',
+    required_scopes=['read:sprint:jira-software'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "boardId": {"type": "string", "description": "Board id from getJiraBoardsForProject"},
-            "state": {
-                "type": "string",
-                "enum": ["active", "future", "closed"],
-                "description": "(Optional) Filter to sprints in this state",
-            },
-            "maxResults": {
-                "type": "integer",
-                "description": "(Optional) Maximum sprints to return (1-50)",
-                "default": 50,
-            },
-            "startAt": {
-                "type": "integer",
-                "description": "(Optional) 0-based offset. Pass "
-                "'next_start' from the previous response; "
-                "it is null once there are no further "
-                "results.",
-                "default": 0,
-            },
-        },
-        "required": ["boardId"],
-    }
-)
-async def getJiraSprintsForBoard(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'boardId': {'type': 'string',
+                                'description': 'Board id from getJiraBoardsForProject'},
+                    'state': {'type': 'string',
+                              'enum': ['active', 'future', 'closed'],
+                              'description': '(Optional) Filter to sprints in this state'},
+                    'maxResults': {'type': 'integer',
+                                   'description': '(Optional) Maximum sprints to return '
+                                                  '(1-50)',
+                                   'default': 50},
+                    'startAt': {'type': 'integer',
+                                'description': '(Optional) 0-based offset. Pass '
+                                               "'next_start' from the previous response; "
+                                               'it is null once there are no further '
+                                               'results.',
+                                'default': 0}},
+     'required': ['boardId']})
+async def getJiraSprintsForBoard(credentials: Dict[str, str],
     boardId: str,
     state: Optional[str] = None,
     maxResults: int = 50,
@@ -2249,22 +2052,23 @@ async def getJiraSprintsForBoard(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/status
 @server.tool(
-    name="getJiraStatuses",
+    name='getJiraStatuses',
     description="List the issue statuses this site defines (for example 'To Do', 'Done').",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema({"type": "object", "properties": {}})
+@declare_schema({'type': 'object', 'properties': {}})
 async def getJiraStatuses(credentials: Dict[str, str]) -> dict:
     """Statuses available on this site."""
     statuses = await get(credentials, "/rest/api/3/status")
@@ -2283,31 +2087,28 @@ async def getJiraStatuses(credentials: Dict[str, str]) -> dict:
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/issue/{issueIdOrKey}/transitions
 @server.tool(
-    name="getTransitionsForJiraIssue",
+    name='getTransitionsForJiraIssue',
     description="List the workflow transitions currently available on an issue. The returned transition id is what transitionJiraIssue needs, and which transitions exist depends on the issue's current status.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"}
-        },
-        "required": ["issueIdOrKey"],
-    }
-)
-async def getTransitionsForJiraIssue(credentials: Dict[str, str], issueIdOrKey: str) -> dict:
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'}},
+     'required': ['issueIdOrKey']})
+async def getTransitionsForJiraIssue(credentials: Dict[str, str], issueIdOrKey: str
+) -> dict:
     """Transitions currently legal for this issue."""
     payload = await get(credentials, f"/rest/api/3/issue/{issueIdOrKey}/transitions")
     transitions = (payload or {}).get("transitions") or []
@@ -2325,47 +2126,37 @@ async def getTransitionsForJiraIssue(credentials: Dict[str, str], issueIdOrKey: 
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/project/search
 @server.tool(
-    name="getVisibleJiraProjects",
+    name='getVisibleJiraProjects',
     description="List the Jira projects this user can see, newest page first. Use the returned key when another tool asks for a project.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "searchString": {
-                "type": "string",
-                "description": "(Optional) Filter by project name or key",
-            },
-            "maxResults": {
-                "type": "integer",
-                "description": "(Optional) Maximum projects to return (1-50)",
-                "default": 50,
-            },
-            "startAt": {
-                "type": "integer",
-                "description": "(Optional) 0-based offset. Pass "
-                "'next_start' from the previous response; "
-                "it is null once there are no further "
-                "results.",
-                "default": 0,
-            },
-        },
-    }
-)
-async def getVisibleJiraProjects(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'searchString': {'type': 'string',
+                                     'description': '(Optional) Filter by project name or '
+                                                    'key'},
+                    'maxResults': {'type': 'integer',
+                                   'description': '(Optional) Maximum projects to return '
+                                                  '(1-50)',
+                                   'default': 50},
+                    'startAt': {'type': 'integer',
+                                'description': '(Optional) 0-based offset. Pass '
+                                               "'next_start' from the previous response; "
+                                               'it is null once there are no further '
+                                               'results.',
+                                'default': 0}}})
+async def getVisibleJiraProjects(credentials: Dict[str, str],
     searchString: Optional[str] = None,
     maxResults: int = 50,
     startAt: int = 0,
@@ -2400,40 +2191,31 @@ async def getVisibleJiraProjects(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'read_jira'  required_scopes: ['read:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/user/search
 @server.tool(
-    name="lookupJiraAccountId",
+    name='lookupJiraAccountId',
     description="Find Jira users by display name or email and return their account ids. Assignment and mention tools need an account id, never a name.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="read_jira",
-    required_scopes=["read:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='read_jira',
+    required_scopes=['read:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "searchString": {
-                "type": "string",
-                "description": "Display name or email to search for",
-            },
-            "maxResults": {
-                "type": "integer",
-                "description": "(Optional) Maximum users to return (1-50)",
-                "default": 10,
-            },
-        },
-        "required": ["searchString"],
-    }
-)
-async def lookupJiraAccountId(
-    credentials: Dict[str, str], searchString: str, maxResults: int = 10
+@declare_schema({'type': 'object',
+     'properties': {'searchString': {'type': 'string',
+                                     'description': 'Display name or email to search for'},
+                    'maxResults': {'type': 'integer',
+                                   'description': '(Optional) Maximum users to return '
+                                                  '(1-50)',
+                                   'default': 10}},
+     'required': ['searchString']})
+async def lookupJiraAccountId(credentials: Dict[str, str], searchString: str, maxResults: int = 10
 ) -> dict:
     """Resolve a name or email to Atlassian account ids."""
     users = await get(
@@ -2458,6 +2240,7 @@ async def lookupJiraAccountId(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira_software'  required_scopes: ['write:sprint:jira-software']
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -2467,32 +2250,24 @@ async def lookupJiraAccountId(
 # destructiveHint=False must not be.
 # Evidence: POST /rest/agile/1.0/sprint/{sprintId}/issue
 @server.tool(
-    name="moveJiraIssuesToSprint",
+    name='moveJiraIssuesToSprint',
     description="Move up to 50 Jira issues into a sprint.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira_software",
-    required_scopes=["write:sprint:jira-software"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira_software',
+    required_scopes=['write:sprint:jira-software'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "sprintId": {"type": "string", "description": "Target sprint id"},
-            "issueKeys": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Issue keys to move, e.g. ['PROJ-1', 'PROJ-2']. Max 50.",
-            },
-        },
-        "required": ["sprintId", "issueKeys"],
-    }
-)
-async def moveJiraIssuesToSprint(
-    credentials: Dict[str, str], sprintId: str, issueKeys: List[str]
+@declare_schema({'type': 'object',
+     'properties': {'sprintId': {'type': 'string', 'description': 'Target sprint id'},
+                    'issueKeys': {'type': 'array',
+                                  'items': {'type': 'string'},
+                                  'description': "Issue keys to move, e.g. ['PROJ-1', "
+                                                 "'PROJ-2']. Max 50."}},
+     'required': ['sprintId', 'issueKeys']})
+async def moveJiraIssuesToSprint(credentials: Dict[str, str], sprintId: str, issueKeys: List[str]
 ) -> dict:
     """Bulk-move issues into a sprint."""
     if len(issueKeys) > 50:
@@ -2501,32 +2276,30 @@ async def moveJiraIssuesToSprint(
     return {"success": True, "sprint_id": sprintId, "issue_count": len(issueKeys)}
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /rest/api/3/issueLink/{linkId}
 @server.tool(
-    name="removeJiraIssueLink",
+    name='removeJiraIssueLink',
     description="Delete a link between two Jira issues by its link id. The id comes from an issue's links, not from the issue keys themselves.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {"linkId": {"type": "string", "description": "Issue link id"}},
-        "required": ["linkId"],
-    }
-)
+@declare_schema({'type': 'object',
+     'properties': {'linkId': {'type': 'string', 'description': 'Issue link id'}},
+     'required': ['linkId']})
 async def removeJiraIssueLink(credentials: Dict[str, str], linkId: str) -> dict:
     """Remove one issue link."""
     await delete(credentials, f"/rest/api/3/issueLink/{linkId}")
     return {"success": True, "link_id": linkId}
+
 
 
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
@@ -2534,28 +2307,23 @@ async def removeJiraIssueLink(credentials: Dict[str, str], linkId: str) -> dict:
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Evidence: DELETE /rest/api/3/issue/{issueIdOrKey}/watchers
 @server.tool(
-    name="removeJiraIssueWatcher",
+    name='removeJiraIssueWatcher',
     description="Remove a user from a Jira issue's watchers.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "accountId": {"type": "string", "description": "Account id of the watcher to remove"},
-        },
-        "required": ["issueIdOrKey", "accountId"],
-    }
-)
-async def removeJiraIssueWatcher(
-    credentials: Dict[str, str], issueIdOrKey: str, accountId: str
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'accountId': {'type': 'string',
+                                  'description': 'Account id of the watcher to remove'}},
+     'required': ['issueIdOrKey', 'accountId']})
+async def removeJiraIssueWatcher(credentials: Dict[str, str], issueIdOrKey: str, accountId: str
 ) -> dict:
     """Stop watching an issue on someone's behalf."""
     # Removal identifies the watcher by query parameter, unlike the add.
@@ -2563,47 +2331,37 @@ async def removeJiraIssueWatcher(
     return {"success": True, "issue": issueIdOrKey, "account_id": accountId}
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'search_jira'  required_scopes: ['search:jira-work']
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /rest/api/3/search/jql
 @server.tool(
-    name="searchJiraIssuesUsingJql",
+    name='searchJiraIssuesUsingJql',
     description="Search Jira issues with a JQL query, for example 'project = PROJ AND status = \"In Progress\" ORDER BY created DESC'. Returns a page of issues plus a cursor for the next page.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="search_jira",
-    required_scopes=["search:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='search_jira',
+    required_scopes=['search:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "jql": {
-                "type": "string",
-                "description": "JQL query string. Quote values containing spaces.",
-            },
-            "maxResults": {
-                "type": "integer",
-                "description": "(Optional) Maximum issues to return (1-100)",
-                "default": 50,
-            },
-            "nextPageToken": {
-                "type": "string",
-                "description": "(Optional) Cursor from a previous "
-                "response's 'next_page_token'. It is "
-                "null once there are no further "
-                "results.",
-            },
-        },
-        "required": ["jql"],
-    }
-)
-async def searchJiraIssuesUsingJql(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'jql': {'type': 'string',
+                            'description': 'JQL query string. Quote values containing '
+                                           'spaces.'},
+                    'maxResults': {'type': 'integer',
+                                   'description': '(Optional) Maximum issues to return '
+                                                  '(1-100)',
+                                   'default': 50},
+                    'nextPageToken': {'type': 'string',
+                                      'description': '(Optional) Cursor from a previous '
+                                                     "response's 'next_page_token'. It is "
+                                                     'null once there are no further '
+                                                     'results.'}},
+     'required': ['jql']})
+async def searchJiraIssuesUsingJql(credentials: Dict[str, str],
     jql: str,
     maxResults: int = 50,
     nextPageToken: Optional[str] = None,
@@ -2630,41 +2388,34 @@ async def searchJiraIssuesUsingJql(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
 # Destructive: POST .../transitions replaces the issue's status.
 # Evidence: POST /rest/api/3/issue/{issueIdOrKey}/transitions
 @server.tool(
-    name="transitionJiraIssue",
+    name='transitionJiraIssue',
     description="Move a Jira issue through its workflow. Which transitions are legal depends on the issue's current status, so call getTransitionsForJiraIssue first to get a valid transitionId.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "transitionId": {
-                "type": "string",
-                "description": "Transition id from getTransitionsForJiraIssue",
-            },
-            "comment": {
-                "type": "string",
-                "description": "(Optional) Comment to add as part of the transition",
-            },
-        },
-        "required": ["issueIdOrKey", "transitionId"],
-    }
-)
-async def transitionJiraIssue(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'transitionId': {'type': 'string',
+                                     'description': 'Transition id from '
+                                                    'getTransitionsForJiraIssue'},
+                    'comment': {'type': 'string',
+                                'description': '(Optional) Comment to add as part of the '
+                                               'transition'}},
+     'required': ['issueIdOrKey', 'transitionId']})
+async def transitionJiraIssue(credentials: Dict[str, str],
     issueIdOrKey: str,
     transitionId: str,
     comment: Optional[str] = None,
@@ -2687,6 +2438,7 @@ async def transitionJiraIssue(
     }
 
 
+
 # credential_headers: ['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id']
 # permission_group: 'write_jira'  required_scopes: ['write:jira-work']
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -2695,35 +2447,27 @@ async def transitionJiraIssue(
 # Evidence: POST /rest/api/3/issue/{key}/transitions. A transition is a
 # state change, not a deletion, so destructiveHint stays False.
 @server.tool(
-    name="updateJiraIssueStatus",
+    name='updateJiraIssueStatus',
     description="Move a Jira issue to a status by name, e.g. 'In Progress' or 'Done', instead of a transition id. Looks up the matching transition automatically. Which statuses are reachable depends on the issue's current one and its workflow, so a status that exists on the site can still be unreachable from here; the error lists what is actually reachable when that happens.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Atlassian-Access-Token", "X-Atlassian-Cloud-Id"],
-    permission_group="write_jira",
-    required_scopes=["write:jira-work"],
+    credential_headers=['X-Atlassian-Access-Token', 'X-Atlassian-Cloud-Id'],
+    permission_group='write_jira',
+    required_scopes=['write:jira-work'],
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issueIdOrKey": {"type": "string", "description": "Issue key or numeric id"},
-            "status": {
-                "type": "string",
-                "description": "Target status name, e.g. 'Done'. Case-insensitive.",
-            },
-            "comment": {
-                "type": "string",
-                "description": "(Optional) Comment to add as part of the transition",
-            },
-        },
-        "required": ["issueIdOrKey", "status"],
-    }
-)
-async def updateJiraIssueStatus(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issueIdOrKey': {'type': 'string',
+                                     'description': 'Issue key or numeric id'},
+                    'status': {'type': 'string',
+                               'description': "Target status name, e.g. 'Done'. "
+                                              'Case-insensitive.'},
+                    'comment': {'type': 'string',
+                                'description': '(Optional) Comment to add as part of the '
+                                               'transition'}},
+     'required': ['issueIdOrKey', 'status']})
+async def updateJiraIssueStatus(credentials: Dict[str, str],
     issueIdOrKey: str,
     status: str,
     comment: Optional[str] = None,
@@ -2735,7 +2479,8 @@ async def updateJiraIssueStatus(
         (
             t
             for t in transitions
-            if isinstance(t, dict) and (t.get("to") or {}).get("name", "").lower() == status.lower()
+            if isinstance(t, dict)
+            and (t.get("to") or {}).get("name", "").lower() == status.lower()
         ),
         None,
     )

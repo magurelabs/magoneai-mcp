@@ -100,18 +100,14 @@ lead { id name email }
 teams { nodes { id key name } }
 """
 
-
 def is_uuid(value: str) -> bool:
     return bool(_UUID_RE.match(value or ""))
-
 
 def is_issue_identifier(value: str) -> bool:
     return bool(_IDENTIFIER_RE.match(value or ""))
 
-
 def get_api_key(credentials: dict[str, str]) -> str:
     return credentials.get("linear_api_key") or os.getenv("LINEAR_API_KEY", "")
-
 
 def parse_priority(priority: Any) -> tuple[int | None, str | None]:
     """Accept 0-4 or a name ('urgent', 'high', ...). Returns (value, error)."""
@@ -130,7 +126,6 @@ def parse_priority(priority: Any) -> tuple[int | None, str | None]:
         if name in PRIORITY_NAMES:
             return PRIORITY_NAMES[name], None
     return None, "priority must be 0-4 or one of: none, urgent, high, medium, low"
-
 
 async def gql(
     credentials: dict[str, str],
@@ -181,7 +176,6 @@ async def gql(
 
     return body.get("data") or {}, None
 
-
 async def resolve_team(
     credentials: dict[str, str], value: str
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -198,7 +192,6 @@ async def resolve_team(
             return team, None
     available = ", ".join(f"{t['key']} ({t['name']})" for t in teams) or "none"
     return None, f"Team '{value}' not found. Available teams: {available}"
-
 
 async def resolve_user(
     credentials: dict[str, str], value: str
@@ -227,7 +220,6 @@ async def resolve_user(
             return user, None
     return None, f"User '{value}' not found. Use an email, full name, display name, or 'me'."
 
-
 async def resolve_state(
     credentials: dict[str, str], team_id: str, name: str
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -254,7 +246,6 @@ async def resolve_state(
             return state, None
     available = ", ".join(s["name"] for s in states) or "none"
     return None, f"State '{name}' not found for this team. Available states: {available}"
-
 
 async def resolve_labels(
     credentials: dict[str, str], team_id: str | None, names: list[str]
@@ -288,7 +279,6 @@ async def resolve_labels(
         ids.append(match["id"])
     return ids, None
 
-
 async def resolve_project(
     credentials: dict[str, str], value: str
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -303,7 +293,6 @@ async def resolve_project(
         if project["name"].lower() == needle:
             return project, None
     return None, f"Project '{value}' not found."
-
 
 async def fetch_issue_node(
     credentials: dict[str, str], ref: str, selection: str
@@ -357,7 +346,6 @@ async def fetch_issue_node(
         )
     return nodes[0], None
 
-
 async def resolve_issue_id(
     credentials: dict[str, str], value: str
 ) -> tuple[str | None, str | None]:
@@ -368,7 +356,6 @@ async def resolve_issue_id(
     if error:
         return None, error
     return node["id"], None
-
 
 def issue_to_dict(node: dict[str, Any]) -> dict[str, Any]:
     state = node.get("state") or {}
@@ -396,7 +383,6 @@ def issue_to_dict(node: dict[str, Any]) -> dict[str, Any]:
         "updated_at": node.get("updatedAt"),
     }
 
-
 def project_to_dict(node: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": node.get("id"),
@@ -413,7 +399,6 @@ def project_to_dict(node: dict[str, Any]) -> dict[str, Any]:
         "updated_at": node.get("updatedAt"),
     }
 
-
 def comment_to_dict(node: dict[str, Any]) -> dict[str, Any]:
     user = node.get("user") or {}
     return {
@@ -425,11 +410,9 @@ def comment_to_dict(node: dict[str, Any]) -> dict[str, Any]:
         "created_at": node.get("createdAt"),
     }
 
-
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 _STATE_TYPES = {"triage", "backlog", "unstarted", "started", "completed", "canceled"}
-
 
 def build_issue_filter(
     team: str | None = None,
@@ -497,43 +480,30 @@ def build_issue_filter(
     return f
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL mutation
 @server.tool(
-    name="create_comment",
+    name='create_comment',
     description="Add a comment to a Linear issue. The body is markdown — @mentions, code blocks, and links are supported.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issue": {"type": "string", "description": "Issue identifier ('ENG-123') or UUID"},
-            "body": {"type": "string", "description": "Comment body in markdown"},
-        },
-        "required": ["issue", "body"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "comment": {
-                "description": "The created comment: id, body, url, created_at",
-                "type": "object",
-            }
-        },
-        "type": "object",
-    }
-)
-async def create_comment(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issue': {'type': 'string',
+                              'description': "Issue identifier ('ENG-123') or UUID"},
+                    'body': {'type': 'string', 'description': 'Comment body in markdown'}},
+     'required': ['issue', 'body']})
+@declare_output_schema({'properties': {'comment': {'description': 'The created comment: id, body, url, created_at',
+                                                   'type': 'object'}},
+                        'type': 'object'})
+async def create_comment(credentials: dict[str, str],
     issue: str,
     body: str,
 ) -> dict[str, Any]:
@@ -567,67 +537,52 @@ async def create_comment(
     return {"comment": comment_to_dict(payload["comment"])}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL mutation
 @server.tool(
-    name="create_issue",
+    name='create_issue',
     description="Create a Linear issue. Only `team` and `title` are required. All references are human-friendly: team key or name, assignee email/name/'me', state name, label names, project name, parent issue identifier. Description is markdown.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team": {"type": "string", "description": "Team key ('ENG'), name, or UUID"},
-            "title": {"type": "string", "description": "Issue title"},
-            "description": {"type": "string", "description": "Issue description in markdown"},
-            "assignee": {"type": "string", "description": "Assignee email, name, or 'me'"},
-            "state": {
-                "type": "string",
-                "description": "Workflow state name, e.g. 'Todo', 'In "
-                "Progress'. Defaults to the team's default "
-                "state.",
-            },
-            "priority": {
-                "type": ["integer", "string"],
-                "description": "0/none, 1/urgent, 2/high, 3/medium, 4/low",
-            },
-            "labels": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Label names, e.g. ['Bug', 'Backend']",
-            },
-            "project": {"type": "string", "description": "Project name or UUID"},
-            "due_date": {"type": "string", "description": "Due date as YYYY-MM-DD"},
-            "parent": {
-                "type": "string",
-                "description": "Parent issue identifier ('ENG-123') to create a sub-issue",
-            },
-            "estimate": {"type": "integer", "description": "Estimate in the team's point scale"},
-        },
-        "required": ["team", "title"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "issue": {
-                "description": "The created issue (normalized), including identifier and url",
-                "type": "object",
-            }
-        },
-        "type": "object",
-    }
-)
-async def create_issue(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'team': {'type': 'string',
+                             'description': "Team key ('ENG'), name, or UUID"},
+                    'title': {'type': 'string', 'description': 'Issue title'},
+                    'description': {'type': 'string',
+                                    'description': 'Issue description in markdown'},
+                    'assignee': {'type': 'string',
+                                 'description': "Assignee email, name, or 'me'"},
+                    'state': {'type': 'string',
+                              'description': "Workflow state name, e.g. 'Todo', 'In "
+                                             "Progress'. Defaults to the team's default "
+                                             'state.'},
+                    'priority': {'type': ['integer', 'string'],
+                                 'description': '0/none, 1/urgent, 2/high, 3/medium, '
+                                                '4/low'},
+                    'labels': {'type': 'array',
+                               'items': {'type': 'string'},
+                               'description': "Label names, e.g. ['Bug', 'Backend']"},
+                    'project': {'type': 'string', 'description': 'Project name or UUID'},
+                    'due_date': {'type': 'string', 'description': 'Due date as YYYY-MM-DD'},
+                    'parent': {'type': 'string',
+                               'description': "Parent issue identifier ('ENG-123') to "
+                                              'create a sub-issue'},
+                    'estimate': {'type': 'integer',
+                                 'description': "Estimate in the team's point scale"}},
+     'required': ['team', 'title']})
+@declare_output_schema({'properties': {'issue': {'description': 'The created issue (normalized), including identifier '
+                                                                'and url',
+                                                 'type': 'object'}},
+                        'type': 'object'})
+async def create_issue(credentials: dict[str, str],
     team: str,
     title: str,
     description: str | None = None,
@@ -708,51 +663,40 @@ async def create_issue(
     return {"issue": issue_to_dict(payload["issue"])}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL mutation
 @server.tool(
-    name="create_project",
+    name='create_project',
     description="Create a Linear project attached to one or more teams. Teams accept keys or names; lead accepts email/name/'me'.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "name": {"type": "string", "description": "Project name"},
-            "teams": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Team keys or names the project belongs to, e.g. ['ENG']",
-            },
-            "description": {"type": "string", "description": "Project description in markdown"},
-            "lead": {"type": "string", "description": "Project lead: email, name, or 'me'"},
-            "start_date": {"type": "string", "description": "Start date as YYYY-MM-DD"},
-            "target_date": {"type": "string", "description": "Target date as YYYY-MM-DD"},
-        },
-        "required": ["name", "teams"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "project": {
-                "description": "The created project (normalized), including url",
-                "type": "object",
-            }
-        },
-        "type": "object",
-    }
-)
-async def create_project(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'name': {'type': 'string', 'description': 'Project name'},
+                    'teams': {'type': 'array',
+                              'items': {'type': 'string'},
+                              'description': 'Team keys or names the project belongs to, '
+                                             "e.g. ['ENG']"},
+                    'description': {'type': 'string',
+                                    'description': 'Project description in markdown'},
+                    'lead': {'type': 'string',
+                             'description': "Project lead: email, name, or 'me'"},
+                    'start_date': {'type': 'string',
+                                   'description': 'Start date as YYYY-MM-DD'},
+                    'target_date': {'type': 'string',
+                                    'description': 'Target date as YYYY-MM-DD'}},
+     'required': ['name', 'teams']})
+@declare_output_schema({'properties': {'project': {'description': 'The created project (normalized), including url',
+                                                   'type': 'object'}},
+                        'type': 'object'})
+async def create_project(credentials: dict[str, str],
     name: str,
     teams: list[str],
     description: str | None = None,
@@ -808,6 +752,7 @@ async def create_project(
     return {"project": project_to_dict(payload["project"])}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
@@ -815,49 +760,34 @@ async def create_project(
 # Every Linear call is an HTTP POST, so the operation keyword is the
 # only thing that separates a read from a write here.
 @server.tool(
-    name="get_issue",
+    name='get_issue',
     description="Get a single Linear issue by identifier (e.g. 'ENG-123') or UUID, including its comments and sub-issues.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issue": {"type": "string", "description": "Issue identifier ('ENG-123') or UUID"},
-            "include_comments": {
-                "type": "boolean",
-                "description": "Include the issue's comments (default true)",
-                "default": True,
-            },
-        },
-        "required": ["issue"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "comments": {
-                "description": "Comments oldest-first: body, author, created_at, url",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-            "issue": {"description": "Normalized issue", "type": "object"},
-            "sub_issues": {
-                "description": "Child issues: identifier, title, state, assignee",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-        },
-        "type": "object",
-    }
-)
-async def get_issue(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issue': {'type': 'string',
+                              'description': "Issue identifier ('ENG-123') or UUID"},
+                    'include_comments': {'type': 'boolean',
+                                         'description': "Include the issue's comments "
+                                                        '(default true)',
+                                         'default': True}},
+     'required': ['issue']})
+@declare_output_schema({'properties': {'comments': {'description': 'Comments oldest-first: body, author, created_at, '
+                                                                   'url',
+                                                    'items': {'type': 'object'},
+                                                    'type': 'array'},
+                                       'issue': {'description': 'Normalized issue', 'type': 'object'},
+                                       'sub_issues': {'description': 'Child issues: identifier, title, state, '
+                                                                     'assignee',
+                                                      'items': {'type': 'object'},
+                                                      'type': 'array'}},
+                        'type': 'object'})
+async def get_issue(credentials: dict[str, str],
     issue: str,
     include_comments: bool = True,
 ) -> dict[str, Any]:
@@ -899,32 +829,27 @@ async def get_issue(
     return result
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL query { viewer }
 @server.tool(
-    name="get_viewer",
+    name='get_viewer',
     description="Get the user the API key belongs to (name, email, id) and their organization. Use to verify credentials or resolve 'me'.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
-@declare_output_schema(
-    {
-        "properties": {
-            "email": {"type": "string"},
-            "id": {"type": "string"},
-            "name": {"type": "string"},
-            "organization": {"type": "string"},
-        },
-        "type": "object",
-    }
-)
+@declare_schema({'type': 'object', 'properties': {}})
+@declare_output_schema({'properties': {'email': {'type': 'string'},
+                                       'id': {'type': 'string'},
+                                       'name': {'type': 'string'},
+                                       'organization': {'type': 'string'}},
+                        'type': 'object'})
 async def get_viewer(credentials: dict[str, str]) -> dict[str, Any]:
     data, error = await gql(
         credentials,
@@ -941,49 +866,35 @@ async def get_viewer(credentials: dict[str, str]) -> dict[str, Any]:
     }
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: fetch_issue_node() with a comments selection: a GraphQL `query`.
 @server.tool(
-    name="list_comments",
+    name='list_comments',
     description="List the comments on a Linear issue, oldest-first (thread order). get_issue already includes comments — use this when you only need the discussion or more than 50 comments.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issue": {"type": "string", "description": "Issue identifier ('ENG-123') or UUID"},
-            "limit": {
-                "type": "integer",
-                "description": "Max comments to return (default 50, max 100)",
-                "default": 50,
-            },
-        },
-        "required": ["issue"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "comments": {
-                "description": "Comments oldest-first: body, author, created_at, url",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-            "count": {"type": "integer"},
-        },
-        "type": "object",
-    }
-)
-async def list_comments(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issue': {'type': 'string',
+                              'description': "Issue identifier ('ENG-123') or UUID"},
+                    'limit': {'type': 'integer',
+                              'description': 'Max comments to return (default 50, max 100)',
+                              'default': 50}},
+     'required': ['issue']})
+@declare_output_schema({'properties': {'comments': {'description': 'Comments oldest-first: body, author, created_at, '
+                                                                   'url',
+                                                    'items': {'type': 'object'},
+                                                    'type': 'array'},
+                                       'count': {'type': 'integer'}},
+                        'type': 'object'})
+async def list_comments(credentials: dict[str, str],
     issue: str,
     limit: int = 50,
 ) -> dict[str, Any]:
@@ -1009,43 +920,31 @@ async def list_comments(
     return {"comments": comments, "count": len(comments)}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL query
 @server.tool(
-    name="list_issue_statuses",
+    name='list_issue_statuses',
     description="List a team's workflow states (e.g. Backlog, Todo, In Progress, Done) in board order. Use these names for the `state` parameter of list/create/update_issue.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team": {"type": "string", "description": "Team key ('ENG'), name, or UUID"}
-        },
-        "required": ["team"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "count": {"type": "integer"},
-            "statuses": {
-                "description": "States in board order with: id, name, type "
-                "(triage/backlog/unstarted/started/completed/canceled)",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-        },
-        "type": "object",
-    }
-)
+@declare_schema({'type': 'object',
+     'properties': {'team': {'type': 'string',
+                             'description': "Team key ('ENG'), name, or UUID"}},
+     'required': ['team']})
+@declare_output_schema({'properties': {'count': {'type': 'integer'},
+                                       'statuses': {'description': 'States in board order with: id, name, type '
+                                                                   '(triage/backlog/unstarted/started/completed/canceled)',
+                                                    'items': {'type': 'object'},
+                                                    'type': 'array'}},
+                        'type': 'object'})
 async def list_issue_statuses(credentials: dict[str, str], team: str) -> dict[str, Any]:
     team_filter: dict[str, Any]
     if is_uuid(team):
@@ -1077,92 +976,73 @@ async def list_issue_statuses(credentials: dict[str, str], team: str) -> dict[st
     return {"statuses": statuses, "count": len(statuses)}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL query
 @server.tool(
-    name="list_issues",
+    name='list_issues',
     description="List Linear issues, newest-updated first, with optional filters. All filters accept human-friendly values: team key or name ('ENG'), assignee email/name/'me'/'unassigned', state name ('In Progress'), project name, label name. Use `query` for a text search across title and description. Returns normalized issues plus a next_cursor for pagination.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team": {"type": "string", "description": "Filter by team key ('ENG'), name, or UUID"},
-            "assignee": {
-                "type": "string",
-                "description": "Filter by assignee: email, name, 'me' "
-                "(the API key's user), or 'unassigned'",
-            },
-            "state": {
-                "type": "string",
-                "description": "Filter by workflow state name, e.g. 'In Progress', 'Done'",
-            },
-            "state_type": {
-                "type": "string",
-                "enum": ["backlog", "canceled", "completed", "started", "triage", "unstarted"],
-                "description": "Filter by state category — use "
-                "'started' for all in-progress issues "
-                "regardless of the team's custom state "
-                "names",
-            },
-            "project": {"type": "string", "description": "Filter by project name or UUID"},
-            "label": {"type": "string", "description": "Filter by label name, e.g. 'Bug'"},
-            "priority": {
-                "type": ["integer", "string"],
-                "description": "Filter by priority: 0/none, 1/urgent, 2/high, 3/medium, 4/low",
-            },
-            "query": {
-                "type": "string",
-                "description": "Text search across issue titles and descriptions",
-            },
-            "updated_since": {
-                "type": "string",
-                "description": "Only issues updated at or after this "
-                "ISO 8601 timestamp, e.g. "
-                "'2026-07-01T00:00:00Z'",
-            },
-            "limit": {
-                "type": "integer",
-                "description": "Max issues to return (default 25, max 100)",
-                "default": 25,
-            },
-            "cursor": {
-                "type": "string",
-                "description": "Pagination cursor from a previous call's next_cursor",
-            },
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "count": {"type": "integer"},
-            "issues": {
-                "description": "Issues with: id, identifier, title, description, "
-                "state, state_type, priority, priority_label, "
-                "assignee, team, project, labels, due_date, url, "
-                "created_at, updated_at",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-            "next_cursor": {
-                "description": "Pass as `cursor` to fetch the next page; null when done",
-                "type": ["string", "null"],
-            },
-        },
-        "type": "object",
-    }
-)
-async def list_issues(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'team': {'type': 'string',
+                             'description': "Filter by team key ('ENG'), name, or UUID"},
+                    'assignee': {'type': 'string',
+                                 'description': "Filter by assignee: email, name, 'me' "
+                                                "(the API key's user), or 'unassigned'"},
+                    'state': {'type': 'string',
+                              'description': "Filter by workflow state name, e.g. 'In "
+                                             "Progress', 'Done'"},
+                    'state_type': {'type': 'string',
+                                   'enum': ['backlog',
+                                            'canceled',
+                                            'completed',
+                                            'started',
+                                            'triage',
+                                            'unstarted'],
+                                   'description': 'Filter by state category — use '
+                                                  "'started' for all in-progress issues "
+                                                  "regardless of the team's custom state "
+                                                  'names'},
+                    'project': {'type': 'string',
+                                'description': 'Filter by project name or UUID'},
+                    'label': {'type': 'string',
+                              'description': "Filter by label name, e.g. 'Bug'"},
+                    'priority': {'type': ['integer', 'string'],
+                                 'description': 'Filter by priority: 0/none, 1/urgent, '
+                                                '2/high, 3/medium, 4/low'},
+                    'query': {'type': 'string',
+                              'description': 'Text search across issue titles and '
+                                             'descriptions'},
+                    'updated_since': {'type': 'string',
+                                      'description': 'Only issues updated at or after this '
+                                                     'ISO 8601 timestamp, e.g. '
+                                                     "'2026-07-01T00:00:00Z'"},
+                    'limit': {'type': 'integer',
+                              'description': 'Max issues to return (default 25, max 100)',
+                              'default': 25},
+                    'cursor': {'type': 'string',
+                               'description': "Pagination cursor from a previous call's "
+                                              'next_cursor'}}})
+@declare_output_schema({'properties': {'count': {'type': 'integer'},
+                                       'issues': {'description': 'Issues with: id, identifier, title, description, '
+                                                                 'state, state_type, priority, priority_label, '
+                                                                 'assignee, team, project, labels, due_date, url, '
+                                                                 'created_at, updated_at',
+                                                  'items': {'type': 'object'},
+                                                  'type': 'array'},
+                                       'next_cursor': {'description': 'Pass as `cursor` to fetch the next page; null '
+                                                                      'when done',
+                                                       'type': ['string', 'null']}},
+                        'type': 'object'})
+async def list_issues(credentials: dict[str, str],
     team: str | None = None,
     assignee: str | None = None,
     state: str | None = None,
@@ -1221,46 +1101,33 @@ async def list_issues(
     }
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL query { issueLabels }
 @server.tool(
-    name="list_labels",
+    name='list_labels',
     description="List issue labels (workspace-level and team-scoped). Use these names for the `labels` parameter of create/update_issue.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team": {
-                "type": "string",
-                "description": "Optional team key/name/UUID — limits to that "
-                "team's labels plus workspace-level labels",
-            }
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "count": {"type": "integer"},
-            "labels": {
-                "description": "Labels with: id, name, color, team (null = workspace-level)",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-        },
-        "type": "object",
-    }
-)
-async def list_labels(credentials: dict[str, str], team: str | None = None) -> dict[str, Any]:
+@declare_schema({'type': 'object',
+     'properties': {'team': {'type': 'string',
+                             'description': 'Optional team key/name/UUID — limits to that '
+                                            "team's labels plus workspace-level labels"}}})
+@declare_output_schema({'properties': {'count': {'type': 'integer'},
+                                       'labels': {'description': 'Labels with: id, name, color, team (null = '
+                                                                 'workspace-level)',
+                                                  'items': {'type': 'object'},
+                                                  'type': 'array'}},
+                        'type': 'object'})
+async def list_labels(credentials: dict[str, str], team: str | None = None
+) -> dict[str, Any]:
     data, error = await gql(
         credentials,
         "{ issueLabels(first: 250) { nodes { id name color team { key name } } } }",
@@ -1288,54 +1155,38 @@ async def list_labels(credentials: dict[str, str], team: str | None = None) -> d
     return {"labels": labels, "count": len(labels)}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL query
 @server.tool(
-    name="list_projects",
+    name='list_projects',
     description="List Linear projects with optional team and text filters. Returns normalized projects with state, progress (0-1), lead, teams, and target date.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "team": {
-                "type": "string",
-                "description": "Only projects belonging to this team key, name, or UUID",
-            },
-            "query": {"type": "string", "description": "Text search across project names"},
-            "limit": {
-                "type": "integer",
-                "description": "Max projects to return (default 50, max 100)",
-                "default": 50,
-            },
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "count": {"type": "integer"},
-            "projects": {
-                "description": "Projects with: id, name, description, state, "
-                "progress, lead, teams, start_date, target_date, "
-                "url",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-        },
-        "type": "object",
-    }
-)
-async def list_projects(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'team': {'type': 'string',
+                             'description': 'Only projects belonging to this team key, '
+                                            'name, or UUID'},
+                    'query': {'type': 'string',
+                              'description': 'Text search across project names'},
+                    'limit': {'type': 'integer',
+                              'description': 'Max projects to return (default 50, max 100)',
+                              'default': 50}}})
+@declare_output_schema({'properties': {'count': {'type': 'integer'},
+                                       'projects': {'description': 'Projects with: id, name, description, state, '
+                                                                   'progress, lead, teams, start_date, target_date, '
+                                                                   'url',
+                                                    'items': {'type': 'object'},
+                                                    'type': 'array'}},
+                        'type': 'object'})
+async def list_projects(credentials: dict[str, str],
     team: str | None = None,
     query: str | None = None,
     limit: int = 50,
@@ -1374,34 +1225,27 @@ async def list_projects(
     return {"projects": projects, "count": len(projects)}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL query { teams }
 @server.tool(
-    name="list_teams",
+    name='list_teams',
     description="List the workspace's teams with their keys (e.g. 'ENG'). Team keys prefix issue identifiers ('ENG-123') and are accepted by every tool's `team` parameter.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
-@declare_output_schema(
-    {
-        "properties": {
-            "count": {"type": "integer"},
-            "teams": {
-                "description": "Teams with: id, key, name, description, issue_count",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-        },
-        "type": "object",
-    }
-)
+@declare_schema({'type': 'object', 'properties': {}})
+@declare_output_schema({'properties': {'count': {'type': 'integer'},
+                                       'teams': {'description': 'Teams with: id, key, name, description, issue_count',
+                                                 'items': {'type': 'object'},
+                                                 'type': 'array'}},
+                        'type': 'object'})
 async def list_teams(credentials: dict[str, str]) -> dict[str, Any]:
     data, error = await gql(
         credentials,
@@ -1422,51 +1266,35 @@ async def list_teams(credentials: dict[str, str]) -> dict[str, Any]:
     return {"teams": teams, "count": len(teams)}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GraphQL query { users }
 @server.tool(
-    name="list_users",
+    name='list_users',
     description="List the workspace's users (name, email, active). Use to find the right assignee value — every tool's `assignee`/`lead` parameter accepts these emails or names.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "query": {
-                "type": "string",
-                "description": "Filter by name/email substring (case-insensitive)",
-            },
-            "include_inactive": {
-                "type": "boolean",
-                "description": "Include deactivated users (default false)",
-                "default": False,
-            },
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "count": {"type": "integer"},
-            "users": {
-                "description": "Users with: id, name, email, active",
-                "items": {"type": "object"},
-                "type": "array",
-            },
-        },
-        "type": "object",
-    }
-)
-async def list_users(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'query': {'type': 'string',
+                              'description': 'Filter by name/email substring '
+                                             '(case-insensitive)'},
+                    'include_inactive': {'type': 'boolean',
+                                         'description': 'Include deactivated users '
+                                                        '(default false)',
+                                         'default': False}}})
+@declare_output_schema({'properties': {'count': {'type': 'integer'},
+                                       'users': {'description': 'Users with: id, name, email, active',
+                                                 'items': {'type': 'object'},
+                                                 'type': 'array'}},
+                        'type': 'object'})
+async def list_users(credentials: dict[str, str],
     query: str | None = None,
     include_inactive: bool = False,
 ) -> dict[str, Any]:
@@ -1496,6 +1324,7 @@ async def list_users(
     return {"users": users, "count": len(users)}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -1503,65 +1332,47 @@ async def list_users(
 # label set, and assignee='unassigned' or an empty dueDate writes null.
 # Evidence: GraphQL mutation
 @server.tool(
-    name="update_issue",
+    name='update_issue',
     description="Update a Linear issue — change state (e.g. move to 'Done'), reassign, retitle, edit description, set priority/labels/project/due date. Only the fields you pass are changed. References are human-friendly (state name, assignee email/name/'me', label names). Pass assignee='unassigned' to clear the assignee.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "issue": {"type": "string", "description": "Issue identifier ('ENG-123') or UUID"},
-            "title": {"type": "string", "description": "New title"},
-            "description": {
-                "type": "string",
-                "description": "New description in markdown (replaces the old one)",
-            },
-            "state": {
-                "type": "string",
-                "description": "New workflow state name, e.g. 'In Progress', 'Done'",
-            },
-            "assignee": {
-                "type": "string",
-                "description": "New assignee email/name/'me', or 'unassigned' to clear",
-            },
-            "priority": {
-                "type": ["integer", "string"],
-                "description": "0/none, 1/urgent, 2/high, 3/medium, 4/low",
-            },
-            "labels": {
-                "type": "array",
-                "items": {"type": "string"},
-                "description": "Label names — replaces the issue's current labels",
-            },
-            "project": {
-                "type": "string",
-                "description": "Project name or UUID to move the issue into",
-            },
-            "due_date": {
-                "type": "string",
-                "description": "Due date as YYYY-MM-DD, or empty string to clear",
-            },
-            "estimate": {"type": "integer", "description": "Estimate in the team's point scale"},
-        },
-        "required": ["issue"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "issue": {"description": "The updated issue (normalized)", "type": "object"}
-        },
-        "type": "object",
-    }
-)
-async def update_issue(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'issue': {'type': 'string',
+                              'description': "Issue identifier ('ENG-123') or UUID"},
+                    'title': {'type': 'string', 'description': 'New title'},
+                    'description': {'type': 'string',
+                                    'description': 'New description in markdown (replaces '
+                                                   'the old one)'},
+                    'state': {'type': 'string',
+                              'description': "New workflow state name, e.g. 'In Progress', "
+                                             "'Done'"},
+                    'assignee': {'type': 'string',
+                                 'description': "New assignee email/name/'me', or "
+                                                "'unassigned' to clear"},
+                    'priority': {'type': ['integer', 'string'],
+                                 'description': '0/none, 1/urgent, 2/high, 3/medium, '
+                                                '4/low'},
+                    'labels': {'type': 'array',
+                               'items': {'type': 'string'},
+                               'description': "Label names — replaces the issue's current "
+                                              'labels'},
+                    'project': {'type': 'string',
+                                'description': 'Project name or UUID to move the issue '
+                                               'into'},
+                    'due_date': {'type': 'string',
+                                 'description': 'Due date as YYYY-MM-DD, or empty string '
+                                                'to clear'},
+                    'estimate': {'type': 'integer',
+                                 'description': "Estimate in the team's point scale"}},
+     'required': ['issue']})
+@declare_output_schema({'properties': {'issue': {'description': 'The updated issue (normalized)', 'type': 'object'}},
+                        'type': 'object'})
+async def update_issue(credentials: dict[str, str],
     issue: str,
     title: str | None = None,
     description: str | None = None,
@@ -1645,6 +1456,7 @@ async def update_issue(
     return {"issue": issue_to_dict(payload["issue"])}
 
 
+
 # credential_headers: ['X-Linear-Api-Key']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -1652,42 +1464,32 @@ async def update_issue(
 # description and leadId on an existing project.
 # Evidence: GraphQL mutation
 @server.tool(
-    name="update_project",
+    name='update_project',
     description="Update a Linear project by name or UUID — rename, edit description, change lead, or move start/target dates. Only the fields you pass are changed.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=["X-Linear-Api-Key"],
-    permission_group="default",
+    credential_headers=['X-Linear-Api-Key'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "project": {"type": "string", "description": "Project name or UUID"},
-            "name": {"type": "string", "description": "New project name"},
-            "description": {
-                "type": "string",
-                "description": "New description in markdown (replaces the old one)",
-            },
-            "lead": {"type": "string", "description": "New lead: email, name, or 'me'"},
-            "start_date": {"type": "string", "description": "Start date as YYYY-MM-DD"},
-            "target_date": {"type": "string", "description": "Target date as YYYY-MM-DD"},
-        },
-        "required": ["project"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "project": {"description": "The updated project (normalized)", "type": "object"}
-        },
-        "type": "object",
-    }
-)
-async def update_project(
-    credentials: dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'project': {'type': 'string', 'description': 'Project name or UUID'},
+                    'name': {'type': 'string', 'description': 'New project name'},
+                    'description': {'type': 'string',
+                                    'description': 'New description in markdown (replaces '
+                                                   'the old one)'},
+                    'lead': {'type': 'string',
+                             'description': "New lead: email, name, or 'me'"},
+                    'start_date': {'type': 'string',
+                                   'description': 'Start date as YYYY-MM-DD'},
+                    'target_date': {'type': 'string',
+                                    'description': 'Target date as YYYY-MM-DD'}},
+     'required': ['project']})
+@declare_output_schema({'properties': {'project': {'description': 'The updated project (normalized)',
+                                                   'type': 'object'}},
+                        'type': 'object'})
+async def update_project(credentials: dict[str, str],
     project: str,
     name: str | None = None,
     description: str | None = None,

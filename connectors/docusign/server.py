@@ -75,7 +75,6 @@ def _cache_key(client_id: str, refresh_token: str) -> str:
 
     return hashlib.sha256(f"{client_id}\x00{refresh_token}".encode()).hexdigest()
 
-
 def _raise_for_docusign_error(response: httpx.Response, context: str) -> None:
     """Docusign's error body is {"error": ..., "error_description": ...} on
     the OAuth endpoints. httpx.HTTPStatusError isn't in protocol.py's
@@ -92,13 +91,11 @@ def _raise_for_docusign_error(response: httpx.Response, context: str) -> None:
     detail = error_data.get("error_description") or error_data.get("error") or response.text
     raise ValueError(f"{context} ({response.status_code}): {detail}")
 
-
 async def _get_access_token(credentials: Dict[str, str]) -> str:
     """Exchange refresh token for a fresh access token (uncached — callers
     needing the account too should use _esign_auth, which caches)."""
     access_token, _ = await _get_access_token_with_expiry(credentials)
     return access_token
-
 
 async def _get_access_token_with_expiry(credentials: Dict[str, str]) -> Tuple[str, int]:
     """Like _get_access_token, but also returns `expires_in` for caching."""
@@ -109,7 +106,9 @@ async def _get_access_token_with_expiry(credentials: Dict[str, str]) -> Tuple[st
     client_id = credentials.get("docusign_client_id")
     client_secret = credentials.get("docusign_client_secret")
     if not client_id or not client_secret:
-        raise ValueError("Missing OAuth credentials. Pass client_id and client_secret via headers.")
+        raise ValueError(
+            "Missing OAuth credentials. Pass client_id and client_secret via headers."
+        )
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
@@ -126,7 +125,6 @@ async def _get_access_token_with_expiry(credentials: Dict[str, str]) -> Tuple[st
         if "access_token" not in token_data:
             raise ValueError("Token endpoint returned unexpected response (no access_token)")
         return token_data["access_token"], int(token_data.get("expires_in", 3600))
-
 
 async def _get_account_info(access_token: str) -> Dict[str, str]:
     """Resolve the default account's id and eSignature base URI."""
@@ -148,7 +146,6 @@ async def _get_account_info(access_token: str) -> Dict[str, str]:
         "base_uri": default_account["base_uri"],
         "user_id": data.get("sub", ""),
     }
-
 
 async def _esign_auth(credentials: Dict[str, str]) -> Tuple[str, Dict[str, str]]:
     """Resolve a fresh (access_token, account) pair, from cache when possible.
@@ -183,9 +180,7 @@ async def _esign_auth(credentials: Dict[str, str]) -> Tuple[str, Dict[str, str]]
         _token_cache[cache_key] = (access_token, account, expires_at)
         return access_token, account
 
-
-async def _esign_request(
-    credentials: Dict[str, str],
+async def _esign_request(credentials: Dict[str, str],
     method: str,
     path: str,
     json_data: Optional[Dict[str, Any]] = None,
@@ -223,8 +218,8 @@ async def _esign_request(
             return {}
         return response.json()
 
-
-async def _esign_request_binary(credentials: Dict[str, str], path: str) -> Tuple[bytes, str]:
+async def _esign_request_binary(credentials: Dict[str, str], path: str
+) -> Tuple[bytes, str]:
     """GET a binary response (e.g. a document) from the eSignature REST API.
 
     Returns (content_bytes, content_type).
@@ -236,7 +231,9 @@ async def _esign_request_binary(credentials: Dict[str, str], path: str) -> Tuple
         response = await client.get(url, headers={"Authorization": f"Bearer {access_token}"})
         if response.status_code >= 400:
             raise ValueError(f"Docusign API error ({response.status_code}): {response.text}")
-        return response.content, response.headers.get("content-type", "application/octet-stream")
+        return response.content, response.headers.get(
+            "content-type", "application/octet-stream"
+        )
 
 
 CREDENTIAL_HEADERS = [
@@ -248,7 +245,6 @@ CREDENTIAL_HEADERS = [
 _DATA_URI_RE = re.compile(r"^data:[^;]*;base64,", re.IGNORECASE)
 
 _WHITESPACE_RE = re.compile(r"\s+")
-
 
 def _normalize_base64(value: str) -> str:
     """Strip the wrappings producers commonly add around base64 payloads:
@@ -264,11 +260,9 @@ def _normalize_base64(value: str) -> str:
         text = text[match.end() :]
     return _WHITESPACE_RE.sub("", text)
 
-
 def _default_from_date() -> str:
     """Last 30 days, matching what list_envelopes/search_documents document."""
     return (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%d")
-
 
 def _paged_envelope_result(data: Dict[str, Any]) -> Dict[str, Any]:
     """Docusign's envelope-list endpoints return `resultSetSize` (this page's
@@ -290,71 +284,52 @@ def _paged_envelope_result(data: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /envelopes
 @server.tool(
-    name="create_envelope",
+    name='create_envelope',
     description="Create and send an envelope for signature. Pass `email_subject`, `signer_email`, `signer_name`, `document_base64` (base64-encoded document bytes), and `document_name` (filename with extension, e.g. contract.pdf). The signer gets a 'Sign here' tag anchored to the literal text `/sign/` in the document — include that marker in the document. Docusign silently drops the signature tab (not an error) if that marker isn't found — use `anchor_string` to match a different literal text. Set `send_now=false` to save as a draft instead of sending. Set `embedded=true` for in-app signing: Docusign does NOT email this signer at all, you must call `get_signing_url` and hand them that link yourself.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "email_subject": {"type": "string", "description": "Subject of the signing email"},
-            "signer_email": {"type": "string", "description": "Signer's email address"},
-            "signer_name": {"type": "string", "description": "Signer's full name"},
-            "document_base64": {"type": "string", "description": "Base64-encoded document"},
-            "document_name": {"type": "string", "description": "Document filename with extension"},
-            "send_now": {
-                "type": "boolean",
-                "description": "Send immediately (default: true)",
-                "default": True,
-            },
-            "embedded": {
-                "type": "boolean",
-                "description": "Enable embedded signing via get_signing_url (default: false)",
-                "default": False,
-            },
-            "anchor_string": {
-                "type": "string",
-                "description": "Literal text in the document to "
-                "anchor the signature tab to "
-                "(default: /sign/)",
-                "default": "/sign/",
-            },
-        },
-        "required": [
-            "email_subject",
-            "signer_email",
-            "signer_name",
-            "document_base64",
-            "document_name",
-        ],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "envelope_id": {"description": "Created envelope's id", "type": "string"},
-            "status": {"description": "Resulting envelope status", "type": "string"},
-        },
-        "type": "object",
-    }
-)
-async def create_envelope(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'email_subject': {'type': 'string',
+                                      'description': 'Subject of the signing email'},
+                    'signer_email': {'type': 'string',
+                                     'description': "Signer's email address"},
+                    'signer_name': {'type': 'string', 'description': "Signer's full name"},
+                    'document_base64': {'type': 'string',
+                                        'description': 'Base64-encoded document'},
+                    'document_name': {'type': 'string',
+                                      'description': 'Document filename with extension'},
+                    'send_now': {'type': 'boolean',
+                                 'description': 'Send immediately (default: true)',
+                                 'default': True},
+                    'embedded': {'type': 'boolean',
+                                 'description': 'Enable embedded signing via '
+                                                'get_signing_url (default: false)',
+                                 'default': False},
+                    'anchor_string': {'type': 'string',
+                                      'description': 'Literal text in the document to '
+                                                     'anchor the signature tab to '
+                                                     '(default: /sign/)',
+                                      'default': '/sign/'}},
+     'required': ['email_subject',
+                  'signer_email',
+                  'signer_name',
+                  'document_base64',
+                  'document_name']})
+@declare_output_schema({'properties': {'envelope_id': {'description': "Created envelope's id", 'type': 'string'},
+                                       'status': {'description': 'Resulting envelope status', 'type': 'string'}},
+                        'type': 'object'})
+async def create_envelope(credentials: Dict[str, str],
     email_subject: str,
     signer_email: str,
     signer_name: str,
@@ -411,55 +386,38 @@ async def create_envelope(
     return {"envelope_id": data.get("envelopeId"), "status": data.get("status")}
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /envelopes
 @server.tool(
-    name="create_envelope_from_template",
+    name='create_envelope_from_template',
     description="Create and send an envelope from an existing Docusign template. Pass `template_id` (from list_templates), `signer_email`, `signer_name`, and `role_name` (the template's signer role — check list_templates' roles if unsure). Optional `email_subject` overrides the template's default.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "template_id": {"type": "string", "description": "Template id"},
-            "signer_email": {"type": "string", "description": "Signer's email address"},
-            "signer_name": {"type": "string", "description": "Signer's full name"},
-            "role_name": {
-                "type": "string",
-                "description": "Template signer role name (default: Signer)",
-                "default": "Signer",
-            },
-            "email_subject": {
-                "type": "string",
-                "description": "Overrides the template's default subject",
-            },
-        },
-        "required": ["template_id", "signer_email", "signer_name"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "envelope_id": {"description": "Created envelope's id", "type": "string"},
-            "status": {"description": "Resulting envelope status", "type": "string"},
-        },
-        "type": "object",
-    }
-)
-async def create_envelope_from_template(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'template_id': {'type': 'string', 'description': 'Template id'},
+                    'signer_email': {'type': 'string',
+                                     'description': "Signer's email address"},
+                    'signer_name': {'type': 'string', 'description': "Signer's full name"},
+                    'role_name': {'type': 'string',
+                                  'description': 'Template signer role name (default: '
+                                                 'Signer)',
+                                  'default': 'Signer'},
+                    'email_subject': {'type': 'string',
+                                      'description': "Overrides the template's default "
+                                                     'subject'}},
+     'required': ['template_id', 'signer_email', 'signer_name']})
+@declare_output_schema({'properties': {'envelope_id': {'description': "Created envelope's id", 'type': 'string'},
+                                       'status': {'description': 'Resulting envelope status', 'type': 'string'}},
+                        'type': 'object'})
+async def create_envelope_from_template(credentials: Dict[str, str],
     template_id: str,
     signer_email: str,
     signer_name: str,
@@ -484,29 +442,27 @@ async def create_envelope_from_template(
     return {"envelope_id": data.get("envelopeId"), "status": data.get("status")}
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="get_account_details",
+    name='get_account_details',
     description="Get the connected Docusign account's name, id, and settings.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
-@declare_output_schema({"properties": {"account": {"type": "object"}}, "type": "object"})
+@declare_schema({'type': 'object', 'properties': {}})
+@declare_output_schema({'properties': {'account': {'type': 'object'}}, 'type': 'object'})
 async def get_account_details(credentials: Dict[str, str]) -> Dict[str, Any]:
     data = await _esign_request(credentials, "GET", "")
     return {"account": data}
+
 
 
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
@@ -514,44 +470,28 @@ async def get_account_details(credentials: Dict[str, str]) -> Dict[str, Any]:
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: _esign_request_binary() -> client.get, returning document bytes.
 @server.tool(
-    name="get_document",
+    name='get_document',
     description="Download a document from an envelope. Pass `envelope_id` and `document_id` (from get_envelope_status or list_envelopes; use `document_id='combined'` for every document in the envelope merged into one PDF). Returns the file base64-encoded — large documents produce a large response.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "envelope_id": {"type": "string", "description": "Envelope id"},
-            "document_id": {
-                "type": "string",
-                "description": "Document id, or 'combined' for all documents merged",
-                "default": "combined",
-            },
-        },
-        "required": ["envelope_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "content_type": {"description": "MIME type of the returned file", "type": "string"},
-            "document_base64": {"description": "Base64-encoded document", "type": "string"},
-        },
-        "type": "object",
-    }
-)
-async def get_document(
-    credentials: Dict[str, str], envelope_id: str, document_id: str = "combined"
+@declare_schema({'type': 'object',
+     'properties': {'envelope_id': {'type': 'string', 'description': 'Envelope id'},
+                    'document_id': {'type': 'string',
+                                    'description': "Document id, or 'combined' for all "
+                                                   'documents merged',
+                                    'default': 'combined'}},
+     'required': ['envelope_id']})
+@declare_output_schema({'properties': {'content_type': {'description': 'MIME type of the returned file',
+                                                        'type': 'string'},
+                                       'document_base64': {'description': 'Base64-encoded document',
+                                                           'type': 'string'}},
+                        'type': 'object'})
+async def get_document(credentials: Dict[str, str], envelope_id: str, document_id: str = "combined"
 ) -> Dict[str, Any]:
     content, content_type = await _esign_request_binary(
         credentials, f"/envelopes/{envelope_id}/documents/{document_id}"
@@ -562,47 +502,37 @@ async def get_document(
     }
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /envelopes/{envelope_id}
 @server.tool(
-    name="get_envelope_status",
+    name='get_envelope_status',
     description="Get the current status and recipient details for an envelope by `envelope_id`.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {"envelope_id": {"type": "string", "description": "Envelope id"}},
-        "required": ["envelope_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "envelope_id": {"description": "Envelope id", "type": "string"},
-            "recipients": {"description": "Recipient statuses", "type": "array"},
-            "status": {"description": "Envelope status", "type": "string"},
-        },
-        "type": "object",
-    }
-)
-async def get_envelope_status(credentials: Dict[str, str], envelope_id: str) -> Dict[str, Any]:
+@declare_schema({'type': 'object',
+     'properties': {'envelope_id': {'type': 'string', 'description': 'Envelope id'}},
+     'required': ['envelope_id']})
+@declare_output_schema({'properties': {'envelope_id': {'description': 'Envelope id', 'type': 'string'},
+                                       'recipients': {'description': 'Recipient statuses', 'type': 'array'},
+                                       'status': {'description': 'Envelope status', 'type': 'string'}},
+                        'type': 'object'})
+async def get_envelope_status(credentials: Dict[str, str], envelope_id: str
+) -> Dict[str, Any]:
     # Resolve the token/account once and reuse it for both calls below —
     # otherwise this single tool call costs two full auth round trips
     # (refresh-token exchange + userinfo) on top of the two API calls.:
     auth = await _esign_auth(credentials)
-    envelope = await _esign_request(credentials, "GET", f"/envelopes/{envelope_id}", _auth=auth)
+    envelope = await _esign_request(
+        credentials, "GET", f"/envelopes/{envelope_id}", _auth=auth
+    )
     recipients = await _esign_request(
         credentials, "GET", f"/envelopes/{envelope_id}/recipients", _auth=auth
     )
@@ -613,57 +543,38 @@ async def get_envelope_status(credentials: Dict[str, str], envelope_id: str) -> 
     }
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint corrected to False - POSTs to create a recipient view, minting a single-use signing URL; that is a capability grant, not a read.
 @server.tool(
-    name="get_signing_url",
+    name='get_signing_url',
     description="Get an embedded signing URL for a recipient of an envelope created with `embedded=true`. Pass `envelope_id`, the `signer_email`/`signer_name` used at creation, and `return_url` (where Docusign redirects after signing). The URL is single-use and expires quickly — fetch it right before handing it to the signer.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "envelope_id": {"type": "string", "description": "Envelope id"},
-            "signer_email": {
-                "type": "string",
-                "description": "Signer's email, as used at creation",
-            },
-            "signer_name": {"type": "string", "description": "Signer's name, as used at creation"},
-            "return_url": {
-                "type": "string",
-                "description": "Redirect target after signing completes",
-            },
-            "recipient_id": {
-                "type": "string",
-                "description": "Recipient id, if not the default '1' "
-                "(create_envelope always uses '1')",
-                "default": "1",
-            },
-        },
-        "required": ["envelope_id", "signer_email", "signer_name", "return_url"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "signing_url": {"description": "One-time embedded signing URL", "type": "string"}
-        },
-        "type": "object",
-    }
-)
-async def get_signing_url(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'envelope_id': {'type': 'string', 'description': 'Envelope id'},
+                    'signer_email': {'type': 'string',
+                                     'description': "Signer's email, as used at creation"},
+                    'signer_name': {'type': 'string',
+                                    'description': "Signer's name, as used at creation"},
+                    'return_url': {'type': 'string',
+                                   'description': 'Redirect target after signing '
+                                                  'completes'},
+                    'recipient_id': {'type': 'string',
+                                     'description': "Recipient id, if not the default '1' "
+                                                    "(create_envelope always uses '1')",
+                                     'default': '1'}},
+     'required': ['envelope_id', 'signer_email', 'signer_name', 'return_url']})
+@declare_output_schema({'properties': {'signing_url': {'description': 'One-time embedded signing URL',
+                                                       'type': 'string'}},
+                        'type': 'object'})
+async def get_signing_url(credentials: Dict[str, str],
     envelope_id: str,
     signer_email: str,
     signer_name: str,
@@ -684,31 +595,31 @@ async def get_signing_url(
     return {"signing_url": data.get("url")}
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET, path built at runtime
 @server.tool(
-    name="get_user_details",
+    name='get_user_details',
     description="Get the details of the connected (impersonated) Docusign user.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
-@declare_output_schema({"properties": {"user": {"type": "object"}}, "type": "object"})
+@declare_schema({'type': 'object', 'properties': {}})
+@declare_output_schema({'properties': {'user': {'type': 'object'}}, 'type': 'object'})
 async def get_user_details(credentials: Dict[str, str]) -> Dict[str, Any]:
     auth = await _esign_auth(credentials)
     _, account = auth
-    data = await _esign_request(credentials, "GET", f"/users/{account['user_id']}", _auth=auth)
+    data = await _esign_request(
+        credentials, "GET", f"/users/{account['user_id']}", _auth=auth
+    )
     return {"user": data}
+
 
 
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
@@ -716,49 +627,29 @@ async def get_user_details(credentials: Dict[str, str]) -> Dict[str, Any]:
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /envelopes
 @server.tool(
-    name="list_envelopes",
+    name='list_envelopes',
     description="List envelopes on the connected Docusign account. Optional `from_date` (YYYY-MM-DD) limits results to envelopes created on/after that date; defaults to the last 30 days. Optional `status` filters by envelope status (e.g. sent, delivered, completed, declined, voided). Optional `count` (page size, Docusign default 100) and `start_position` (offset) page through results when `has_more` is true in the response.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "from_date": {"type": "string", "description": "YYYY-MM-DD"},
-            "status": {"type": "string", "description": "Envelope status filter"},
-            "count": {"type": "integer", "description": "Page size"},
-            "start_position": {"type": "integer", "description": "Offset into results"},
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "envelopes": {"description": "Matching envelopes (this page)", "type": "array"},
-            "has_more": {
-                "description": "True if more results exist beyond this page",
-                "type": "boolean",
-            },
-            "total": {"description": "Count in this page", "type": "integer"},
-            "total_available": {
-                "description": "Total matching envelopes across all pages",
-                "type": "integer",
-            },
-        },
-        "type": "object",
-    }
-)
-async def list_envelopes(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'from_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
+                    'status': {'type': 'string', 'description': 'Envelope status filter'},
+                    'count': {'type': 'integer', 'description': 'Page size'},
+                    'start_position': {'type': 'integer',
+                                       'description': 'Offset into results'}}})
+@declare_output_schema({'properties': {'envelopes': {'description': 'Matching envelopes (this page)', 'type': 'array'},
+                                       'has_more': {'description': 'True if more results exist beyond this page',
+                                                    'type': 'boolean'},
+                                       'total': {'description': 'Count in this page', 'type': 'integer'},
+                                       'total_available': {'description': 'Total matching envelopes across all pages',
+                                                           'type': 'integer'}},
+                        'type': 'object'})
+async def list_envelopes(credentials: Dict[str, str],
     from_date: Optional[str] = None,
     status: Optional[str] = None,
     count: Optional[int] = None,
@@ -776,38 +667,30 @@ async def list_envelopes(
     return _paged_envelope_result(data)
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /groups
 @server.tool(
-    name="list_groups",
+    name='list_groups',
     description="List groups on the connected Docusign account.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
-@declare_output_schema(
-    {
-        "properties": {
-            "groups": {"description": "Account groups", "type": "array"},
-            "total": {"description": "Total count returned", "type": "integer"},
-        },
-        "type": "object",
-    }
-)
+@declare_schema({'type': 'object', 'properties': {}})
+@declare_output_schema({'properties': {'groups': {'description': 'Account groups', 'type': 'array'},
+                                       'total': {'description': 'Total count returned', 'type': 'integer'}},
+                        'type': 'object'})
 async def list_groups(credentials: Dict[str, str]) -> Dict[str, Any]:
     data = await _esign_request(credentials, "GET", "/groups")
     groups = data.get("groups", [])
     return {"groups": groups, "total": len(groups)}
+
 
 
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
@@ -815,24 +698,21 @@ async def list_groups(credentials: Dict[str, str]) -> Dict[str, Any]:
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /billing_plan
 @server.tool(
-    name="list_products",
+    name='list_products',
     description="Get the billing plan and feature set purchased for the connected account.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema({"type": "object", "properties": {}})
-@declare_output_schema({"properties": {"billing_plan": {"type": "object"}}, "type": "object"})
+@declare_schema({'type': 'object', 'properties': {}})
+@declare_output_schema({'properties': {'billing_plan': {'type': 'object'}}, 'type': 'object'})
 async def list_products(credentials: Dict[str, str]) -> Dict[str, Any]:
     data = await _esign_request(credentials, "GET", "/billing_plan")
     return {"billing_plan": data}
+
 
 
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
@@ -840,47 +720,28 @@ async def list_products(credentials: Dict[str, str]) -> Dict[str, Any]:
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /templates
 @server.tool(
-    name="list_templates",
+    name='list_templates',
     description="List templates available on the connected Docusign account. Optional `count` (page size) and `start_position` (offset) page through results when `has_more` is true in the response.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "count": {"type": "integer", "description": "Page size"},
-            "start_position": {"type": "integer", "description": "Offset into results"},
-        },
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "has_more": {
-                "description": "True if more results exist beyond this page",
-                "type": "boolean",
-            },
-            "templates": {"description": "Available templates (this page)", "type": "array"},
-            "total": {"description": "Count in this page", "type": "integer"},
-            "total_available": {
-                "description": "Total templates across all pages",
-                "type": "integer",
-            },
-        },
-        "type": "object",
-    }
-)
-async def list_templates(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'count': {'type': 'integer', 'description': 'Page size'},
+                    'start_position': {'type': 'integer',
+                                       'description': 'Offset into results'}}})
+@declare_output_schema({'properties': {'has_more': {'description': 'True if more results exist beyond this page',
+                                                    'type': 'boolean'},
+                                       'templates': {'description': 'Available templates (this page)',
+                                                     'type': 'array'},
+                                       'total': {'description': 'Count in this page', 'type': 'integer'},
+                                       'total_available': {'description': 'Total templates across all pages',
+                                                           'type': 'integer'}},
+                        'type': 'object'})
+async def list_templates(credentials: Dict[str, str],
     count: Optional[int] = None,
     start_position: Optional[int] = None,
 ) -> Dict[str, Any]:
@@ -893,7 +754,9 @@ async def list_templates(
     templates = data.get("envelopeTemplates", [])
     total_available = data.get("totalSetSize")
     try:
-        total_available = int(total_available) if total_available is not None else len(templates)
+        total_available = (
+            int(total_available) if total_available is not None else len(templates)
+        )
     except (TypeError, ValueError):
         total_available = len(templates)
     return {
@@ -904,55 +767,36 @@ async def list_templates(
     }
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=True, destructiveHint=False, traced to the handler.
 # Evidence: GET /envelopes
 @server.tool(
-    name="search_documents",
+    name='search_documents',
     description="Search envelopes by subject/recipient text match (Docusign's envelope search_text filter — this does NOT search inside document content/text, only envelope metadata). Pass `query` (search text) and optional `from_date` (YYYY-MM-DD, defaults to last 30 days). Optional `count` (page size) and `start_position` (offset) page through results when `has_more` is true in the response.",
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "query": {"type": "string", "description": "Search text"},
-            "from_date": {"type": "string", "description": "YYYY-MM-DD"},
-            "count": {"type": "integer", "description": "Page size"},
-            "start_position": {"type": "integer", "description": "Offset into results"},
-        },
-        "required": ["query"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "envelopes": {"description": "Matching envelopes (this page)", "type": "array"},
-            "has_more": {
-                "description": "True if more results exist beyond this page",
-                "type": "boolean",
-            },
-            "total": {"description": "Count in this page", "type": "integer"},
-            "total_available": {
-                "description": "Total matching envelopes across all pages",
-                "type": "integer",
-            },
-        },
-        "type": "object",
-    }
-)
-async def search_documents(
-    credentials: Dict[str, str],
+@declare_schema({'type': 'object',
+     'properties': {'query': {'type': 'string', 'description': 'Search text'},
+                    'from_date': {'type': 'string', 'description': 'YYYY-MM-DD'},
+                    'count': {'type': 'integer', 'description': 'Page size'},
+                    'start_position': {'type': 'integer',
+                                       'description': 'Offset into results'}},
+     'required': ['query']})
+@declare_output_schema({'properties': {'envelopes': {'description': 'Matching envelopes (this page)', 'type': 'array'},
+                                       'has_more': {'description': 'True if more results exist beyond this page',
+                                                    'type': 'boolean'},
+                                       'total': {'description': 'Count in this page', 'type': 'integer'},
+                                       'total_available': {'description': 'Total matching envelopes across all pages',
+                                                           'type': 'integer'}},
+                        'type': 'object'})
+async def search_documents(credentials: Dict[str, str],
     query: str,
     from_date: Optional[str] = None,
     count: Optional[int] = None,
@@ -970,40 +814,27 @@ async def search_documents(
     return _paged_envelope_result(data)
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: PUT /envelopes/{envelope_id}
 @server.tool(
-    name="send_envelope",
+    name='send_envelope',
     description="Send a draft envelope (one created with create_envelope's `send_now=false`) by `envelope_id`. Moves it from `created` to `sent` status.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {"envelope_id": {"type": "string", "description": "Envelope id"}},
-        "required": ["envelope_id"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "envelope_id": {"description": "Envelope id", "type": "string"},
-            "status": {"description": "Resulting envelope status", "type": "string"},
-        },
-        "type": "object",
-    }
-)
+@declare_schema({'type': 'object',
+     'properties': {'envelope_id': {'type': 'string', 'description': 'Envelope id'}},
+     'required': ['envelope_id']})
+@declare_output_schema({'properties': {'envelope_id': {'description': 'Envelope id', 'type': 'string'},
+                                       'status': {'description': 'Resulting envelope status', 'type': 'string'}},
+                        'type': 'object'})
 async def send_envelope(credentials: Dict[str, str], envelope_id: str) -> Dict[str, Any]:
     data = await _esign_request(
         credentials, "PUT", f"/envelopes/{envelope_id}", json_data={"status": "sent"}
@@ -1014,6 +845,7 @@ async def send_envelope(credentials: Dict[str, str], envelope_id: str) -> Dict[s
     }
 
 
+
 # credential_headers: ['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
@@ -1022,40 +854,24 @@ async def send_envelope(credentials: Dict[str, str], envelope_id: str) -> Dict[s
 # tool in this connector can move an envelope back out of voided.
 # Evidence: PUT /envelopes/{envelope_id}
 @server.tool(
-    name="void_envelope",
+    name='void_envelope',
     description="Cancel a sent envelope by `envelope_id`, with a required `reason`.",
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
     ),
-    credential_headers=[
-        "X-Docusign-Refresh-Token",
-        "X-Docusign-Client-Id",
-        "X-Docusign-Client-Secret",
-    ],
-    permission_group="default",
+    credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
+    permission_group='default',
 )
-@declare_schema(
-    {
-        "type": "object",
-        "properties": {
-            "envelope_id": {"type": "string", "description": "Envelope id"},
-            "reason": {"type": "string", "description": "Why the envelope is being voided"},
-        },
-        "required": ["envelope_id", "reason"],
-    }
-)
-@declare_output_schema(
-    {
-        "properties": {
-            "envelope_id": {"description": "Envelope id", "type": "string"},
-            "status": {"description": "Resulting envelope status", "type": "string"},
-        },
-        "type": "object",
-    }
-)
-async def void_envelope(
-    credentials: Dict[str, str], envelope_id: str, reason: str
+@declare_schema({'type': 'object',
+     'properties': {'envelope_id': {'type': 'string', 'description': 'Envelope id'},
+                    'reason': {'type': 'string',
+                               'description': 'Why the envelope is being voided'}},
+     'required': ['envelope_id', 'reason']})
+@declare_output_schema({'properties': {'envelope_id': {'description': 'Envelope id', 'type': 'string'},
+                                       'status': {'description': 'Resulting envelope status', 'type': 'string'}},
+                        'type': 'object'})
+async def void_envelope(credentials: Dict[str, str], envelope_id: str, reason: str
 ) -> Dict[str, Any]:
     data = await _esign_request(
         credentials,

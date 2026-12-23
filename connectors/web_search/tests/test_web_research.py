@@ -452,11 +452,7 @@ def test_a_page_trimmed_by_the_budget_is_listed_as_unread():
     search, fetch = _three_pages()
     out = _run(
         research(
-            ["q"],
-            search=search,
-            fetch=fetch,
-            normalize=_normalize_url,
-            output_chars=1500,
+            ["q"], search=search, fetch=fetch, normalize=_normalize_url, output_chars=1500,
             cache=None,
         )
     )
@@ -474,11 +470,7 @@ def test_pages_read_but_all_trimmed_are_not_called_unreadable():
     search, fetch = _three_pages()
     out = _run(
         research(
-            ["q"],
-            search=search,
-            fetch=fetch,
-            normalize=_normalize_url,
-            output_chars=10,
+            ["q"], search=search, fetch=fetch, normalize=_normalize_url, output_chars=10,
             cache=None,
         )
     )

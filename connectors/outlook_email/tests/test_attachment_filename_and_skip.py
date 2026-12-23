@@ -117,11 +117,7 @@ async def test_the_skip_list_never_carries_the_query_string(monkeypatch):
 
     result = await call(
         "reply_email",
-        {
-            **REPLY,
-            "attachment_urls": [BAD + "?X-Amz-Signature=secret"],
-            "skip_failed_attachments": True,
-        },
+        {**REPLY, "attachment_urls": [BAD + "?X-Amz-Signature=secret"], "skip_failed_attachments": True},
     )
 
     assert result.is_error is False, result.content[0].text
