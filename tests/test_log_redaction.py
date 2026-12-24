@@ -104,6 +104,21 @@ def test_the_logs_still_say_what_happened():
     assert "/getMe" in output
 
 
+def test_a_discord_bot_token_is_scrubbed():
+    from magone_mcp_core.redact import scrub_text
+
+    token = "MTAwMDAwMDAwMDAwMDAwMDAwMA.FakeTk.ForRedactionTestOnly_abcdefghij"
+    for text in (f"Authorization: Bot {token}", f"token {token} rejected", token):
+        assert token not in scrub_text(text), text
+    # A Discord id, a message link and ordinary dotted text are left alone.
+    for text in (
+        "channel 100000000000000002",
+        "https://discord.com/channels/1/2/3",
+        "Version.Major.Minor",
+    ):
+        assert scrub_text(text) == text
+
+
 def test_a_telegram_bot_token_is_scrubbed_wherever_it_appears():
     from magone_mcp_core.redact import scrub_text
 
