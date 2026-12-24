@@ -4116,6 +4116,114 @@
       "type": "object"
     }
   },
+  "linkedin_ads/get_ad_account": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "linkedin_ads/get_analytics": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "linkedin_ads/get_campaign": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "linkedin_ads/list_ad_accounts": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "linkedin_ads/list_campaign_groups": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "linkedin_ads/list_campaigns": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_excel/find_workbooks": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_excel/get_table_rows": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_excel/get_used_range": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_excel/list_tables": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_excel/list_worksheets": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_excel/read_range": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "microsoft_sharepoint/sharepoint_download_file": {
     "annotations": {
       "destructiveHint": false,
