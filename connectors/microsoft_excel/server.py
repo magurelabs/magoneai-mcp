@@ -10,21 +10,24 @@ workbook, create a session, or write a cell.
 
 The same four headers as the other delegated Microsoft connectors here, per call:
 `X-Microsoft-Refresh-Token`, `X-Microsoft-Client-Id`, `X-Microsoft-Client-Secret`
-and `X-Microsoft-Tenant-Id`. The Azure app needs the delegated `Files.Read`
-permission (`Files.Read.All` to read files other people shared). Each call
-exchanges the refresh token for an access token; nothing is stored.
+and `X-Microsoft-Tenant-Id`. The Azure app needs the delegated `Files.Read` permission
+(`Files.Read.All` to read files other people shared). Microsoft's Excel overview says
+`Files.Read` covers read actions, but most of its per-method tables list `Files.ReadWrite`
+as the least privileged scope; if a call is refused with `Files.Read`, that is the thing
+to check. Each call exchanges the refresh token for an access token; nothing is stored.
 
 ## What it reads
 
-Only `.xlsx` workbooks Graph can open: in OneDrive, or in a SharePoint document
-library. Legacy `.xls`, `.xlsm` and files on a local disk are not supported by
-Graph's workbook API. A file in someone else's drive or a SharePoint library is
+Only `.xlsx` workbooks Graph can open, in OneDrive for work or school or in a SharePoint
+document library. Microsoft's Excel API does not support legacy `.xls` files or workbooks
+in personal (consumer) OneDrive. A file in someone else's drive or a SharePoint library is
 reached with the `drive_id` that `find_workbooks` returns.
 
 ## Limits
 
-A range is capped at 5,000 cells a call, and a table page at 200 rows. Graph
-itself refuses very large responses; read in blocks.
+A range is capped here at 5,000 cells a call, and a table page at 200 rows. Graph's own
+limit is 5 million cells, above which it returns null properties; reading in blocks keeps
+responses small.
 
 ## Untrusted text
 

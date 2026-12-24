@@ -211,8 +211,9 @@ def graph_error(response: httpx.Response, secrets: list[str]) -> UpstreamError:
         message = "Authentication failed. Check the Microsoft credential headers."
     elif status == 403:
         message = (
-            "Access denied. The app needs the Files.Read permission, and the user needs "
-            "access to the file."
+            "Access denied. The app needs the Files.Read permission (Files.ReadWrite if "
+            "Microsoft refuses Files.Read), and the user needs access to the file. Personal "
+            "OneDrive is not supported by Microsoft's Excel API."
         )
     elif status == 404:
         message = (
