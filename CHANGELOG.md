@@ -295,6 +295,9 @@ ahead of the first release.
 
 ### Fixed
 
+- `web_search`: a page read through the Crawl4AI fallback is always plain text cut
+  to `max_chars`. Newer Crawl4AI versions answer an object, which was returned
+  whole.
 - `outlook_email`: a file attached from a URL keeps its original name when the
   server names it with the extended `Content-Disposition: filename*=UTF-8''...`
   form (what a presigned S3 URL returns); it used to arrive named after the
