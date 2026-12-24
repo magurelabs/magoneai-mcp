@@ -65,8 +65,6 @@ _VALUE_PATTERNS = (
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
     re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b"),
-    # Apify API tokens.
-    re.compile(r"\bapify_api_[A-Za-z0-9]{20,}\b"),
     # Telegram bot tokens (`<bot id>:<secret>`). The Bot API puts the token in
     # the URL path (`/bot<token>/`), where no word boundary precedes the id.
     re.compile(r"(?<![0-9])[0-9]{5,}:[A-Za-z0-9_-]{30,}"),

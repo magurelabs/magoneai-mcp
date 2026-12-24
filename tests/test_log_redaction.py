@@ -104,17 +104,6 @@ def test_the_logs_still_say_what_happened():
     assert "/getMe" in output
 
 
-def test_an_apify_token_is_scrubbed():
-    from magone_mcp_core.redact import scrub_text
-
-    token = "apify_api_FakeTokenForRedactionTest0123456"
-    for text in (f"Authorization: Bearer {token}", f"token {token} rejected", token):
-        assert token not in scrub_text(text), text
-    # An Actor name and a run id are left alone.
-    for text in ("apify/website-content-crawler", "run Run0000000000001 finished"):
-        assert scrub_text(text) == text
-
-
 def test_a_telegram_bot_token_is_scrubbed_wherever_it_appears():
     from magone_mcp_core.redact import scrub_text
 
