@@ -4214,6 +4214,60 @@
       "type": "object"
     }
   },
+  "mailgun/get_domain": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "mailgun/list_bounces": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "mailgun/list_complaints": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "mailgun/list_domains": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "mailgun/list_events": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "mailgun/list_unsubscribes": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "microsoft_sharepoint/sharepoint_download_file": {
     "annotations": {
       "destructiveHint": false,
@@ -7072,6 +7126,78 @@
       ],
       "type": "object"
     }
+  },
+  "postmark/get_delivery_stats": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "postmark/get_outbound_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "postmark/get_outbound_stats": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "postmark/get_server": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "postmark/list_bounces": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "postmark/list_message_streams": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "postmark/list_templates": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "postmark/search_outbound_messages": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
   },
   "sendgrid/get_stats": {
     "annotations": {
