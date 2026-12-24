@@ -50,6 +50,10 @@
     },
     "image_generation": { "status": "ready" },
     "kapso_whatsapp": { "status": "ready" },
+    "keycloak": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "linear": { "status": "ready" },
     "linkedin": {
       "status": "blocked",

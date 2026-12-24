@@ -152,6 +152,18 @@ Fallbacks for the per-call credentials of the same name:
 | `KAPSO_BASE_URL` | `https://api.kapso.ai/meta/whatsapp` | API base URL; override for testing. |
 | `KAPSO_GRAPH_VERSION` | `v24.0` | Graph API version used in request paths. |
 
+### `keycloak`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `KEYCLOAK_URL` | empty | Keycloak base URL, used when a call sends no `X-Keycloak-Url`. Trusted as configured, so it may be a private address; a caller-sent URL must be https and pass the SSRF check. |
+
+The client needs Client authentication and Service accounts turned on, and its
+service account the `realm-management` roles `view-users`, `query-users`,
+`manage-users`, `query-groups` and `view-realm`. On Keycloak 26.8.2 and later,
+also add the `kc-admin-api` client scope to the client, or the admin API
+refuses its tokens with a 401.
+
 ### `linear`
 
 | Variable | Default | Meaning |
