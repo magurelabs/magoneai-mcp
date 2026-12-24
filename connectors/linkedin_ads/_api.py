@@ -30,6 +30,7 @@ MAX_FACET_IDS = 20
 MAX_FIELDS = 20
 
 _ID = re.compile(r"^[0-9]{1,20}$")
+_DAY = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _TOKEN = re.compile(r"^[^\s\x00-\x1f]{1,2000}$")
 
 ACCOUNT_STATUSES = ("ACTIVE", "DRAFT", "CANCELED", "PENDING_DELETION", "REMOVED")
@@ -41,6 +42,16 @@ CAMPAIGN_STATUSES = (
     "COMPLETED",
     "CANCELED",
     "DRAFT",
+    "PENDING_DELETION",
+    "REMOVED",
+)
+# Campaign groups have their own list: no COMPLETED, which only campaigns have.
+GROUP_STATUSES = (
+    "ACTIVE",
+    "ARCHIVED",
+    "CANCELED",
+    "DRAFT",
+    "PAUSED",
     "PENDING_DELETION",
     "REMOVED",
 )
@@ -137,8 +148,11 @@ def search_clause(criteria: dict[str, list[str]]) -> str | None:
 
 def date_range(start: str, end: str | None) -> str:
     def parse(text: str | None, name: str) -> date:
+        cleaned = (text or "").strip()
         try:
-            return date.fromisoformat((text or "").strip())
+            if not _DAY.match(cleaned):
+                raise ValueError(cleaned)
+            return date.fromisoformat(cleaned)
         except ValueError as exc:
             raise ValueError(f"{name} must be a date like 2026-01-31.") from exc
 

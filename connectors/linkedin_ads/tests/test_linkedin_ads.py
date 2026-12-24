@@ -121,8 +121,11 @@ async def test_the_token_is_a_header_and_never_in_the_url(linkedin):
     assert request.headers["Authorization"] == f"Bearer {TOKEN}"
     assert TOKEN not in str(request.url)
     assert request.url.host == "api.linkedin.com" and request.url.path == "/rest/adAccounts"
-    assert request.headers["Linkedin-Version"] == api_module.API_VERSION
+    assert request.headers["Linkedin-Version"] == PINNED_VERSION
     assert request.headers["X-Restli-Protocol-Version"] == "2.0.0"
+
+
+PINNED_VERSION = "202611"  # LinkedIn retires 202601 on 2027-01-15; a lower pin must fail here.
 
 
 @pytest.mark.parametrize("creds", [{}, {"linkedin_ads_access_token": "  "}, None])
@@ -387,3 +390,47 @@ async def test_no_headers_over_the_server_is_an_error_naming_the_header(linkedin
         result = await client.call_tool("list_ad_accounts", {})
     assert result.is_error is True
     assert "X-Linkedin-Ads-Access-Token" in result.content[0].text
+
+
+# --- review fixes -------------------------------------------------------------
+
+
+async def test_the_pivot_is_sent_as_asked(linkedin):
+    for pivot in ("ACCOUNT", "CAMPAIGN_GROUP", "CAMPAIGN", "CREATIVE"):
+        await server_module.get_analytics(
+            credentials=CREDS,
+            entity="campaign",
+            entity_ids=["555"],
+            start_date="2026-01-01",
+            pivot=pivot,
+        )
+        assert f"&pivot={pivot}&" in _query(linkedin.calls[-1])
+
+
+async def test_campaign_groups_take_their_own_status_list(linkedin):
+    await server_module.list_campaign_groups(
+        credentials=CREDS, account_id=ACCOUNT, status=["ARCHIVED", "PAUSED"]
+    )
+    assert "List(ARCHIVED,PAUSED)" in _query(linkedin.calls[-1])
+    with pytest.raises(ValueError, match="status"):
+        await server_module.list_campaign_groups(
+            credentials=CREDS, account_id=ACCOUNT, status=["COMPLETED"]
+        )
+    # Campaigns do have COMPLETED.
+    await server_module.list_campaigns(credentials=CREDS, account_id=ACCOUNT, status=["COMPLETED"])
+
+
+@pytest.mark.parametrize("day", ["20260101", "2026-W01-1", "2026-1-1", "2026-01-01T00:00", " "])
+async def test_only_a_plain_yyyy_mm_dd_date_is_accepted(linkedin, day):
+    with pytest.raises(ValueError, match="start_date"):
+        await server_module.get_analytics(
+            credentials=CREDS, entity="campaign", entity_ids=["1"], start_date=day
+        )
+    assert not linkedin.calls
+
+
+async def test_the_analytics_description_names_every_metric():
+    tool = {t.name: t for t in await server_module.server.mcp.list_tools()}["get_analytics"]
+    for metric in api_module.METRICS:
+        assert metric in tool.description
+    assert str(api_module.MAX_FIELDS) in tool.description

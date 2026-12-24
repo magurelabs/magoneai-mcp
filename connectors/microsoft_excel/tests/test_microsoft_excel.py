@@ -349,7 +349,7 @@ async def test_a_bad_address_is_refused_without_a_request(graph, address):
 
 
 @pytest.mark.parametrize(
-    "bad", ["", "a/b", "../x", "..", ".", "a?b", "a#b", "a\\b", "a[1]", "a*b", "a:b", "a\nb"]
+    "bad", ["", "a/b", "../x", "..", ".", "a?b", "a\\b", "a[1]", "a*b", "a:b", "a\nb"]
 )
 async def test_a_worksheet_name_cannot_add_a_path_segment_or_query(graph, bad):
     with pytest.raises(ValueError, match="worksheet"):
@@ -511,3 +511,96 @@ async def test_no_headers_over_the_server_is_an_error_naming_a_header(graph, mon
         result = await client.call_tool("list_worksheets", {"item_id": ITEM})
     assert result.is_error is True
     assert "X-Microsoft-" in result.content[0].text
+
+
+# --- review fixes --------------------------------------------------------------
+
+
+async def test_a_hash_in_a_sheet_name_is_legal_and_encoded(graph):
+    await server_module.get_used_range(credentials=CREDS, item_id=ITEM, worksheet="Sales #1")
+    assert "/worksheets/Sales%20%231/usedRange" in _path(_graph_calls(graph)[-1])
+
+
+@pytest.mark.parametrize("name", ["Données", "مبيعات", "Tabelle_ä.1"])
+async def test_a_table_name_may_be_in_any_language(graph, name):
+    await server_module.get_table_rows(credentials=CREDS, item_id=ITEM, table=name)
+    assert "/workbook/tables/" in _path(_graph_calls(graph)[-1])
+    assert "/" not in _path(_graph_calls(graph)[-1]).split("/tables/")[1].split("/rows")[0]
+
+
+async def test_get_table_rows_signs_in_once(graph):
+    await server_module.get_table_rows(credentials=CREDS, item_id=ITEM, table="Sales")
+    sign_ins = [c for c in graph.calls if c.url.host == "login.microsoftonline.com"]
+    assert len(sign_ins) == 1 and len(_graph_calls(graph)) == 2
+
+
+async def test_a_shared_workbook_is_returned_by_its_real_id_and_drive(graph):
+    graph.state["data"] = {
+        "value": [
+            {
+                "id": "STUB",
+                "name": "Shared.xlsx",
+                "remoteItem": {
+                    "id": "REAL!1",
+                    "file": {"mimeType": "x"},
+                    "size": 99,
+                    "webUrl": "https://other.example/s.xlsx",
+                    "parentReference": {"driveId": "b!OtherDrive"},
+                },
+            },
+            {"id": "STUB2", "name": "x.xlsx", "remoteItem": {"id": "R2", "folder": {}}},
+        ]
+    }
+    result = await server_module.find_workbooks(credentials=CREDS, query="shared")
+    assert result["workbooks"] == [
+        {
+            "item_id": "REAL!1",
+            "drive_id": "b!OtherDrive",
+            "name": "Shared.xlsx",
+            "size": 99,
+            "last_modified": None,
+            "web_url": "https://other.example/s.xlsx",
+        }
+    ]
+    assert "remoteItem" in dict(_graph_calls(graph)[-1].url.params)["$select"]
+
+
+async def test_find_workbooks_pages_with_the_skiptoken_only(graph):
+    graph.state["data"] = {
+        "value": [],
+        "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/drive/root/search(q='a')"
+        "?$top=25&$skiptoken=TOK%3D%3D1&evil=1",
+    }
+    first = await server_module.find_workbooks(credentials=CREDS, query="a")
+    assert first["next_page_token"] == "TOK==1" and "nextLink" not in json.dumps(first)
+    await server_module.find_workbooks(credentials=CREDS, query="a", page_token="TOK==1")
+    params = dict(_graph_calls(graph)[-1].url.params)
+    assert params["$skiptoken"] == "TOK==1" and "evil" not in params
+    assert "$skiptoken" not in dict(_graph_calls(graph)[0].url.params)
+
+
+@pytest.mark.parametrize("token", ["a\nb", "x" * 2001])
+async def test_a_bad_page_token_is_refused_without_a_request(graph, token):
+    with pytest.raises(ValueError, match="page_token"):
+        await server_module.find_workbooks(credentials=CREDS, query="a", page_token=token)
+    assert not graph.calls
+
+
+@pytest.mark.parametrize(
+    ("address", "block", "cells"),
+    [
+        ("a1", "A1", 1),
+        ("A1:A1", "A1:A1", 1),
+        ("AA1:AB2", "AA1:AB2", 4),
+        ("A1:AAA1", "A1:AAA1", 703),
+        ("F40:B2", "F40:B2", 195),
+        ("B2:F40", "B2:F40", 195),
+    ],
+)
+def test_a_block_is_counted_by_its_cells_in_any_corner_order(address, block, cells):
+    assert api_module.a1_address(address) == (block, cells)
+
+
+def test_the_scope_covers_other_drives():
+    assert "Files.Read.All" in server_module.__doc__
+    assert server_module.SCOPE == ["https://graph.microsoft.com/Files.Read.All"]

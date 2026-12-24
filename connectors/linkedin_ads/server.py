@@ -41,6 +41,7 @@ from ._api import (
     CAMPAIGN_TYPES,
     FACETS,
     GRANULARITIES,
+    GROUP_STATUSES,
     MAX_FACET_IDS,
     MAX_FIELDS,
     MAX_PAGE_SIZE,
@@ -200,14 +201,14 @@ async def list_campaign_groups(
     account_id: AccountId,
     status: Annotated[
         list[str] | None,
-        Field(description=f"Only these statuses: {', '.join(CAMPAIGN_STATUSES)}."),
+        Field(description=f"Only these statuses: {', '.join(GROUP_STATUSES)}."),
     ] = None,
     page_size: PageSize = 100,
     page_token: PageToken = None,
 ) -> dict[str, Any]:
     """Return a page of campaign groups."""
     account = linkedin_id(account_id, "account_id")
-    clause = search_clause({"status": choices(status, CAMPAIGN_STATUSES, "status")})
+    clause = search_clause({"status": choices(status, GROUP_STATUSES, "status")})
     query = ["q=search", *_paging(page_size, page_token)]
     if clause:
         query.append(f"search={clause}")
@@ -288,9 +289,12 @@ async def get_campaign(
     description=(
         "Get LinkedIn Campaign Manager reporting for an account, campaign groups or campaigns "
         "over a date range, split by account, campaign group, campaign or creative. Pick the "
-        f"metrics from: {', '.join(METRICS)} (at most {MAX_FIELDS}). Without `fields`, LinkedIn "
-        "returns only impressions and clicks. Money values are in the account's currency as "
-        "LinkedIn sends them. LinkedIn does not page this call and returns at most 15,000 rows, "
+        "metrics from: impressions, clicks, costInLocalCurrency, costInUsd, landingPageClicks, "
+        "externalWebsiteConversions, totalEngagements, reactions, comments, shares, follows, "
+        "videoViews, videoCompletions, oneClickLeads, approximateMemberReach (at most 20). "
+        "Without `fields`, LinkedIn returns only impressions and clicks. Money values are in "
+        "the account's currency as LinkedIn sends them. LinkedIn does not page this call and "
+        "returns at most 15,000 rows, "
         "so narrow the range or pick a coarser split for more. Needs the r_ads_reporting scope."
     ),
     annotations=ToolAnnotations(

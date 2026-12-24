@@ -15,7 +15,7 @@ cannot add a segment or a query.
 
 import re
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlsplit
 
 import httpx
 
@@ -38,8 +38,10 @@ _TENANT = re.compile(
     r"^(?:common|organizations|consumers|[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}"
     r"|[A-Za-z0-9][A-Za-z0-9.-]{0,252})$"
 )
-_NAME = re.compile(r"^[^\x00-\x1f/\\?#\[\]*:]{1,255}$")
-_TABLE = re.compile(r"^[A-Za-z0-9_.{}-]{1,255}$")
+# Excel itself forbids / \ ? * : [ ] in a sheet name; `#` is legal and is percent-encoded.
+_NAME = re.compile(r"^[^\x00-\x1f/\\?\[\]*:]{1,255}$")
+# Letters of any language (a table may be called "Données" or "مبيعات"), digits, _ . { } -
+_TABLE = re.compile(r"^[\w.{}-]{1,255}$")
 _CELL = r"[A-Za-z]{1,3}[1-9][0-9]{0,6}"
 _ADDRESS = re.compile(rf"^({_CELL})(?::({_CELL}))?$")
 
@@ -178,11 +180,29 @@ def clip(value: Any) -> Any:
     return value
 
 
+def skip_token(next_link: Any) -> str | None:
+    """The `$skiptoken` out of a Graph `@odata.nextLink`; the link itself is never followed."""
+    if not isinstance(next_link, str):
+        return None
+    values = parse_qs(urlsplit(next_link).query)
+    for key, found in values.items():
+        if key.lower() == "$skiptoken" and found:
+            return found[0]
+    return None
+
+
 async def get(
-    credentials: dict | None, path: str, params: dict[str, Any] | None = None
+    credentials: dict | None,
+    path: str,
+    params: dict[str, Any] | None = None,
+    signed_in: tuple[str, list[str]] | None = None,
 ) -> dict[str, Any]:
-    """One authenticated Graph GET, `path` already built from checked parts."""
-    token, secrets = await access_token(credentials)
+    """One authenticated Graph GET, `path` already built from checked parts.
+
+    `signed_in` reuses a sign-in from `access_token` so a tool that makes several calls
+    exchanges the refresh token once.
+    """
+    token, secrets = signed_in or await access_token(credentials)
     clean = {k: v for k, v in (params or {}).items() if v is not None}
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT) as client:
@@ -211,9 +231,10 @@ def graph_error(response: httpx.Response, secrets: list[str]) -> UpstreamError:
         message = "Authentication failed. Check the Microsoft credential headers."
     elif status == 403:
         message = (
-            "Access denied. The app needs the Files.Read permission (Files.ReadWrite if "
-            "Microsoft refuses Files.Read), and the user needs access to the file. Personal "
-            "OneDrive is not supported by Microsoft's Excel API."
+            "Access denied. The app needs the Files.Read.All permission to read files in other "
+            "drives or SharePoint (Files.Read covers only the user's own OneDrive; Files.ReadWrite "
+            "if Microsoft refuses both), and the user needs access to the file. Personal OneDrive "
+            "is not supported by Microsoft's Excel API."
         )
     elif status == 404:
         message = (
