@@ -2320,6 +2320,104 @@
       "type": "object"
     }
   },
+  "discord/discord_add_reaction": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_create_thread": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_delete_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_edit_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_get_me": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_get_member": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_list_channels": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_list_members": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_list_servers": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_pin_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_read_messages": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_send_dm": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_send_file": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_send_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
   "docusign/create_envelope": {
     "annotations": {
       "destructiveHint": false,
@@ -7151,6 +7249,76 @@
       "destructiveHint": false,
       "idempotentHint": false,
       "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_create_uptime_check": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_delete_uptime_check": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_get_uptime_alerts": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_get_uptime_check": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_get_uptime_history": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_get_uptime_periods": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_list_pagespeed_checks": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_list_ssl_checks": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_list_uptime_checks": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_update_uptime_check": {
+    "annotations": {
+      "destructiveHint": true,
       "readOnlyHint": false
     },
     "schema": null

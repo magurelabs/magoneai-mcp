@@ -97,6 +97,12 @@ ahead of the first release.
   tests and an optional dependency extra. [docs/TOOLS.md](docs/TOOLS.md) lists
   every tool, and `connectors/publication.json` records which connectors are
   ready to publish and why the others are not yet.
+- `discord` connector: 14 tools over Discord's REST API (v10) with the
+  caller's own bot token (`X-Discord-Bot-Token`): list the bot's servers,
+  their channels and members, read a channel's messages, send a message,
+  a reply, a direct message or a file, react, start a thread, pin, and edit
+  or delete the bot's messages. Messages ping nobody unless asked, and never
+  @everyone or a role. Blocked from publication until it has run end to end.
 - `google_meet` connector: 9 tools over the Google Meet REST API (v2) with
   the caller's own Google OAuth credentials (`X-Google-*` headers, the same
   ones the other Google connectors take): create a meeting (a link only,
@@ -175,6 +181,11 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `statuscake` connector: 10 tools over the StatusCake API (v1) with the
+  caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
+  one's settings, recent results, up and down periods and alerts; list SSL
+  and page speed checks; and create, change (including pause and resume) and
+  delete uptime checks. Blocked from publication until it has run end to end.
 - `telegram` connector: 12 tools over the official Telegram Bot API with the
   caller's own bot token (`X-Telegram-Bot-Token`): send, edit, delete,
   forward and pin messages, send a file by link or by bytes, create a poll,
