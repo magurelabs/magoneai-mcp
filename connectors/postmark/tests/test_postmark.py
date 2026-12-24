@@ -577,3 +577,23 @@ async def test_no_headers_over_the_server_names_the_header(pm, monkeypatch):
         result = await client.call_tool("get_server", {})
     assert result.is_error is True
     assert "X-Postmark-Server-Token" in result.content[0].text
+
+
+async def test_a_stream_id_has_a_length_limit(pm):
+    with pytest.raises(ValueError, match="message_stream must be"):
+        await server_module.list_bounces(credentials=CREDS, message_stream="s" * 101)
+    await server_module.list_bounces(credentials=CREDS, message_stream="s" * 100)
+    assert _params(pm.calls[-1])["messagestream"] == "s" * 100
+
+
+async def test_event_details_are_clipped(pm):
+    long = {**DETAILS, "MessageEvents": [{"Type": "Bounced", "Details": {"Summary": "z" * 900}}]}
+    pm.state["data"] = long
+    result = await server_module.get_outbound_message(credentials=CREDS, message_id=MID)
+    summary = result["events"][0]["details"]["Summary"]
+    assert len(summary) < 600 and summary.endswith("...")
+
+
+async def test_templates_send_the_offset(pm):
+    await server_module.list_templates(credentials=CREDS, count=5, offset=10)
+    assert _params(pm.calls[-1])["Offset"] == "10" and _params(pm.calls[-1])["Count"] == "5"

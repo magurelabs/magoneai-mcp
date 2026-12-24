@@ -516,3 +516,10 @@ async def test_no_headers_over_the_server_names_the_header(mg, monkeypatch):
         result = await client.call_tool("list_domains", {})
     assert result.is_error is True
     assert "X-Mailgun-Api-Key" in result.content[0].text
+
+
+async def test_a_window_one_second_backwards_is_refused_and_equal_is_allowed(mg):
+    with pytest.raises(ValueError, match="begin must not be after end"):
+        await server_module.list_events(credentials=CREDS, domain=DOM, begin=101, end=100)
+    await server_module.list_events(credentials=CREDS, domain=DOM, begin=100, end=100)
+    assert len(mg.calls) == 1
