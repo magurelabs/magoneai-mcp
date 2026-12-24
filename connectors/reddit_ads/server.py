@@ -16,10 +16,10 @@ refresh it. The host is fixed.
 
 ## Amounts
 
-Reddit reports `SPEND`, `CPC` and `ECPM` in millionths of the account's currency.
-`get_report` divides them by 1,000,000 so they read in the currency's own unit and
-says so in its result. Amounts on campaigns and ad groups are returned exactly as
-Reddit sends them.
+Reddit's spec marks only `SPEND` as microcurrency (millionths of the account's
+currency). `get_report` divides `spend` by 1,000,000 so it reads in the currency's own
+unit and says so in its result. `cpc` and `ecpm` are passed through exactly as Reddit
+sends them. Amounts on campaigns and ad groups are also returned exactly as sent.
 
 ## Untrusted text
 
@@ -413,8 +413,9 @@ async def list_ads(
     description=(
         "Get a performance report for a Reddit ad account over a time range: the chosen "
         "metrics (impressions, clicks, spend, CTR, CPC, eCPM, reach, video views, conversions) "
-        "split by up to 3 breakdowns such as DATE, CAMPAIGN_ID or COUNTRY. SPEND, CPC and ECPM "
-        "are converted to the account currency's own unit. Hourly breakdowns are limited to 7 "
+        "split by up to 3 breakdowns such as DATE, CAMPAIGN_ID or COUNTRY. Only SPEND is "
+        "converted to the account currency's own unit; CPC and ECPM are returned as Reddit "
+        "sent them. Hourly breakdowns are limited to 7 "
         "days. Recent data can still change for up to 6 hours. This only reads. When "
         "`next_page_token` is returned there are more rows: call again with it as `page_token`."
     ),
