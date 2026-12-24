@@ -102,12 +102,6 @@ Each `web_research` call logs one `web_research.pages` event with the number
 of sources returned and `unread_reasons`, a count per reason a page went
 unread, so a rise in `deadline` or `timeout` can be watched as a metric.
 
-### `apify`
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `APIFY_API_BASE` | `https://api.apify.com/v2` | Apify API base URL; override for testing. |
-
 ### `cloudflare_r2`
 
 Fallbacks for the per-call credentials of the same name:
