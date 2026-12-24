@@ -115,6 +115,12 @@ Fallbacks for the per-call credentials of the same name:
 | `R2_PUBLIC_BASE_URL` | empty | Public base URL for shareable links. |
 | `R2_ENDPOINT_URL` | `https://<account id>.r2.cloudflarestorage.com` | Endpoint override. |
 
+### `discord`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DISCORD_API_BASE` | `https://discord.com/api/v10` | Discord REST API base URL; override for testing. |
+
 ### `docusign`
 
 | Variable | Default | Meaning |
@@ -203,6 +209,12 @@ routing that keeps an `X-Execution-Id` on one replica).
 | `ARTIFACTS_ROOT` | `/artifacts` | Mount point of the volume shared with the browser. |
 | `ARTIFACTS_MAX_BYTES` | `26214400` (25 MB) | Largest file `publish_artifact` returns, and the most image bytes one relayed browser result may carry. |
 | `ARTIFACTS_DELETE_AFTER_PUBLISH` | `true` | Remove a returned file from the volume, and the unfetched files of a run that went idle. |
+
+### `statuscake`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `STATUSCAKE_API_BASE` | `https://api.statuscake.com/v1` | StatusCake API base URL; override for testing. |
 
 ### `telegram`
 

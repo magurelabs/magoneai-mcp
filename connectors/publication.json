@@ -29,6 +29,10 @@
       "reason": "New. Not yet verified end to end against a live Constant Contact account. Run each tool with a real access token first, and record the result in the pull request that unblocks it."
     },
     "database": { "status": "ready" },
+    "discord": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "docusign": { "status": "ready" },
     "fedex": {
       "status": "blocked",
@@ -87,6 +91,10 @@
     "stability_ai": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Stability account. Run each tool with a real API key first, and record the result in the pull request that unblocks it."
+    },
+    "statuscake": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
     },
     "surveymonkey": {
       "status": "blocked",

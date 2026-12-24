@@ -58,10 +58,36 @@ ahead of the first release.
     `/healthz` counts the registered tools without running the before-list
     hooks, so a probe never waits on a relayed upstream. Used by the
     `playwright` connector; see [docs/architecture.md](docs/architecture.md).
+- `magone_mcp_core.errors`: a shared vocabulary for why a call failed, so a
+  host calling a tool on its own (paging a history, retrying on a schedule)
+  can tell "wait and retry" from "stop" without parsing the message. The
+  codes are `throttled`, `unavailable`, `network_error` and `timeout`
+  (worth retrying, `RETRYABLE`) and `auth_expired`, `forbidden`,
+  `not_found`, `invalid_argument` and `upstream_error`. `UpstreamError` is
+  a `ValueError` that carries the code and the vendor's `Retry-After`, so
+  existing `except ValueError` handlers keep working; `error_fields(exc)`
+  keeps the code in a refusal a tool builds itself. An `UpstreamError` that
+  escapes a tool, and a request that never got an answer
+  (`httpx.TransportError`), now reach the caller as a refusal with
+  `error_code` and, when the vendor sent one, `retry_after_seconds`. A
+  transport failure's message is fixed, so the URL it was sending to is not
+  echoed, and a request httpx could not send as built (no URL scheme, an
+  illegal header, a proxy that refused it) is `upstream_error`, not a
+  retryable `network_error`. Every other exception is still masked.
+  The request helpers of `onedrive`, `outlook_calendar`, `google_drive`,
+  `google_gmail` and `google_calendar` raise it, with their messages
+  unchanged; Google's 403 with a `rateLimitExceeded` reason is reported as
+  `throttled`.
 - Connectors for third-party APIs under `connectors/`, each with its own
   tests and an optional dependency extra. [docs/TOOLS.md](docs/TOOLS.md) lists
   every tool, and `connectors/publication.json` records which connectors are
   ready to publish and why the others are not yet.
+- `discord` connector: 14 tools over Discord's REST API (v10) with the
+  caller's own bot token (`X-Discord-Bot-Token`): list the bot's servers,
+  their channels and members, read a channel's messages, send a message,
+  a reply, a direct message or a file, react, start a thread, pin, and edit
+  or delete the bot's messages. Messages ping nobody unless asked, and never
+  @everyone or a role. Blocked from publication until it has run end to end.
 - `google_meet` connector: 9 tools over the Google Meet REST API (v2) with
   the caller's own Google OAuth credentials (`X-Google-*` headers, the same
   ones the other Google connectors take): create a meeting (a link only,
@@ -154,6 +180,11 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `statuscake` connector: 10 tools over the StatusCake API (v1) with the
+  caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
+  one's settings, recent results, up and down periods and alerts; list SSL
+  and page speed checks; and create, change (including pause and resume) and
+  delete uptime checks. Blocked from publication until it has run end to end.
 - `telegram` connector: 12 tools over the official Telegram Bot API with the
   caller's own bot token (`X-Telegram-Bot-Token`): send, edit, delete,
   forward and pin messages, send a file by link or by bytes, create a poll,
