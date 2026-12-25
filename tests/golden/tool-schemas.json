@@ -1808,6 +1808,69 @@
       "type": "object"
     }
   },
+  "clockify/get_current_user": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_clients": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_projects": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_tags": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_time_entries": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_users": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "clockify/list_workspaces": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "cloudflare_r2/upload_file": {
     "annotations": {
       "destructiveHint": false,
@@ -2338,6 +2401,104 @@
       ],
       "type": "object"
     }
+  },
+  "discord/discord_add_reaction": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_create_thread": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_delete_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_edit_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_get_me": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_get_member": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_list_channels": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_list_members": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_list_servers": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_pin_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_read_messages": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "discord/discord_send_dm": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_send_file": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "discord/discord_send_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "docusign/create_envelope": {
     "annotations": {
@@ -3101,6 +3262,150 @@
       ],
       "type": "object"
     }
+  },
+  "google_meet/meet_create_meeting": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "google_meet/meet_end_active_conference": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_meeting": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_meeting_artifacts": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_participant": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_recordings": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_get_transcripts": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_list_conference_records": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_meet/meet_list_participants": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_pagespeed/get_failed_audits": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_pagespeed/get_field_data": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_pagespeed/run_pagespeed": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/get_site": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/get_sitemap": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/inspect_url": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/list_sitemaps": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/list_sites": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "google_search_console/query_search_analytics": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
   },
   "image_generation/generate_image": {
     "annotations": {
@@ -4285,6 +4590,93 @@
       "type": "object"
     }
   },
+  "microsoft_teams/list_channel_message_replies": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "channel_id": {
+          "description": "Channel ID from list_channels",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "replies_cursor from list_channel_messages, or next_cursor from this tool. Its settings carry over.",
+          "type": "string"
+        },
+        "include_system_messages": {
+          "default": false,
+          "description": "Also return system events (default: false)",
+          "type": "boolean"
+        },
+        "message_id": {
+          "description": "Root message ID from list_channel_messages or read_channel_messages",
+          "type": "string"
+        },
+        "page_size": {
+          "default": 20,
+          "description": "Replies per page (default: 20, max: 50)",
+          "type": "integer"
+        },
+        "team_id": {
+          "description": "Team ID from list_teams",
+          "type": "string"
+        }
+      },
+      "required": [
+        "team_id",
+        "channel_id",
+        "message_id"
+      ],
+      "type": "object"
+    }
+  },
+  "microsoft_teams/list_channel_messages": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "channel_id": {
+          "description": "Channel ID from list_channels",
+          "type": "string"
+        },
+        "created_after": {
+          "description": "ISO 8601 datetime (no offset means UTC). Only messages created at or after it.",
+          "type": "string"
+        },
+        "created_before": {
+          "description": "ISO 8601 datetime (no offset means UTC). Only messages created before it.",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "next_cursor from a previous call for the same channel. Its settings carry over.",
+          "type": "string"
+        },
+        "include_system_messages": {
+          "default": false,
+          "description": "Also return system events (default: false)",
+          "type": "boolean"
+        },
+        "page_size": {
+          "default": 20,
+          "description": "Threads per page (default: 20, max: 50)",
+          "type": "integer"
+        },
+        "team_id": {
+          "description": "Team ID from list_teams",
+          "type": "string"
+        }
+      },
+      "required": [
+        "team_id",
+        "channel_id"
+      ],
+      "type": "object"
+    }
+  },
   "microsoft_teams/list_channels": {
     "annotations": {
       "destructiveHint": false,
@@ -4300,6 +4692,46 @@
       },
       "required": [
         "team_id"
+      ],
+      "type": "object"
+    }
+  },
+  "microsoft_teams/list_chat_messages": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "chat_id": {
+          "description": "Chat ID from list_chats",
+          "type": "string"
+        },
+        "created_after": {
+          "description": "ISO 8601 datetime (no offset means UTC). Only messages created at or after it.",
+          "type": "string"
+        },
+        "created_before": {
+          "description": "ISO 8601 datetime (no offset means UTC). Only messages created before it.",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "next_cursor from a previous call for the same chat. Its dates and settings carry over.",
+          "type": "string"
+        },
+        "include_system_messages": {
+          "default": false,
+          "description": "Also return system events (default: false)",
+          "type": "boolean"
+        },
+        "page_size": {
+          "default": 20,
+          "description": "Messages per page (default: 20, max: 50)",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chat_id"
       ],
       "type": "object"
     }
@@ -4582,6 +5014,62 @@
       ],
       "type": "object"
     }
+  },
+  "microsoft_todo/complete_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/create_task": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/delete_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "microsoft_todo/get_task": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/list_task_lists": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/list_tasks": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "microsoft_todo/update_task": {
+    "annotations": {
+      "destructiveHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "onedrive/onedrive_copy_item": {
     "annotations": {
@@ -6793,6 +7281,148 @@
       "type": "object"
     }
   },
+  "sendgrid/get_stats": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "sendgrid/get_template": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "sendgrid/list_suppressions": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "sendgrid/list_templates": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "sendgrid/send_mail": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "stability_ai/generate_image": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "stability_ai/remove_background": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "stability_ai/upscale_image": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_create_uptime_check": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_delete_uptime_check": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_get_uptime_alerts": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_get_uptime_check": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_get_uptime_history": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_get_uptime_periods": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_list_pagespeed_checks": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_list_ssl_checks": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_list_uptime_checks": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuscake/statuscake_update_uptime_check": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
   "surveymonkey/surveymonkey_add_contacts_bulk": {
     "annotations": {
       "destructiveHint": true,
@@ -8459,6 +9089,90 @@
       "properties": {},
       "type": "object"
     }
+  },
+  "telegram/telegram_create_poll": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_delete_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_edit_message": {
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_forward_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat_member": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_chat_members": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_me": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_get_updates": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "telegram/telegram_pin_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_send_file": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "telegram/telegram_send_message": {
+    "annotations": {
+      "destructiveHint": false,
+      "readOnlyHint": false
+    },
+    "schema": null
   },
   "trino/trino_list_catalogs": {
     "annotations": {

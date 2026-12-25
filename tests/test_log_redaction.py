@@ -22,6 +22,7 @@ SECRETS = [
     "abcdefghij0123456789TOKEN",
     "ya29.SECRETACCESSTOKENVALUE",
     "hunter2pass",
+    "123456789:AAFakeBotTokenForRedactionTest_0123456",
 ]
 
 SCRIPT = textwrap.dedent(
@@ -49,6 +50,16 @@ SCRIPT = textwrap.dedent(
         body="401 token=zoomsecret123456",
     )
     logging.getLogger("httpx").error("connect to postgres://admin:hunter2pass@db/x failed")
+    # httpx's own request line; the Telegram Bot API puts the token in the path.
+    import httpx
+    logging.getLogger("httpx").info(
+        'HTTP Request: %s %s "%s %d %s"',
+        "POST",
+        httpx.URL("https://api.telegram.org/bot123456789:AAFakeBotTokenForRedactionTest_0123456/getMe"),
+        "HTTP/1.1",
+        200,
+        "OK",
+    )
     try:
         raise ValueError("Bearer abcdefghij0123456789TOKEN rejected")
     except ValueError:
@@ -90,3 +101,35 @@ def test_the_logs_still_say_what_happened():
     assert "vendor_error" in output
     assert "tool failed" in output
     assert "[redacted]" in output
+    assert "/getMe" in output
+
+
+def test_a_discord_bot_token_is_scrubbed():
+    from magone_mcp_core.redact import scrub_text
+
+    token = "MTAwMDAwMDAwMDAwMDAwMDAwMA.FakeTk.ForRedactionTestOnly_abcdefghij"
+    for text in (f"Authorization: Bot {token}", f"token {token} rejected", token):
+        assert token not in scrub_text(text), text
+    # A Discord id, a message link and ordinary dotted text are left alone.
+    for text in (
+        "channel 100000000000000002",
+        "https://discord.com/channels/1/2/3",
+        "Version.Major.Minor",
+    ):
+        assert scrub_text(text) == text
+
+
+def test_a_telegram_bot_token_is_scrubbed_wherever_it_appears():
+    from magone_mcp_core.redact import scrub_text
+
+    token = "123456789:AAFakeBotTokenForRedactionTest_0123456"
+    for text in (
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        f"token is {token}.",
+        token,
+    ):
+        assert token not in scrub_text(text), text
+        assert "123456789:" not in scrub_text(text), text
+    # Ordinary numbers, times and ids are left alone.
+    for text in ("chat 4242424242 at 12:30:45", "2026-12-17T10:00:00Z", "spaces/abc-mnop-xyz"):
+        assert scrub_text(text) == text
