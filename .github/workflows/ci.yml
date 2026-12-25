@@ -37,7 +37,7 @@ concurrency:
 jobs:
   # Which connectors can this change possibly have broken?
   #
-  # Conformance is 37 jobs, one per connector, and it was the single most
+  # Conformance is 39 jobs, one per connector, and it was the single most
   # expensive thing in this CI. Every one of them ran on every pull request,
   # including a pull request that touched one connector's docstring.
   #

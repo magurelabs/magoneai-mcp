@@ -31,6 +31,8 @@ _DOMAIN = re.compile(
 
 def api_key(credentials: dict | None) -> str:
     key = ((credentials or {}).get("mailgun_api_key") or "").strip()
+    if key and not key.isascii():
+        raise ValueError("The Mailgun API key must be plain ASCII text.")
     if not key:
         # A ValueError's message reaches the caller, scrubbed and capped.
         raise ValueError(
