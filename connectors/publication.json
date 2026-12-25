@@ -76,6 +76,14 @@
       "status": "blocked",
       "reason": "Relays a browser container the operator runs (Microsoft's Playwright MCP server) over a shared artifacts volume, and has not run end to end in any of our own environments. It also keeps per-run browser sessions and artifact scoping in-process, so it needs a single replica or sticky routing. Run the live checks in its README's 'Before unblocking' list against that container, record the results in the pull request that unblocks it, and settle the deployment shape before presenting it."
     },
+    "recruitee": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Recruitee company. Run each tool with a real personal API token first, and record the result in the pull request that unblocks it."
+    },
+    "reddit_ads": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Reddit Ads account. Run each tool with a real OAuth access token (adsread scope) first, and record the result in the pull request that unblocks it."
+    },
     "sendgrid": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live SendGrid account, and send_mail emails real recipients. Run each tool with a real API key first (send_mail with dry_run before a real send), and record the result in the pull request that unblocks it."

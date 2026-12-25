@@ -136,6 +136,21 @@ ahead of the first release.
   Images come back as an MCP image content block with metadata in the
   structured output; input images are sent as base64. Blocked from publication
   until it has run end to end.
+- `recruitee` connector: 4 read-only tools over the Recruitee API with the caller's
+  own personal API token (`X-Recruitee-Api-Token`): `list_offers`, `get_offer` (with
+  its pipeline stages), `list_departments` and `search_candidates`. The company id
+  is a tool argument that is checked to be digits and used only in the URL path;
+  the host is fixed. Candidates' email addresses and phone numbers come back only
+  when `include_contacts` asks for them. It cannot add, move, disqualify or delete
+  anyone. Blocked from publication until it has run end to end.
+- `reddit_ads` connector: 7 read-only tools over the Reddit Ads API v3 with the
+  caller's own OAuth access token (`X-Reddit-Ads-Access-Token`, `adsread` scope):
+  `get_me`, `list_businesses`, `list_ad_accounts`, `list_campaigns`,
+  `list_ad_groups`, `list_ads` and `get_report` (a POST to Reddit's reporting
+  endpoint that only reads; only spend is converted from millionths; CPC and eCPM pass through as Reddit sends them).
+  Paging carries only the page token from Reddit's `next_url`, never the URL. It
+  cannot create, edit, pause or delete anything. Blocked from publication until it
+  has run end to end.
 - `google_pagespeed` connector: 3 read-only tools over the PageSpeed Insights API
   v5 with the caller's own API key (`X-Pagespeed-Api-Key`): `run_pagespeed`
   (Lighthouse scores, lab timings and real-user Core Web Vitals for a public
