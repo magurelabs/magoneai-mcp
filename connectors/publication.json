@@ -15,6 +15,10 @@
   "connectors": {
     "atlassian_confluence": { "status": "ready" },
     "atlassian_jira": { "status": "ready" },
+    "buttondown": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Buttondown newsletter. Run each tool with a real API key first, and record the result in the pull request that unblocks it."
+    },
     "clockify": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Clockify workspace. Run each tool with a real API key first (and, for a regional workspace, the matching region), and record the result in the pull request that unblocks it."
@@ -58,6 +62,10 @@
     "linkedin": {
       "status": "blocked",
       "reason": "Ported from the earlier implementation and not yet verified against a live deployment. Same rule as google_drive: run it end to end first."
+    },
+    "mailjet": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Mailjet account. Run each tool with a real API key and secret key first, and record the result in the pull request that unblocks it."
     },
     "microsoft_sharepoint": { "status": "ready" },
     "microsoft_teams": { "status": "ready" },

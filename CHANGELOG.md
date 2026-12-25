@@ -166,6 +166,24 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `buttondown` connector: 10 read-only tools over the Buttondown API with the caller's
+  own API key (`X-Buttondown-Api-Key`): `list_newsletters`, `list_subscribers`,
+  `get_subscriber`, `list_emails`, `get_email`, `get_email_analytics`, `list_tags`,
+  `get_tag_analytics`, `list_events` and `list_automations`. Results are allowlisted:
+  a subscriber's IP address, notes and custom metadata, a newsletter's own API key, an
+  event's details and an automation's actions are never returned, and web addresses lose
+  their query strings. Email bodies are cut to 4,000 characters. Ids and addresses are
+  checked before they reach a URL and Buttondown's `next` URL is never followed. It cannot
+  send, import, tag, unsubscribe or delete anything. Blocked from publication until it has
+  run end to end.
+- `mailjet` connector: 8 read-only tools over the Mailjet API with the caller's own API key
+  and secret key (`X-Mailjet-Api-Key`, `X-Mailjet-Api-Secret`): `list_senders`,
+  `list_contact_lists`, `get_contact_list`, `list_contacts`, `list_campaigns`,
+  `list_campaign_overviews`, `get_statistics` and `list_messages`. Messages come back
+  without recipient addresses, bodies or spam-filter text, contacts without their custom
+  data, and both credentials are removed from error text. The statistics tool refuses the
+  combinations Mailjet documents as invalid before sending them. It cannot send or change
+  anything. Blocked from publication until it has run end to end.
 - `statuscake` connector: 10 tools over the StatusCake API (v1) with the
   caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
   one's settings, recent results, up and down periods and alerts; list SSL
