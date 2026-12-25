@@ -149,9 +149,75 @@ the result size, log arguments by key only, redact secrets in logs, enforce
 read-only mode and tool selection, check the Host header, authenticate the
 caller.
 
+### Errors a caller can act on
+
+A refusal's `error` is written for the model. A host calling a tool without
+a model in the loop (paging through a history, retrying on a schedule) also
+needs to know whether trying again can help, so a refusal may carry an
+`error_code` from the shared vocabulary in `magone_mcp_core.errors`:
+
+| Code | Retry? | Typical vendor answer |
+|---|---|---|
+| `throttled` | yes, after `retry_after_seconds` when present | 429 |
+| `unavailable` | yes, after `retry_after_seconds` when present | 502, 503, 504 |
+| `network_error`, `timeout` | yes | no answer at all |
+| `auth_expired` | no | 401 |
+| `forbidden` | no | 403 |
+| `not_found` | no | 404, 410 |
+| `invalid_argument` | no | 400, 409, 422 |
+| `upstream_error` | no | anything else |
+
+In a request helper, raise `UpstreamError.from_status(message, status,
+response.headers)` where you would have raised a bare `ValueError`. It is a
+`ValueError`, so existing handlers still catch it and the message is
+unchanged. One that escapes the tool reaches the caller as a refusal with its
+code and the vendor's `Retry-After`; a request that never got an answer is
+reported as `network_error` or `timeout` without you doing anything, and one
+that could not be sent as built (no URL scheme, an illegal header, a proxy
+that refused it) as `upstream_error`, since sending it again fails the same
+way. A tool that catches the error and returns its own
+`{"success": False, "error": ...}` keeps the code by spreading
+`error_fields(exc)` into it.
+
+Which vendor answers count as throttling belongs in the helper, since vendors
+differ: Google, for one, also signals a rate limit with a 403 whose reason is
+`rateLimitExceeded`. Build the `UpstreamError` with `code="throttled"` there.
+
 If a tool takes a URL from the caller and fetches it, pass it through
 `magone_mcp_core.validate_url` first. The linter fails a tool with a
 `url`-like parameter that never calls it.
+
+### Tools that page through a whole history
+
+A tool meant to be called again and again until it has returned everything
+(every message in a chat, every row in a log) should follow one shape, so a
+host can page any such tool the same way without knowing the vendor:
+
+| On | Field | Meaning |
+|---|---|---|
+| the call | `cursor` | optional; `next_cursor` from the previous call. Every other argument is still accepted, and the cursor's own settings win |
+| success | one array of items, each with a stable `id` | this page's items. Name the array for what it holds (`messages`, `rows`); the host is told which field to read |
+| success | `next_cursor` | an opaque string, or null on the last page |
+| success | `complete` | true when there is nothing more to read |
+| failure | `success: false`, `error`, `error_code` | a stable code a caller can branch on without parsing prose |
+| failure | `retry_after_seconds` | with `throttled` or `unavailable`: how long the vendor asked to wait |
+
+Mark the tool read-only (`readOnlyHint`) and declare its output schema with
+`next_cursor` and the items array: `tests/test_paging_contract.py` checks both
+for every tool that takes `cursor`.
+
+Keep the connector stateless: everything the next call needs goes in the
+cursor, and every vendor URL inside it is checked against the resource the
+call names before it is sent with a token. A caller can hand back a cursor
+it wrote itself, so treat one as untrusted input. Never put anything secret
+in a cursor, such as a signed URL: the caller stores it, and may log it.
+
+One call makes one vendor request, so the caller paces the paging and waits
+out throttling, not the tool. If the same item can come back twice (a
+re-read to catch changes made while paging), say so in the description: the
+later copy is the newer one, and a caller keeps the last copy of each `id`.
+`microsoft_teams`'s `list_chat_messages` and `list_channel_messages` are
+worked examples.
 
 ## 3. Test it without credentials or network
 

@@ -68,6 +68,8 @@ _VALUE_PATTERNS = (
     # Telegram bot tokens (`<bot id>:<secret>`). The Bot API puts the token in
     # the URL path (`/bot<token>/`), where no word boundary precedes the id.
     re.compile(r"(?<![0-9])[0-9]{5,}:[A-Za-z0-9_-]{30,}"),
+    # Discord bot tokens: the base64 bot id, a timestamp and an HMAC, dot-separated.
+    re.compile(r"\b[MNO][A-Za-z0-9_-]{23,27}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,40}\b"),
     # Credentials in URL userinfo: scheme://user:PASSWORD@host
     re.compile(r"(?i)([a-z][a-z0-9+.-]*://[^\s/:@]+:)([^\s/@]+)(@)"),
     # key=value, key: value and header lines naming a secret.
