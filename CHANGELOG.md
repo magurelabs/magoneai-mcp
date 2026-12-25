@@ -166,6 +166,22 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `postmark` connector: 8 read-only tools over the Postmark API with the caller's own
+  server token (`X-Postmark-Server-Token`): `get_server` (its API tokens and webhook
+  URLs are left out), `list_message_streams`, `search_outbound_messages`,
+  `get_outbound_message` (delivery events, never the body), `list_bounces`,
+  `get_delivery_stats`, `get_outbound_stats` and `list_templates`. The host is fixed
+  and every id that reaches a URL is checked first. Dates are passed through in
+  Postmark's Eastern Time. It cannot send, delete or reactivate anything. Blocked from
+  publication until it has run end to end.
+- `mailgun` connector: 6 read-only tools over the Mailgun API with the caller's own
+  private API key (`X-Mailgun-Api-Key`, sent as basic auth): `list_domains`,
+  `get_domain` (with its DNS records; the SMTP login and password are left out),
+  `list_events`, `list_bounces`, `list_complaints` and `list_unsubscribes`. The host
+  comes from a fixed table for the `us` and `eu` regions; a domain name reaches the
+  URL path only after a format check. Mailgun's paging links are never followed.
+  It cannot send, import or delete anything. Blocked from publication until it has
+  run end to end.
 - `statuscake` connector: 10 tools over the StatusCake API (v1) with the
   caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
   one's settings, recent results, up and down periods and alerts; list SSL
