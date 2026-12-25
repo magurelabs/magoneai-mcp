@@ -59,6 +59,14 @@
       "status": "blocked",
       "reason": "Ported from the earlier implementation and not yet verified against a live deployment. Same rule as google_drive: run it end to end first."
     },
+    "linkedin_ads": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live LinkedIn ad account. It needs an app with the Advertising API product approved and a token with r_ads and r_ads_reporting. Run each tool with a real token first, and record the result in the pull request that unblocks it."
+    },
+    "microsoft_excel": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Microsoft 365 account. Run each tool against a real .xlsx workbook in OneDrive and in a SharePoint library first, with an app that has Files.Read, and record the result in the pull request that unblocks it."
+    },
     "microsoft_sharepoint": { "status": "ready" },
     "microsoft_teams": { "status": "ready" },
     "microsoft_todo": {
