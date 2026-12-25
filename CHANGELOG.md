@@ -147,7 +147,7 @@ ahead of the first release.
   caller's own OAuth access token (`X-Reddit-Ads-Access-Token`, `adsread` scope):
   `get_me`, `list_businesses`, `list_ad_accounts`, `list_campaigns`,
   `list_ad_groups`, `list_ads` and `get_report` (a POST to Reddit's reporting
-  endpoint that only reads; spend, CPC and eCPM are converted from millionths).
+  endpoint that only reads; only spend is converted from millionths; CPC and eCPM pass through as Reddit sends them).
   Paging carries only the page token from Reddit's `next_url`, never the URL. It
   cannot create, edit, pause or delete anything. Blocked from publication until it
   has run end to end.
