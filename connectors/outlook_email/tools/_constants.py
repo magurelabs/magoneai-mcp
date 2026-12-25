@@ -22,6 +22,10 @@ WHITESPACE_RE = re.compile(r"\s+")
 
 MAX_SUBJECT_LEN = 998
 MAX_BODY_SIZE = 5 * 1024 * 1024  # 5MB
+# get_email(include_html=true): the message's original HTML. Markup runs to several kilobytes
+# before the sender's first word, so the 10000-char text budget would cut most real messages
+# before their content, and mid-tag. Generous on purpose: a renderer stores this once per message.
+MAX_HTML_BODY_CHARS = int(os.getenv("MAX_HTML_BODY_CHARS", "500000"))
 MAX_RESULTS_CAP = 100
 MAX_ATTACHMENTS = 10
 MAX_BATCH_SIZE = 50
