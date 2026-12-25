@@ -555,6 +555,31 @@ def test_crawl4ai_unset_makes_no_http_call():
     assert rich["success"] is False
 
 
+@pytest.mark.parametrize(
+    "markdown",
+    [
+        "Sentence. " * 5000,
+        {"raw_markdown": "Sentence. " * 5000, "fit_markdown": ""},
+        {"raw_markdown": "[nav](x) " * 9000, "fit_markdown": "Sentence. " * 5000},
+    ],
+    ids=["string", "object-raw", "object-fit"],
+)
+def test_crawl4ai_markdown_is_text_and_capped(monkeypatch, markdown):
+    """Newer Crawl4AI answers markdown as an object; it reached the caller whole."""
+    monkeypatch.setattr(search_tools, "CRAWL4AI_URL", "http://crawl4ai:11235")
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"results": [{"url": URL, "markdown": markdown}]})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(answer))
+    )
+    text = _run(search_tools._fetch_via_crawl4ai(URL, 1000))
+    assert isinstance(text, str)
+    assert text.startswith("Sentence.") and len(text) <= 1000
+
+
 def test_crawl4ai_fallback_used_when_configured(monkeypatch):
     monkeypatch.setattr(search_tools, "CRAWL4AI_URL", "http://crawl4ai:11235")
     shell = _fetched(b"<html><body><div id='app'></div></body></html>")

@@ -15,23 +15,43 @@
   "connectors": {
     "atlassian_confluence": { "status": "ready" },
     "atlassian_jira": { "status": "ready" },
+    "clockify": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Clockify workspace. Run each tool with a real API key first (and, for a regional workspace, the matching region), and record the result in the pull request that unblocks it."
+    },
     "cloudflare_r2": { "status": "ready" },
     "csv_to_sql": {
       "status": "blocked",
       "reason": "Recovered from a v1 build and reworked for per-call connections. Not yet verified against a live deployment. Same rule as google_drive: run it end to end first."
     },
     "database": { "status": "ready" },
+    "discord": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "docusign": { "status": "ready" },
     "filesystem": {
       "status": "blocked",
       "reason": "Not yet verified against a live deployment, and it exposes the serving host's own disk rather than an API the caller holds an account with, so whether it meets the README rule depends on where it is deployed. Decide that before presenting it."
     },
     "google_calendar": { "status": "ready" },
+    "google_pagespeed": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live PageSpeed Insights API key. Run each tool with a real key first, and record the result in the pull request that unblocks it."
+    },
     "google_drive": {
       "status": "blocked",
       "reason": "Not yet verified against a live deployment. Publishing a connector nobody has run end to end is a claim the maintainers cannot support. Run it end to end first."
     },
     "google_gmail": { "status": "ready" },
+    "google_meet": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
+    "google_search_console": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Search Console property. Run each tool with a real account first, and record the result in the pull request that unblocks it."
+    },
     "image_generation": { "status": "ready" },
     "kapso_whatsapp": { "status": "ready" },
     "linear": { "status": "ready" },
@@ -41,6 +61,10 @@
     },
     "microsoft_sharepoint": { "status": "ready" },
     "microsoft_teams": { "status": "ready" },
+    "microsoft_todo": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Microsoft account. Run each tool against a real To Do list first, and record the result in the pull request that unblocks it."
+    },
     "onedrive": {
       "status": "blocked",
       "reason": "Ported from v1 and not yet verified against a live deployment. Publishing a connector that has never run in any of our own environments is a claim we cannot support. Same rule as google_drive: run it end to end first. The live checks to run are listed under \"Before unblocking\" in connectors/onedrive/README.md."
@@ -52,9 +76,25 @@
       "status": "blocked",
       "reason": "Relays a browser container the operator runs (Microsoft's Playwright MCP server) over a shared artifacts volume, and has not run end to end in any of our own environments. It also keeps per-run browser sessions and artifact scoping in-process, so it needs a single replica or sticky routing. Run the live checks in its README's 'Before unblocking' list against that container, record the results in the pull request that unblocks it, and settle the deployment shape before presenting it."
     },
+    "sendgrid": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live SendGrid account, and send_mail emails real recipients. Run each tool with a real API key first (send_mail with dry_run before a real send), and record the result in the pull request that unblocks it."
+    },
+    "stability_ai": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Stability account. Run each tool with a real API key first, and record the result in the pull request that unblocks it."
+    },
+    "statuscake": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
+    },
     "surveymonkey": {
       "status": "blocked",
       "reason": "Not yet verified against a live deployment, and at 40 tools it is the largest connector in the catalogue. Same rule as google_drive: run it end to end before presenting it as a flagship."
+    },
+    "telegram": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
     },
     "trino": { "status": "ready" },
     "twitter_intel": {

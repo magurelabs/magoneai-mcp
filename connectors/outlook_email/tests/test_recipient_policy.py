@@ -63,7 +63,22 @@ def test_an_internationalized_domain_is_punycoded():
 
 @pytest.mark.parametrize(
     "entry",
-    ["a@example.com", "exa mple.com", "*example.com", "ex*.com", "localhost", "a..com", "*."],
+    [
+        "a@example.com",
+        "exa mple.com",
+        "*example.com",
+        "ex*.com",
+        "localhost",
+        "a..com",
+        "*.",
+        "https://gmail.com",
+        "gmail.com/",
+        "gmail.com:25",
+        "exa_mple.com",
+        "-bad.com",
+        "*.a*b.com",
+        "1.2.3.4",
+    ],
 )
 def test_a_malformed_entry_refuses_every_send(entry):
     with pytest.raises(RecipientPolicyRefused, match="malformed"):
@@ -379,3 +394,15 @@ async def test_patched_recipients_reach_the_draft_body(monkeypatch):
     assert payload(result)["success"] is True, result.content[0].text
     patch = next(r for r in graph if r.method == "PATCH")
     assert body_of(patch)["toRecipients"][0]["emailAddress"]["address"] == "x@example.com"
+
+
+@pytestmark_tools
+@pytest.mark.parametrize("blocked", ["https://gmail.com", "gmail.com/", "gmail.com:25"])
+async def test_a_url_shaped_blocklist_refuses_the_send(monkeypatch, blocked):
+    graph = install(monkeypatch, router, _with_policy(blocked=blocked))
+
+    result = await call("send_email", {"to": "x@gmail.com", "subject": "s", "body": "b"})
+
+    assert payload(result)["success"] is False
+    assert "malformed" in payload(result)["error"]
+    assert _sent(graph) == []

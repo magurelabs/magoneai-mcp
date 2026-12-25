@@ -115,6 +115,12 @@ Fallbacks for the per-call credentials of the same name:
 | `R2_PUBLIC_BASE_URL` | empty | Public base URL for shareable links. |
 | `R2_ENDPOINT_URL` | `https://<account id>.r2.cloudflarestorage.com` | Endpoint override. |
 
+### `discord`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DISCORD_API_BASE` | `https://discord.com/api/v10` | Discord REST API base URL; override for testing. |
+
 ### `docusign`
 
 | Variable | Default | Meaning |
@@ -128,6 +134,12 @@ Fallbacks for the per-call credentials of the same name:
 | `FILESYSTEM_ROOT` | unset | The one directory this server exposes. Required: with it unset, every tool refuses. Must be an absolute path to an existing directory, and system directories are refused. |
 | `FILESYSTEM_MAX_READ_BYTES` | `5242880` (5 MiB) | Largest file a read returns. |
 | `FILESYSTEM_MAX_WRITE_BYTES` | `5242880` (5 MiB) | Largest content a write accepts. |
+
+### `google_meet`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GOOGLE_MEET_API_BASE` | `https://meet.googleapis.com/v2` | Meet REST API base URL; override for testing. |
 
 ### `image_generation`
 
@@ -191,12 +203,14 @@ An entry is a domain (`example.com`, that domain only) or `*.` and a domain
 sent: To, Cc and Bcc of the message, including a reply-all's thread
 recipients and an existing draft's own recipients. A refused send sends
 nothing, and the error names the refused domain. A malformed header refuses
-every send. With neither header set, nothing changes. Under
+every send; an entry with a scheme, port, path or any character other than
+letters, digits, hyphens and dots is malformed. With neither header set,
+nothing changes. Under
 `MCP_CREDENTIALS_PATH`, a list the file sets wins over the header, and a header
 fills a list the file leaves unset (these are not allowlist target keys: an
 empty list means any domain, so a header may only narrow). A recipient with no
-domain, such as an Exchange X500 address on a thread, is refused under any
-policy. `send_draft` reads the draft's recipients just before sending it, so an
+readable domain, such as an Exchange X500 address on a thread or an IP
+literal, is refused under any policy. `send_draft` reads the draft's recipients just before sending it, so an
 edit made to the draft in between is not checked.
 Distribution lists are expanded by Exchange after the send, so their members
 are not checked; use an Exchange mail flow rule for that.
@@ -241,6 +255,18 @@ routing that keeps an `X-Execution-Id` on one replica).
 | `ARTIFACTS_ROOT` | `/artifacts` | Mount point of the volume shared with the browser. |
 | `ARTIFACTS_MAX_BYTES` | `26214400` (25 MB) | Largest file `publish_artifact` returns, and the most image bytes one relayed browser result may carry. |
 | `ARTIFACTS_DELETE_AFTER_PUBLISH` | `true` | Remove a returned file from the volume, and the unfetched files of a run that went idle. |
+
+### `statuscake`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `STATUSCAKE_API_BASE` | `https://api.statuscake.com/v1` | StatusCake API base URL; override for testing. |
+
+### `telegram`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TELEGRAM_API_BASE` | `https://api.telegram.org` | Bot API base URL; point it at a self-hosted Bot API server, or override for testing. |
 
 ### `twitter_intel`
 

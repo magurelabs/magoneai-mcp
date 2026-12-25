@@ -59,7 +59,10 @@ def test_registered_tool_keeps_the_declared_schema() -> None:
 def test_derivation_would_have_lost_the_descriptions() -> None:
     """The concrete damage declaration avoids.
 
-    Not a hypothetical: derivation drops every description and invents titles.
+    Not a hypothetical: derivation only sees the type hints, so a description
+    that lives in the declared schema is lost. Before mcp 2.4 it also invented
+    a title for every property; 2.4 stopped that, and the argument stands
+    because the descriptions are still lost.
     If this test ever fails because derivation improved, the declaration path
     is still correct, but the argument for it has changed and should be re-read.
     """
@@ -67,7 +70,6 @@ def test_derivation_would_have_lost_the_descriptions() -> None:
     tool = register_tool(mcp, derived, name="derived", description="d")
     props = tool.parameters["properties"]
     assert "description" not in props["query"], "derivation unexpectedly kept descriptions"
-    assert "title" in props["query"], "derivation unexpectedly stopped inventing titles"
 
 
 @pytest.mark.asyncio
