@@ -97,7 +97,7 @@ async def _call(credentials: dict, method: str, path: str, **kwargs) -> dict:
 @server.tool(
     name="list_widgets",
     description="List widgets in a workspace, newest first.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=["X-Example-Api-Key"],
     permission_group="read_widgets",
     required_scopes=["widgets:read"],
@@ -118,7 +118,7 @@ async def list_widgets(
 @server.tool(
     name="create_widget",
     description="Create a widget in a workspace and return it.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=["X-Example-Api-Key"],
     permission_group="write_widgets",
     required_scopes=["widgets:write"],
@@ -138,7 +138,7 @@ What each part is doing, and why it is required:
 |---|---|
 | `SERVER_NAME`, `SERVER_VERSION` as plain string constants | `scripts/gen_server_json.py` reads them statically to build the publication manifest, so the manifest cannot describe a different server |
 | `credential_headers=["X-Example-Api-Key"]` | the only headers this tool may receive. The framework turns them into `credentials["example_api_key"]` per call and hides `credentials` from the advertised schema. The caller's own key, on every call; never one key for everyone |
-| `annotations=` with both hints | `readOnlyHint` decides whether `MCP_READ_ONLY=1` offers the tool. The linter fails a tool missing either hint, or claiming both |
+| `annotations=` with all three hints | `readOnlyHint` decides whether `MCP_READ_ONLY=1` offers the tool. `openWorldHint` tells a client whether the tool reaches beyond the connected account; both examples only touch the user's own workspace, so it is `False`. The linter fails a tool missing any of the three, or claiming both read-only and destructive |
 | `Field(description=...)` on every parameter | the description is what the model reads to decide what to pass |
 | `permission_group=`, `required_scopes=` | lets a host that enforces selection offer a connection only the reads, and tells a client which vendor scopes a selection needs. Selection is a caller-supplied hint, not a server-side control; `MCP_READ_ONLY=1` is the one that restricts writes |
 | `{"error": "..."}` or `ValueError` | reported to the caller with `isError`. Any other exception is masked as a generic failure |

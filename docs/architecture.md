@@ -325,11 +325,18 @@ Every tool declares MCP tool annotations (see "Tools" in the
 - `readOnlyHint` decides whether read-only mode offers the tool at all;
 - `destructiveHint` warns a client that the tool overwrites or removes rather
   than only adding. The specification defaults it to `true` for a tool that is
-  not read-only, so `false` is a claim.
+  not read-only, so `false` is a claim;
+- `openWorldHint` tells a client whether the tool reaches beyond the connected
+  account: the public internet, published content, or a recipient, URL or host
+  it is given. The specification defaults it to `true`, so a client that limits
+  open-world calls counts an undeclared tool against that limit. `false` is a
+  claim that the tool touches only the connected account.
 
-`scripts/tool_contract_lint.py` fails a tool without both, or with both set to
-`true`. Annotations are hints to a client; the framework's own decisions use
-only `readOnlyHint`.
+`scripts/tool_contract_lint.py` fails a tool without all three, or with
+`readOnlyHint` and `destructiveHint` both `true`;
+`tests/test_every_tool_declares_its_hints.py` checks the same three on what
+each server actually registers. `idempotentHint` is optional. Annotations are
+hints to a client; the framework's own decisions use only `readOnlyHint`.
 
 ## Schemas
 

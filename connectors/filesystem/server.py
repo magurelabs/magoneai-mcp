@@ -247,7 +247,7 @@ def _blocking(fd: int) -> None:
         "is resolved against the first allowed directory. Binary files and files larger "
         "than the server's read limit are refused."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="read_files",
 )
@@ -332,7 +332,7 @@ async def read_file(credentials: dict[str, str], path: str, encoding: str = "utf
         "does. A relative path is resolved against the first allowed directory. Content "
         "larger than the server's write limit is refused."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="write_files",
 )
@@ -431,7 +431,7 @@ async def write_file(
         "List contents of a directory. Returns files and subdirectories with metadata. "
         "Symlinks are reported with type 'symlink' and never followed."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group="read_files",
 )

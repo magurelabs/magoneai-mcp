@@ -215,6 +215,7 @@ def _identifier_ref(identifier: str) -> str:
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Db-Connection-String'],
     permission_group='default',
@@ -292,6 +293,7 @@ async def check_verification_status(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
+        openWorldHint=False,
     ),
     credential_headers=['X-Db-Connection-String'],
     permission_group='default',
@@ -455,6 +457,7 @@ async def generate_otp(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
+        openWorldHint=False,
     ),
     credential_headers=['X-Db-Connection-String'],
     permission_group='default',

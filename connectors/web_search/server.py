@@ -779,6 +779,7 @@ async def _fetch_via_crawl4ai_rich(
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Perplexity-Api-Key'],
     permission_group='default',
@@ -935,6 +936,7 @@ async def perplexity_search(credentials: dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     permission_group='default',
 )
@@ -1178,6 +1180,7 @@ async def run_web_search(
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Serper-Api-Key'],
     permission_group='default',
@@ -1268,6 +1271,7 @@ async def search_web(credentials: dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Serper-Api-Key'],
     permission_group='default',
@@ -1376,6 +1380,7 @@ def _log_research_outcome(result: dict[str, Any]) -> None:
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Serper-Api-Key'],
     permission_group='default',
