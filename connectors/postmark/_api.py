@@ -31,6 +31,8 @@ _DATE_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
 
 def server_token(credentials: dict | None) -> str:
     token = ((credentials or {}).get("postmark_server_token") or "").strip()
+    if token and not token.isascii():
+        raise ValueError("The Postmark server token must be plain ASCII text.")
     if not token:
         # A ValueError's message reaches the caller, scrubbed and capped.
         raise ValueError(

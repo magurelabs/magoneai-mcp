@@ -597,3 +597,91 @@ async def test_event_details_are_clipped(pm):
 async def test_templates_send_the_offset(pm):
     await server_module.list_templates(credentials=CREDS, count=5, offset=10)
     assert _params(pm.calls[-1])["Offset"] == "10" and _params(pm.calls[-1])["Count"] == "5"
+
+
+CLICK_DETAILS = {
+    "Link": "https://app.example.com/reset?token=SECRETRESETTOKEN123",
+    "Summary": "Clicked https://app.example.com/reset?token=SECRETRESETTOKEN123",
+    "Geo": {"City": "Austin"},
+}
+
+
+async def test_a_clicked_link_is_never_returned(pm):
+    events = [
+        {
+            "Type": "LinkClicked",
+            "Recipient": "ada@example.com",
+            "ReceivedAt": "t",
+            "Details": CLICK_DETAILS,
+        },
+        {
+            "Type": "Opened",
+            "Recipient": "ada@example.com",
+            "ReceivedAt": "t",
+            "Details": {
+                "Client": "Gmail",
+                "OS": "macOS",
+                "Platform": "WebMail",
+                "Geo": {"City": "Austin"},
+                "UserAgent": "Mozilla secret-agent",
+                "Link": "https://app.example.com/reset?token=SECRETRESETTOKEN123",
+            },
+        },
+    ]
+    pm.state["data"] = {**DETAILS, "MessageEvents": events}
+    result = await server_module.get_outbound_message(credentials=CREDS, message_id=MID)
+    text = json.dumps(result)
+    for leak in ("SECRETRESETTOKEN123", "Austin", "secret-agent", "reset?token"):
+        assert leak not in text
+    click, opened = result["events"]
+    assert click["type"] == "LinkClicked" and click["details"] is None
+    assert opened["details"] == {"Client": "Gmail", "OS": "macOS", "Platform": "WebMail"}
+
+
+async def test_delivery_details_keep_the_allowlisted_fields(pm):
+    result = await server_module.get_outbound_message(credentials=CREDS, message_id=MID)
+    assert result["events"][0]["details"] == {
+        "DeliveryMessage": "250 OK",
+        "DestinationServer": "mx.example.com",
+    }
+
+
+async def test_the_stats_description_makes_no_retention_claim():
+    tools = {t.name: t for t in await server_module.server.mcp.list_tools()}
+    assert "year" not in tools["get_outbound_stats"].description
+
+
+async def test_a_non_ascii_token_is_a_plain_error_not_a_crash(pm):
+    with pytest.raises(ValueError, match="plain ASCII"):
+        await server_module.get_server(credentials={"postmark_server_token": "t\u00f6ken"})
+    assert not pm.calls
+
+
+@pytest.mark.parametrize("bad", ["..", ".", "a.b", "../details", "%2e%2e", "a%2Fb"])
+async def test_dots_and_encoded_dots_are_not_a_message_id(pm, bad):
+    with pytest.raises(ValueError, match="message_id must be"):
+        await server_module.get_outbound_message(credentials=CREDS, message_id=bad)
+    with pytest.raises(ValueError, match="message_id must be"):
+        await server_module.list_bounces(credentials=CREDS, related_message_id=bad)
+    assert not pm.calls
+
+
+async def test_the_ten_thousand_edge(pm):
+    pm.state["data"] = {"TotalCount": 50_000, "Messages": [MESSAGE] * 1}
+    await server_module.search_outbound_messages(credentials=CREDS, count=1, offset=9_999)
+    await server_module.search_outbound_messages(credentials=CREDS, count=100, offset=9_900)
+    with pytest.raises(ValueError, match="at most 10,000"):
+        await server_module.search_outbound_messages(credentials=CREDS, count=100, offset=9_901)
+    with pytest.raises(ValueError, match="at most 10,000"):
+        await server_module.list_bounces(credentials=CREDS, count=2, offset=9_999)
+
+
+async def test_next_offset_is_never_past_the_ten_thousand_window(pm):
+    pm.state["data"] = {"TotalCount": 50_000, "Messages": [MESSAGE] * 100}
+    result = await server_module.search_outbound_messages(
+        credentials=CREDS, count=100, offset=9_900
+    )
+    assert "next_offset" not in result
+    pm.state["data"] = {"TotalCount": 50_000, "Bounces": [BOUNCE] * 100}
+    result = await server_module.list_bounces(credentials=CREDS, count=100, offset=9_800)
+    assert result["next_offset"] == 9_900

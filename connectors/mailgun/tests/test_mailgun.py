@@ -353,12 +353,6 @@ async def test_event_times_must_be_unix_seconds(mg, value):
     assert not mg.calls
 
 
-async def test_a_window_that_ends_before_it_begins_is_refused(mg):
-    with pytest.raises(ValueError, match="begin must not be after end"):
-        await server_module.list_events(credentials=CREDS, domain=DOM, begin=200, end=100)
-    assert not mg.calls
-
-
 async def test_events_outside_the_lists_are_refused(mg):
     with pytest.raises(ValueError, match="event must be one of"):
         await server_module.list_events(credentials=CREDS, domain=DOM, event="deleted")
@@ -518,8 +512,85 @@ async def test_no_headers_over_the_server_names_the_header(mg, monkeypatch):
     assert "X-Mailgun-Api-Key" in result.content[0].text
 
 
-async def test_a_window_one_second_backwards_is_refused_and_equal_is_allowed(mg):
-    with pytest.raises(ValueError, match="begin must not be after end"):
-        await server_module.list_events(credentials=CREDS, domain=DOM, begin=101, end=100)
+async def test_newest_first_needs_begin_to_be_the_later_time(mg):
+    with pytest.raises(ValueError, match="Newest first, begin must be the later time"):
+        await server_module.list_events(credentials=CREDS, domain=DOM, begin=100, end=200)
+    with pytest.raises(ValueError, match="Newest first, begin must be the later time"):
+        await server_module.list_events(credentials=CREDS, domain=DOM, begin=99, end=100)
+    assert not mg.calls
+    await server_module.list_events(credentials=CREDS, domain=DOM, begin=200, end=100)
+    assert _params(mg.calls[-1])["ascending"] == "no"
+    assert _params(mg.calls[-1])["begin"] == "200" and _params(mg.calls[-1])["end"] == "100"
+
+
+async def test_ascending_needs_begin_to_be_the_earlier_time(mg):
+    with pytest.raises(ValueError, match="With ascending, begin must be the earlier time"):
+        await server_module.list_events(
+            credentials=CREDS, domain=DOM, begin=200, end=100, ascending=True
+        )
+    with pytest.raises(ValueError, match="With ascending, begin must be the earlier time"):
+        await server_module.list_events(
+            credentials=CREDS, domain=DOM, begin=101, end=100, ascending=True
+        )
+    assert not mg.calls
+    await server_module.list_events(
+        credentials=CREDS, domain=DOM, begin=100, end=200, ascending=True
+    )
+    assert _params(mg.calls[-1])["ascending"] == "yes"
+
+
+async def test_equal_begin_and_end_is_allowed_either_way(mg):
     await server_module.list_events(credentials=CREDS, domain=DOM, begin=100, end=100)
-    assert len(mg.calls) == 1
+    await server_module.list_events(
+        credentials=CREDS, domain=DOM, begin=100, end=100, ascending=True
+    )
+    assert len(mg.calls) == 2
+
+
+async def test_a_single_edge_needs_no_ordering(mg):
+    await server_module.list_events(credentials=CREDS, domain=DOM, begin=100)
+    await server_module.list_events(credentials=CREDS, domain=DOM, end=100, ascending=True)
+    assert len(mg.calls) == 2
+
+
+async def test_tags_are_bounded_as_well_as_clipped(mg):
+    mg.state["data"] = {
+        "items": [{"address": "u@example.com", "tags": ["t" * 900] * 50, "created_at": "x"}]
+    }
+    result = await server_module.list_unsubscribes(credentials=CREDS, domain=DOM)
+    tags = result["items"][0]["tags"]
+    assert len(tags) == 20 and all(len(t) < 600 and t.endswith("...") for t in tags)
+
+
+async def test_the_lists_say_when_the_limit_was_filled(mg):
+    row = {"address": "a@b.c", "created_at": "x", "code": "5", "error": "e", "tags": []}
+    mg.state["data"] = {"items": [row, row]}
+    for call in (
+        server_module.list_bounces,
+        server_module.list_complaints,
+        server_module.list_unsubscribes,
+    ):
+        full = await call(credentials=CREDS, domain=DOM, limit=2)
+        short = await call(credentials=CREDS, domain=DOM, limit=3)
+        assert full["truncated"] is True and short["truncated"] is False
+
+
+async def test_term_is_sent_on_every_list(mg):
+    for call in (
+        server_module.list_bounces,
+        server_module.list_complaints,
+        server_module.list_unsubscribes,
+    ):
+        await call(credentials=CREDS, domain=DOM, term="ada@")
+        assert _params(mg.calls[-1])["term"] == "ada@"
+
+
+async def test_the_disabled_domain_state_is_sent(mg):
+    await server_module.list_domains(credentials=CREDS, state="disabled")
+    assert _params(mg.calls[-1])["state"] == "disabled"
+
+
+async def test_a_non_ascii_key_is_a_plain_error_not_a_crash(mg):
+    with pytest.raises(ValueError, match="plain ASCII"):
+        await server_module.list_domains(credentials={"mailgun_api_key": "k\u00e9y"})
+    assert not mg.calls
