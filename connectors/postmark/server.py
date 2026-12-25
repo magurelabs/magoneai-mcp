@@ -273,8 +273,8 @@ async def search_outbound_messages(
     tag: Annotated[str | None, Field(description="Only messages with this tag.")] = None,
     subject: Annotated[str | None, Field(description="Only messages with this subject.")] = None,
     status: Annotated[
-        Literal["queued", "sent", "processed"] | None,
-        Field(description="Only messages in this state."),
+        str | None,
+        Field(description="Only messages in this state: queued, sent or processed."),
     ] = None,
     message_stream: Stream = None,
     from_date: FromDate = None,
