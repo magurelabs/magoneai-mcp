@@ -72,9 +72,17 @@
     "otp_verification": { "status": "ready" },
     "outlook_calendar": { "status": "ready" },
     "outlook_email": { "status": "ready" },
+    "paddle": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Paddle account. Run each tool with a real read-only API key, in both the live and sandbox environments, first, and record the result in the pull request that unblocks it."
+    },
     "playwright": {
       "status": "blocked",
       "reason": "Relays a browser container the operator runs (Microsoft's Playwright MCP server) over a shared artifacts volume, and has not run end to end in any of our own environments. It also keeps per-run browser sessions and artifact scoping in-process, so it needs a single replica or sticky routing. Run the live checks in its README's 'Before unblocking' list against that container, record the results in the pull request that unblocks it, and settle the deployment shape before presenting it."
+    },
+    "rollbar": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Rollbar project. Run each tool with a real read-scope access token (a project token, and an account token with project_id) first, and record the result in the pull request that unblocks it."
     },
     "sendgrid": {
       "status": "blocked",

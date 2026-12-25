@@ -166,6 +166,24 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `paddle` connector: 10 read-only tools over the Paddle Billing API with the caller's
+  own API key (`X-Paddle-Api-Key`): `list_products`, `list_prices`, `list_customers`,
+  `list_customer_addresses`, `list_subscriptions`, `get_subscription`,
+  `list_transactions`, `get_transaction`, `list_discounts` and `list_adjustments`.
+  Each tool takes `environment` (`live` or `sandbox`), which picks one of two fixed hosts.
+  Ids are checked before they reach a URL, `custom_data` and the signed
+  `management_urls` are removed from results, and street addresses are not returned.
+  Paging passes only the id of the last row, never Paddle's `next` URL. It cannot
+  create, change, cancel or refund anything. Blocked from publication until it has run
+  end to end.
+- `rollbar` connector: 9 read-only tools over the Rollbar API with the caller's own
+  access token (`X-Rollbar-Access-Token`): `list_projects`, `list_items`, `get_item`,
+  `get_item_by_counter`, `list_item_occurrences`, `list_deploys`, `list_environments`,
+  `get_top_active_items` and `get_occurrence_counts`. An occurrence is returned only as
+  a short summary (exception, level, environment, code version, request method and URL
+  without its query string); request headers, visitor IPs, people and local variables
+  are never returned. It cannot resolve, mute, assign or delete anything. Blocked from
+  publication until it has run end to end.
 - `statuscake` connector: 10 tools over the StatusCake API (v1) with the
   caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
   one's settings, recent results, up and down periods and alerts; list SSL
