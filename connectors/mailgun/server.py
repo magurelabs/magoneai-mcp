@@ -174,8 +174,8 @@ async def list_domains(
     limit: ListLimit = 25,
     skip: Annotated[int, Field(ge=0, le=100000, description="How many domains to skip.")] = 0,
     state: Annotated[
-        Literal["active", "unverified", "disabled"] | None,
-        Field(description="Only domains in this state."),
+        str | None,
+        Field(description="Only domains in this state: active, unverified or disabled."),
     ] = None,
     search: Annotated[str | None, Field(description="Part of a domain name. No wildcards.")] = None,
 ) -> dict[str, Any]:
@@ -249,19 +249,11 @@ async def list_events(
     domain: Domain,
     region: Region = "us",
     event: Annotated[
-        Literal[
-            "accepted",
-            "delivered",
-            "failed",
-            "rejected",
-            "clicked",
-            "opened",
-            "unsubscribed",
-            "stored",
-            "complained",
-        ]
-        | None,
-        Field(description="Only this kind of event."),
+        str | None,
+        Field(
+            description="Only this kind of event: accepted, delivered, failed, rejected, "
+            "clicked, opened, unsubscribed, stored or complained."
+        ),
     ] = None,
     recipient: Annotated[str | None, Field(description="Only events for this recipient.")] = None,
     from_address: Annotated[
@@ -269,7 +261,7 @@ async def list_events(
     ] = None,
     message_id: Annotated[str | None, Field(description="Only this Mailgun message id.")] = None,
     severity: Annotated[
-        Literal["temporary", "permanent"] | None,
+        str | None,
         Field(description="Failed events only: temporary or permanent."),
     ] = None,
     begin: Annotated[int | None, Field(description="Start of the window, Unix seconds.")] = None,
