@@ -218,6 +218,16 @@ ahead of the first release.
   allow, checked on the message's final To, Cc and Bcc (a reply-all's thread,
   a draft's own recipients). A malformed header refuses every send. Without
   either header nothing changes.
+- `outlook_email`: shared mailboxes with the signed-in user's own access. The
+  header `X-Shared-Mailbox-Access: delegated` sends every `mailbox` call to
+  `/users/{mailbox}` with the user's token, so Exchange applies that user's
+  rights (needs the delegated `Mail.ReadWrite.Shared` and `Mail.Send.Shared`);
+  `app_only`, or no header, keeps the app's own token as before. Delegated
+  refusals return `error_code` `shared_permission_not_granted` or
+  `shared_mailbox_access_denied`, and are never retried as the app. A
+  delegated `send_email` from a user with Send As but no Full Access sends from
+  the user's own mailbox with `from` set. `watch_mailbox` and the subscription
+  tools refuse a delegated connection.
 - One Dockerfile that builds any connector as a non-root image, labelled with
   its MCP server name.
 - CI gates, each runnable locally: golden tool schemas, boundary, tool
@@ -242,6 +252,13 @@ ahead of the first release.
 
 ### Changed
 
+- `outlook_email`: `create_draft`, `delete_email`, `get_email_bodies`,
+  `get_email_thread`, `get_unread_count`, `list_drafts`, `list_email_headers`,
+  `list_emails`, `list_folders`, `match_emails`, `move_email`, `search_emails`
+  and `send_draft` take an optional `mailbox`, in either access mode, checked
+  against `X-Allowed-Mailboxes`. In `search_emails`, `me` in the query then
+  means that mailbox. A call without `mailbox` is unchanged. A Graph 403 is
+  now its own error type (`GraphAccessDenied`) with the same message.
 - `cloudflare_r2`, `outlook_email` and `surveymonkey` send the User-Agent
   `Mozilla/5.0 (compatible; magoneai-<server name>/<version>; +<repository URL>)`
   on their outbound

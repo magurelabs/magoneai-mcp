@@ -215,6 +215,27 @@ edit made to the draft in between is not checked.
 Distribution lists are expanded by Exchange after the send, so their members
 are not checked; use an Exchange mail flow rule for that.
 
+**Shared mailboxes.** A tool given `mailbox` works in that mailbox at
+`/users/{mailbox}` instead of the signed-in user's `/me`. The address must be
+in `X-Allowed-Mailboxes` (comma-separated; unset means shared mailboxes are
+off). `X-Shared-Mailbox-Access` chooses whose access is used:
+
+| Value | Token | What the mailbox needs |
+|---|---|---|
+| `app_only` (default, also when unset) | The app's own (client credentials, `X-Client-Id` and `X-Client-Secret`) | Application permission `Mail.Read` or `Mail.ReadWrite` (and `Mail.Send` to send), admin-consented |
+| `delegated` | The signed-in user's (from the refresh token) | The user's Full Access on the mailbox (Send As or Send on Behalf to send from it), and the delegated permissions `Mail.ReadWrite.Shared` and `Mail.Send.Shared` |
+
+Any other value fails the call. There is no fallback between the two: a call
+refused in one mode is reported, never retried as the other identity. In
+`delegated` mode a refusal carries an `error_code`:
+`shared_permission_not_granted` when the user's token has no shared mail
+permission (consent is missing), `shared_mailbox_access_denied` when Exchange
+refused the user. A `delegated` `send_email` from a user with Send As or Send
+on Behalf but no Full Access sends from the user's own mailbox with `from` set
+to the shared address; it returns no `message_id`, and attachments over 3MB
+cannot take that path. `watch_mailbox` and the subscription tools need
+`app_only`: a change notification has no signed-in user.
+
 ### `playwright`
 
 Relays an operator-run Playwright MCP server (see
