@@ -66,6 +66,13 @@ from .tools._constants import MAX_BODY_SIZE, MAX_SUBJECT_LEN, VALID_IMPORTANCE_L
 from typing import Any, Dict, List, Optional
 import httpx
 from .tools._send import IMMUTABLE_ID_PREFER
+from .tools._recipient_policy import (
+    DRAFT_RECIPIENTS_SELECT,
+    RecipientPolicyRefused,
+    enforce_recipient_policy,
+    final_draft_recipients,
+    has_recipient_policy,
+)
 import binascii
 from typing import Any, Dict, List, Optional, Tuple
 from .tools._budget import AttachmentBudgetExceeded, SizeBudget
@@ -809,6 +816,10 @@ async def reply_via_draft(
                 patch[key] = _union_recipients(created.get(key), patch[key])
         if body is not None:
             patch["body"] = reply_body(body, is_html, created.get("body"))
+        # Checked on what the draft will hold, not on the arguments: a reply-all
+        # carries the thread's recipients. A refusal deletes the draft below.
+        if send:
+            enforce_recipient_policy(credentials, final_draft_recipients(created, patch))
         if patch:
             await _request("PATCH", f"{base_path}/messages/{draft_id}", json_data=patch)
 
@@ -2051,7 +2062,7 @@ async def download_attachment(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/messages/{email_id}/forward
@@ -2062,7 +2073,7 @@ async def download_attachment(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -2206,6 +2217,7 @@ async def forward_email(credentials: Dict[str, str],
             body or subject.strip() or cc or bcc or attachments or attachment_urls or mailbox
         )
         if not needs_draft:
+            enforce_recipient_policy(credentials, {"toRecipients": to_recipients})
             await _graph_request(
                 credentials,
                 "POST",
@@ -2255,6 +2267,9 @@ async def forward_email(credentials: Dict[str, str],
             "attachments": info,
             **({"attachments_skipped": skipped} if skipped else {}),
         }
+    except RecipientPolicyRefused as e:
+        logger.warning("forward_email_refused_by_recipient_policy")
+        return {"success": False, "error": f"Failed to forward email: {e}"}
     except Exception as e:
         logger.exception("forward_email_error", error=str(e))
         return graph_failure("Failed to forward email", e)
@@ -3832,7 +3847,7 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST {base}/messages/{email_id}/createReply(All), PATCH the draft, POST its attachments, then POST {base}/messages/{draft_id}/send (via reply_via_draft()); base /me or /users/{mailbox}
@@ -3843,7 +3858,7 @@ async def renew_mailbox_subscription(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -4057,6 +4072,9 @@ async def reply_email(credentials: Dict[str, str],
             result["message"] += skipped_note(skipped)
             result["attachments_skipped"] = skipped
         return result
+    except RecipientPolicyRefused as e:
+        logger.warning("reply_email_refused_by_recipient_policy")
+        return {"success": False, "error": f"Failed to reply to email: {e}"}
     except Exception as e:
         logger.exception("reply_email_error", error=str(e))
         # graph_failure keeps a credential problem or an unconfirmed send readable. Beyond those, say
@@ -4219,7 +4237,7 @@ async def search_emails(credentials: Dict[str, str],
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/messages/{draft_id}/send
@@ -4230,7 +4248,7 @@ async def search_emails(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -4247,6 +4265,15 @@ async def send_draft(credentials: Dict[str, str],
         if err:
             return {"success": False, "error": err}
 
+        # The draft may have been written by anyone, so its recipients are read
+        # from Graph rather than trusted. A refused draft is kept: it may be a
+        # person's own.
+        if has_recipient_policy(credentials):
+            draft = await _graph_request(
+                credentials, "GET", f"/me/messages/{draft_id}?{DRAFT_RECIPIENTS_SELECT}"
+            )
+            enforce_recipient_policy(credentials, draft or {})
+
         await _post_send(
             lambda: _graph_request(
                 credentials,
@@ -4260,13 +4287,16 @@ async def send_draft(credentials: Dict[str, str],
             "draft_id": draft_id,
             "message": "Draft sent",
         }
+    except RecipientPolicyRefused as e:
+        logger.warning("send_draft_refused_by_recipient_policy")
+        return {"success": False, "error": f"Failed to send draft: {e}"}
     except Exception as e:
         logger.exception("send_draft_error", error=str(e))
         return graph_failure("Failed to send draft", e)
 
 
 
-# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes']
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist']
 # permission_group: 'default'  required_scopes: []
 # REVIEWED: readOnlyHint=False, destructiveHint=False, traced to the handler.
 # Evidence: POST /me/sendMail (via send_via_sendmail())
@@ -4277,7 +4307,7 @@ async def send_draft(credentials: Dict[str, str],
         readOnlyHint=False,
         destructiveHint=False,
     ),
-    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes'],
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Recipient-Domain-Allowlist', 'X-Recipient-Domain-Blocklist'],
     permission_group='default',
 )
 @declare_schema({'type': 'object',
@@ -4402,6 +4432,7 @@ async def send_email(credentials: Dict[str, str],
         )
         if error or message_body is None:
             return {"success": False, "error": error or "Invalid message"}
+        enforce_recipient_policy(credentials, message_body)
 
         (
             inline_attachments,
@@ -4466,6 +4497,9 @@ async def send_email(credentials: Dict[str, str],
             "send_email_sent", message_id=message_id, save_to_sent=save_to_sent, mailbox=mailbox
         )
         return result
+    except RecipientPolicyRefused as e:
+        logger.warning("send_email_refused_by_recipient_policy")
+        return {"success": False, "error": f"Failed to send email: {e}"}
     except Exception as e:
         logger.exception("send_email_error", error=str(e))
         return graph_failure("Failed to send email", e)
