@@ -11,6 +11,7 @@ paging is by page number, so no URL from a response is ever followed.
 """
 
 import re
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -121,6 +122,15 @@ def _message(response: httpx.Response) -> str:
     return response.text
 
 
+def _reset(response: httpx.Response) -> str:
+    """When the limit recovers, as a UTC time (Hetzner sends a Unix timestamp)."""
+    raw = response.headers.get("RateLimit-Reset", "")
+    if not raw.isdigit() or len(raw) > 11:
+        return ""
+    when = datetime.fromtimestamp(int(raw), tz=UTC)
+    return f" It resets at {when:%Y-%m-%d %H:%M:%S} UTC."
+
+
 async def get(
     credentials: dict | None, path: str, params: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -150,12 +160,7 @@ async def get(
         elif response.status_code == 410:
             hint = " Hetzner has retired this endpoint."
         elif response.status_code == 429:
-            reset = response.headers.get("RateLimit-Reset")
-            hint = (
-                f" Rate limited (3600 requests an hour per project); resets at {reset}."
-                if reset
-                else " Rate limited."
-            )
+            hint = f" Rate limited (3600 requests an hour per project).{_reset(response)}"
         raise ValueError(f"Hetzner Cloud answered {response.status_code}: {text}.{hint}")
     try:
         body = response.json()

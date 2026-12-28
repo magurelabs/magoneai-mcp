@@ -422,3 +422,46 @@ async def test_no_headers_over_the_server_names_the_header(fa, monkeypatch):
     async with Client(server_module.server.mcp) as client:
         result = await client.call_tool("list_sites", {})
     assert result.is_error is True and "X-Fathom-Api-Token" in result.content[0].text
+
+
+async def test_a_report_that_reaches_its_limit_says_it_may_be_cut(fa):
+    fa.state["data"] = [{"pathname": f"/{i}", "pageviews": "1"} for i in range(3)]
+    full = await server_module.get_pageview_report(
+        credentials=CREDS,
+        site_id="CDBUGS",
+        aggregates=["pageviews"],
+        field_grouping=["pathname"],
+        limit=3,
+    )
+    assert full["count"] == 3 and full["truncated"] is True
+    roomy = await server_module.get_pageview_report(
+        credentials=CREDS,
+        site_id="CDBUGS",
+        aggregates=["pageviews"],
+        field_grouping=["pathname"],
+        limit=4,
+    )
+    assert roomy["truncated"] is False
+
+
+async def test_the_default_limit_is_sent_and_reported(fa):
+    fa.state["data"] = [{"conversions": "1"}] * 100
+    result = await server_module.get_event_report(
+        credentials=CREDS, site_id="CDBUGS", event_name="Buy", aggregates=["conversions"]
+    )
+    assert _params(fa.calls[-1])["limit"] == "100" and result["truncated"] is True
+
+
+async def test_visitor_and_ability_lists_are_bounded(fa):
+    fa.state["data"] = {
+        "total": 1,
+        "content": [{"pathname": f"/{i}"} for i in range(200)],
+        "referrers": [],
+    }
+    result = await server_module.get_current_visitors(
+        credentials=CREDS, site_id="CDBUGS", detailed=True
+    )
+    assert len(result["content"]) == 150
+    fa.state["data"] = {"name": "t", "abilities": [f"read:S{i}" for i in range(80)]}
+    info = await server_module.get_token_info(credentials=CREDS)
+    assert len(info["abilities"]) == 50

@@ -69,6 +69,8 @@ SORTS = (
     "created:asc",
     "created:desc",
 )
+PRIMARY_IP_SORTS = ("id", "id:asc", "id:desc", "created", "created:asc", "created:desc")
+SERVER_TYPE_SORTS = ("id", "id:asc", "id:desc", "name", "name:asc", "name:desc")
 SERVER_STATUSES = (
     "running",
     "initializing",
@@ -84,6 +86,7 @@ VOLUME_STATUSES = ("available", "creating")
 METRIC_TYPES = ("cpu", "disk", "network")
 MAX_SERIES = 12
 MAX_POINTS = 500
+MAX_ADDRESSES = 200
 
 server = ConnectorServer(
     name=SERVER_NAME,
@@ -205,6 +208,15 @@ def _network(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _addresses(value: Any) -> list[Any]:
+    return value[:MAX_ADDRESSES] if isinstance(value, list) else []
+
+
+def _total(value: Any) -> int:
+    """How many entries Hetzner sent, so a shortened list is never mistaken for the whole."""
+    return len(value) if isinstance(value, list) else 0
+
+
 def _firewall(item: dict[str, Any]) -> dict[str, Any]:
     rules = item.get("rules") if isinstance(item.get("rules"), list) else []
     applied = item.get("applied_to") if isinstance(item.get("applied_to"), list) else []
@@ -215,12 +227,15 @@ def _firewall(item: dict[str, Any]) -> dict[str, Any]:
             {
                 **pick(r, ("direction", "protocol", "port")),
                 "description": clip(r.get("description")),
-                "source_ips": (r.get("source_ips") or [])[:MAX_LIST],
-                "destination_ips": (r.get("destination_ips") or [])[:MAX_LIST],
+                "source_ips": _addresses(r.get("source_ips")),
+                "source_ips_total": _total(r.get("source_ips")),
+                "destination_ips": _addresses(r.get("destination_ips")),
+                "destination_ips_total": _total(r.get("destination_ips")),
             }
             for r in rules[:MAX_LIST]
             if isinstance(r, dict)
         ],
+        "rules_total": len(rules),
         "applied_to": [
             {
                 "type": a.get("type"),
@@ -230,6 +245,11 @@ def _firewall(item: dict[str, Any]) -> dict[str, Any]:
                 "label_selector": (a.get("label_selector") or {}).get("selector")
                 if isinstance(a.get("label_selector"), dict)
                 else None,
+                "matched_server_ids": [
+                    (x.get("server") or {}).get("id")
+                    for x in (a.get("applied_to_resources") or [])[:MAX_LIST]
+                    if isinstance(x, dict) and isinstance(x.get("server"), dict)
+                ],
             }
             for a in applied[:MAX_LIST]
             if isinstance(a, dict)
@@ -313,9 +333,11 @@ def _primary_ip(item: dict[str, Any]) -> dict[str, Any]:
         ),
         "name": clip(item.get("name")),
         "location": _location(
-            item.get("datacenter", {}).get("location")
+            item.get("location")
+            if isinstance(item.get("location"), dict)
+            else (item.get("datacenter") or {}).get("location")
             if isinstance(item.get("datacenter"), dict)
-            else item.get("location")
+            else None
         ),
         "dns_ptr": [pick(p, ("ip", "dns_ptr")) for p in ptr[:MAX_LIST] if isinstance(p, dict)],
         "protection": pick(item.get("protection"), ("delete",)),
@@ -341,7 +363,22 @@ def _server_type(item: dict[str, Any]) -> dict[str, Any]:
                 "architecture",
             ),
         ),
-        "deprecated": bool(item.get("deprecation")),
+        "deprecated": any(
+            isinstance(loc, dict) and loc.get("deprecation")
+            for loc in (item.get("locations") or [])
+        ),
+        "locations": [
+            {
+                "name": loc.get("name"),
+                "available": loc.get("available"),
+                "recommended": loc.get("recommended"),
+                "unavailable_after": (loc.get("deprecation") or {}).get("unavailable_after")
+                if isinstance(loc.get("deprecation"), dict)
+                else None,
+            }
+            for loc in (item.get("locations") or [])[:MAX_LIST]
+            if isinstance(loc, dict)
+        ],
         "prices": [
             {
                 "location": p.get("location"),
@@ -670,7 +707,9 @@ async def list_primary_ips(
     name: Name = None,
     ip: Annotated[str | None, Field(description="Only this IP address.")] = None,
     label_selector: Selector = None,
-    sort: Sort = None,
+    sort: Annotated[
+        str | None, Field(description="id or created, optionally with :asc or :desc.")
+    ] = None,
     page: Page = 1,
     per_page: PerPage = 25,
 ) -> dict[str, Any]:
@@ -684,7 +723,7 @@ async def list_primary_ips(
             "name": short_text(name, "name"),
             "ip": short_text(ip, "ip"),
             "label_selector": selector(label_selector),
-            "sort": one_of(sort, SORTS, "sort"),
+            "sort": one_of(sort, PRIMARY_IP_SORTS, "sort"),
         },
     )
     return listing(body, "primary_ips", [_primary_ip(r) for r in rows(body, "primary_ips")])
@@ -694,7 +733,8 @@ async def list_primary_ips(
     name="list_server_types",
     description=(
         "List the server types Hetzner Cloud sells: name, cores, memory in GB, disk in GB, "
-        "CPU type (shared or dedicated), architecture (x86 or arm), whether it is deprecated, "
+        "CPU type (shared or dedicated), architecture (x86 or arm), the locations it is sold in "
+        "(with availability and, when deprecated there, the date it ends), "
         "and the hourly and monthly price per location, net and gross. This is Hetzner's "
         "catalogue and holds nothing about the project."
     ),
@@ -707,12 +747,23 @@ async def list_primary_ips(
 async def list_server_types(
     credentials: dict,
     name: Name = None,
+    sort: Annotated[
+        str | None, Field(description="id or name, optionally with :asc or :desc.")
+    ] = None,
     page: Page = 1,
     per_page: PerPage = 50,
 ) -> dict[str, Any]:
     """Return a page of server types."""
     paging = _paging(page, per_page)
-    body = await get(credentials, "/server_types", {**paging, "name": short_text(name, "name")})
+    body = await get(
+        credentials,
+        "/server_types",
+        {
+            **paging,
+            "name": short_text(name, "name"),
+            "sort": one_of(sort, SERVER_TYPE_SORTS, "sort"),
+        },
+    )
     return listing(body, "server_types", [_server_type(r) for r in rows(body, "server_types")])
 
 
@@ -721,7 +772,7 @@ async def list_server_types(
     description=(
         "Get Hetzner Cloud's current prices and VAT rate: the currency, VAT rate and the prices "
         "of primary IPs, floating IPs, images, volumes and server backups, in net and gross. "
-        "Server and load balancer type prices are in list_server_types. This is Hetzner's "
+        "Server type prices are in list_server_types. This is Hetzner's "
         "catalogue and holds nothing about the project."
     ),
     annotations=ToolAnnotations(

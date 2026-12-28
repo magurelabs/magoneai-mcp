@@ -494,13 +494,6 @@ async def test_error_hints(hz, status, hint):
         await server_module.get_server(credentials=CREDS, server_id="42")
 
 
-async def test_a_rate_limit_says_when_it_resets(hz):
-    hz.state["status"] = 429
-    hz.state["headers"] = {"RateLimit-Reset": "1790000000"}
-    with pytest.raises(ValueError, match="1790000000"):
-        await server_module.list_servers(credentials=CREDS)
-
-
 @pytest.mark.parametrize("exc", [httpx.ReadTimeout("t"), httpx.ConnectError("c")])
 async def test_a_transport_failure_is_a_plain_error(hz, exc):
     hz.state["raise_"] = exc
@@ -578,3 +571,102 @@ async def test_no_headers_over_the_server_names_the_header(hz, monkeypatch):
         result = await client.call_tool("list_servers", {})
     assert result.is_error is True
     assert "X-Hetzner-Cloud-Token" in result.content[0].text
+
+
+# --- review fixes: nothing is shortened without saying so ----------------------------
+
+
+async def test_a_long_firewall_rule_keeps_its_real_total(hz):
+    rule = {
+        "direction": "in",
+        "protocol": "tcp",
+        "port": "22",
+        "source_ips": [f"10.0.{i // 250}.{i % 250}/32" for i in range(300)],
+    }
+    hz.state["data"] = listing("firewalls", [{"id": 7, "name": "fw", "rules": [rule]}])
+    row = (await server_module.list_firewalls(credentials=CREDS))["firewalls"][0]
+    assert len(row["rules"][0]["source_ips"]) == 200 and row["rules"][0]["source_ips_total"] == 300
+    assert row["rules"][0]["destination_ips_total"] == 0 and row["rules_total"] == 1
+
+
+async def test_a_firewall_rule_count_over_the_cap_is_reported(hz):
+    rules = [{"direction": "in", "protocol": "tcp", "port": str(i)} for i in range(80)]
+    hz.state["data"] = listing("firewalls", [{"id": 7, "name": "fw", "rules": rules}])
+    row = (await server_module.list_firewalls(credentials=CREDS))["firewalls"][0]
+    assert len(row["rules"]) == 50 and row["rules_total"] == 80
+
+
+async def test_firewall_applied_to_shows_label_selector_matches(hz):
+    applied = [
+        {
+            "type": "label_selector",
+            "label_selector": {"selector": "env=prod"},
+            "applied_to_resources": [{"type": "server", "server": {"id": 42}}],
+        }
+    ]
+    hz.state["data"] = listing("firewalls", [{"id": 7, "name": "fw", "applied_to": applied}])
+    row = (await server_module.list_firewalls(credentials=CREDS))["firewalls"][0]
+    assert row["applied_to"][0]["matched_server_ids"] == [42]
+    assert row["applied_to"][0]["label_selector"] == "env=prod"
+
+
+async def test_primary_ips_refuse_a_sort_hetzner_does_not_allow(hz):
+    with pytest.raises(ValueError, match="sort must be one of"):
+        await server_module.list_primary_ips(credentials=CREDS, sort="name")
+    assert not hz.calls
+    await server_module.list_primary_ips(credentials=CREDS, sort="created:desc")
+    assert _params(hz.calls[-1])["sort"] == "created:desc"
+
+
+async def test_server_types_take_only_id_and_name_sorts(hz):
+    with pytest.raises(ValueError, match="sort must be one of"):
+        await server_module.list_server_types(credentials=CREDS, sort="created")
+    await server_module.list_server_types(credentials=CREDS, sort="name:asc")
+    assert _params(hz.calls[-1])["sort"] == "name:asc"
+
+
+async def test_a_type_deprecated_in_one_location_is_marked_deprecated(hz):
+    kind = {
+        "id": 1,
+        "name": "cx22",
+        "deprecation": None,
+        "locations": [
+            {
+                "name": "fsn1",
+                "available": True,
+                "recommended": False,
+                "deprecation": {"unavailable_after": "2026-06-01T00:00:00Z", "announced": "x"},
+            },
+            {"name": "nbg1", "available": True, "recommended": True, "deprecation": None},
+        ],
+    }
+    hz.state["data"] = listing("server_types", [kind])
+    row = (await server_module.list_server_types(credentials=CREDS))["server_types"][0]
+    assert row["deprecated"] is True
+    assert row["locations"][0]["unavailable_after"] == "2026-06-01T00:00:00Z"
+    assert row["locations"][1]["unavailable_after"] is None
+
+
+async def test_a_type_with_no_location_deprecation_is_not_deprecated(hz):
+    kind = {"id": 1, "name": "cx22", "locations": [{"name": "fsn1", "deprecation": None}]}
+    hz.state["data"] = listing("server_types", [kind])
+    row = (await server_module.list_server_types(credentials=CREDS))["server_types"][0]
+    assert row["deprecated"] is False
+
+
+async def test_a_primary_ip_location_is_read_from_location(hz):
+    row = {"id": 5, "ip": "203.0.113.5", "location": {"name": "fsn1", "city": "Falkenstein"}}
+    hz.state["data"] = listing("primary_ips", [row])
+    result = await server_module.list_primary_ips(credentials=CREDS)
+    assert result["primary_ips"][0]["location"]["name"] == "fsn1"
+
+
+async def test_the_rate_limit_reset_is_a_readable_utc_time(hz):
+    hz.state["status"] = 429
+    hz.state["headers"] = {"RateLimit-Reset": "1790000000"}
+    with pytest.raises(ValueError, match=r"resets at 2026-09-2\d \d\d:\d\d:\d\d UTC"):
+        await server_module.list_servers(credentials=CREDS)
+    hz.state["headers"] = {"RateLimit-Reset": "soon"}
+    with pytest.raises(ValueError) as caught:
+        await server_module.list_servers(credentials=CREDS)
+    assert "resets" not in str(caught.value) and "Rate limited" in str(caught.value)

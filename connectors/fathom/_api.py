@@ -170,7 +170,7 @@ def pick(row: Any, fields: tuple[str, ...]) -> dict[str, Any]:
 
 
 def listing(body: Any, mapped: list[dict[str, Any]]) -> dict[str, Any]:
-    """The rows plus `has_more` and the cursor for the next page, when there is one."""
+    """The rows plus `has_more`; the caller passes the last row's id as the next cursor."""
     result: dict[str, Any] = {"data": mapped, "count": len(mapped)}
     has_more = isinstance(body, dict) and body.get("has_more") is True
     result["has_more"] = has_more
