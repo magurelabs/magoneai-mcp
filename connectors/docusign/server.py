@@ -295,6 +295,7 @@ def _paged_envelope_result(data: Dict[str, Any]) -> Dict[str, Any]:
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -397,6 +398,7 @@ async def create_envelope(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -453,6 +455,7 @@ async def create_envelope_from_template(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -475,6 +478,7 @@ async def get_account_details(credentials: Dict[str, str]) -> Dict[str, Any]:
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -513,6 +517,7 @@ async def get_document(credentials: Dict[str, str], envelope_id: str, document_i
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -553,6 +558,7 @@ async def get_envelope_status(credentials: Dict[str, str], envelope_id: str
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -606,6 +612,7 @@ async def get_signing_url(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -632,6 +639,7 @@ async def get_user_details(credentials: Dict[str, str]) -> Dict[str, Any]:
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -678,6 +686,7 @@ async def list_envelopes(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -703,6 +712,7 @@ async def list_groups(credentials: Dict[str, str]) -> Dict[str, Any]:
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -725,6 +735,7 @@ async def list_products(credentials: Dict[str, str]) -> Dict[str, Any]:
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -778,6 +789,7 @@ async def list_templates(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -825,6 +837,7 @@ async def search_documents(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',
@@ -859,6 +872,7 @@ async def send_envelope(credentials: Dict[str, str], envelope_id: str) -> Dict[s
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=True,
+        openWorldHint=True,
     ),
     credential_headers=['X-Docusign-Refresh-Token', 'X-Docusign-Client-Id', 'X-Docusign-Client-Secret'],
     permission_group='default',

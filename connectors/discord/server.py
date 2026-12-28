@@ -96,7 +96,7 @@ def _as_list(result: Any) -> list[Any]:
 @server.tool(
     name="discord_get_me",
     description="Check the bot token and return the bot's own id and name.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -111,7 +111,7 @@ async def discord_get_me(credentials: dict) -> dict[str, Any]:
 @server.tool(
     name="discord_list_servers",
     description="List the Discord servers (guilds) the bot has been added to.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -139,7 +139,7 @@ async def discord_list_servers(credentials: dict) -> dict[str, Any]:
     description=(
         "List the channels and categories in a server, with each channel's category as parent_id."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -164,7 +164,7 @@ async def discord_list_channels(credentials: dict, guild_id: GuildId) -> dict[st
         "for other people's messages unless the bot has the Message Content intent "
         "turned on in the Developer Portal."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -216,7 +216,7 @@ async def discord_read_messages(
         "List the members of a server. Needs the Server Members intent turned on "
         "for the bot in the Developer Portal."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -251,7 +251,7 @@ async def discord_list_members(
 @server.tool(
     name="discord_get_member",
     description="Get one member of a server: name, nickname, roles and when they joined.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -270,7 +270,7 @@ async def discord_get_member(
 @server.tool(
     name="discord_send_message",
     description="Send a text message to a channel, optionally as a reply to another message.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -305,7 +305,7 @@ async def discord_send_message(
         "Send a direct message to a person. Discord delivers it only if they share a "
         "server with the bot and allow direct messages from server members."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -328,7 +328,7 @@ async def discord_send_dm(credentials: dict, user_id: UserId, content: Content) 
 @server.tool(
     name="discord_send_file",
     description="Upload a file to a channel, up to 10 MB, with an optional message.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -376,7 +376,7 @@ async def discord_send_file(
 @server.tool(
     name="discord_add_reaction",
     description="React to a message with an emoji, as the bot.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -411,7 +411,7 @@ async def discord_add_reaction(
     description=(
         "Start a public thread in a channel, either from an existing message or on its own."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -447,7 +447,7 @@ async def discord_create_thread(
 @server.tool(
     name="discord_pin_message",
     description="Pin a message in its channel. The bot needs the Pin Messages permission.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -466,7 +466,7 @@ async def discord_pin_message(
 @server.tool(
     name="discord_edit_message",
     description="Replace the text of a message the bot sent earlier.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -488,7 +488,7 @@ async def discord_edit_message(
         "Delete a message. A bot can delete its own messages, and other people's "
         "where its role has the Manage Messages permission."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
