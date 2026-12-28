@@ -511,7 +511,7 @@ async def delete_post(credentials: dict[str, str], post: str) -> dict[str, Any]:
         "type (LIKE, PRAISE, EMPATHY, INTEREST, APPRECIATION, ENTERTAINMENT) plus "
         "the comment count."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True),
     credential_headers=[
         "X-LinkedIn-Access-Token",
         "X-LinkedIn-Refresh-Token",
