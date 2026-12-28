@@ -261,6 +261,23 @@ ahead of the first release.
   not returned, label text is cut to a bound, and a search with no matches is an empty page.
   It cannot create, change or delete anything. Blocked from publication until it has run end
   to end.
+- `companies_house` connector: 10 read-only tools over the Companies House Public Data API
+  with the caller's own API key (`X-Companies-House-Api-Key`, sent as HTTP Basic): `search_companies`,
+  `search_officers`, `get_company`, `get_registered_office_address`, `list_officers`,
+  `get_officer_appointments`, `list_filing_history`, `list_charges`, `get_insolvency` and
+  `list_persons_with_significant_control`. The register names real people, so home and service
+  addresses, dates of birth, contact details and identity documents are never returned, and
+  practitioner addresses are left out of insolvency cases. Company numbers and ids are checked
+  before they reach a URL and redirects are never followed. It cannot file or change anything.
+  Blocked from publication until it has run end to end.
+- `scaleway` connector: 10 read-only tools over the Scaleway API with the caller's own secret
+  key (`X-Scaleway-Secret-Key`): `list_projects`, `list_servers`, `get_server`, `list_volumes`,
+  `list_ips`, `list_security_groups`, `list_security_group_rules`, `list_kubernetes_clusters`,
+  `list_load_balancers` and `list_database_instances`. The zone or region is looked up in a
+  fixed table, never used as text, so every call reaches the one fixed host. Encrypted admin
+  passwords and user data are never returned, and kubeconfigs, database settings and credentials
+  are not offered. It cannot create, change, reboot or delete anything. Blocked from publication
+  until it has run end to end.
 - `statuscake` connector: 10 tools over the StatusCake API (v1) with the
   caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
   one's settings, recent results, up and down periods and alerts; list SSL
