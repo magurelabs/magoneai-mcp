@@ -233,7 +233,10 @@ permission (consent is missing), `shared_mailbox_access_denied` when Exchange
 refused the user. A `delegated` `send_email` from a user with Send As or Send
 on Behalf but no Full Access sends from the user's own mailbox with `from` set
 to the shared address; it returns no `message_id`, and attachments over 3MB
-cannot take that path. `watch_mailbox` and the subscription tools need
+cannot take that path. Exchange then saves the sent copy in the user's own
+Sent Items, not the shared mailbox's, unless an admin has turned on
+`MessageCopyForSentAsEnabled` (or `MessageCopyForSendOnBehalfEnabled`) for that
+mailbox. `watch_mailbox` and the subscription tools need
 `app_only`: a change notification has no signed-in user.
 
 ### `playwright`
