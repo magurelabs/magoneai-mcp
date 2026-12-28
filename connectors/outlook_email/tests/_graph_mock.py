@@ -24,14 +24,28 @@ HEADERS = {
 Router = Callable[[httpx.Request], httpx.Response]
 
 
-def install(monkeypatch, router: Router, headers: dict[str, str] | None = None):
-    """Answer Graph with `router`; return the list of Graph requests seen."""
+def install(
+    monkeypatch,
+    router: Router,
+    headers: dict[str, str] | None = None,
+    user_scope: str | None = None,
+    token_requests: list[httpx.Request] | None = None,
+):
+    """Answer Graph with `router`; return the list of Graph requests seen.
+
+    `user_scope` is the `scope` the refresh-token response grants (absent when
+    None); `token_requests`, when given, collects every token request."""
     graph: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "login.microsoftonline.com":
-            token = "app-token" if b"client_credentials" in request.content else "user-token"
-            return httpx.Response(200, json={"access_token": token, "expires_in": 3600})
+            if token_requests is not None:
+                token_requests.append(request)
+            app_only = b"client_credentials" in request.content
+            answer = {"access_token": "app-token" if app_only else "user-token", "expires_in": 3600}
+            if user_scope is not None and not app_only:
+                answer["scope"] = user_scope
+            return httpx.Response(200, json=answer)
         graph.append(request)
         return router(request)
 
