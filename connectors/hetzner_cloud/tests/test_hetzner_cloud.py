@@ -670,3 +670,11 @@ async def test_the_rate_limit_reset_is_a_readable_utc_time(hz):
     with pytest.raises(ValueError) as caught:
         await server_module.list_servers(credentials=CREDS)
     assert "resets" not in str(caught.value) and "Rate limited" in str(caught.value)
+
+
+async def test_a_redirect_is_reported_not_followed_or_returned_as_data(hz):
+    hz.state["status"] = 302
+    hz.state["body"] = {"servers": [{"id": 1}]}
+    with pytest.raises(ValueError, match="redirected"):
+        await server_module.list_servers(credentials=CREDS)
+    assert len(hz.calls) == 1

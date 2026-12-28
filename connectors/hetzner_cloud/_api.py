@@ -148,6 +148,11 @@ async def get(
         raise ValueError("Hetzner Cloud timed out. Try again.") from exc
     except httpx.RequestError as exc:
         raise ValueError("Could not reach Hetzner Cloud. Try again.") from exc
+    if response.is_redirect:
+        raise ValueError(
+            f"Hetzner Cloud redirected instead of answering (status {response.status_code}); "
+            "redirects are not followed."
+        )
     if response.is_error:
         # upstream_error only recognises credential-shaped text; the caller's own token
         # is known exactly, so it is removed whatever the text around it looks like.
