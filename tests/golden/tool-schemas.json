@@ -2405,6 +2405,7 @@
   "discord/discord_add_reaction": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -2412,6 +2413,7 @@
   "discord/discord_create_thread": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -2419,6 +2421,7 @@
   "discord/discord_delete_message": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -2426,6 +2429,7 @@
   "discord/discord_edit_message": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -2433,6 +2437,7 @@
   "discord/discord_get_me": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -2440,6 +2445,7 @@
   "discord/discord_get_member": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -2447,6 +2453,7 @@
   "discord/discord_list_channels": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -2454,6 +2461,7 @@
   "discord/discord_list_members": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -2461,6 +2469,7 @@
   "discord/discord_list_servers": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -2468,6 +2477,7 @@
   "discord/discord_pin_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -2475,6 +2485,7 @@
   "discord/discord_read_messages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -2482,6 +2493,7 @@
   "discord/discord_send_dm": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -2489,6 +2501,7 @@
   "discord/discord_send_file": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -2496,6 +2509,7 @@
   "discord/discord_send_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -3266,6 +3280,7 @@
   "google_meet/meet_create_meeting": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -3273,6 +3288,7 @@
   "google_meet/meet_end_active_conference": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -3280,6 +3296,7 @@
   "google_meet/meet_get_meeting": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -3287,6 +3304,7 @@
   "google_meet/meet_get_meeting_artifacts": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -3294,6 +3312,7 @@
   "google_meet/meet_get_participant": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -3301,6 +3320,7 @@
   "google_meet/meet_get_recordings": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -3308,6 +3328,7 @@
   "google_meet/meet_get_transcripts": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -3315,6 +3336,7 @@
   "google_meet/meet_list_conference_records": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -3322,6 +3344,7 @@
   "google_meet/meet_list_participants": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -4249,7 +4272,7 @@
   "linkedin/get_post_engagement": {
     "annotations": {
       "destructiveHint": false,
-      "openWorldHint": false,
+      "openWorldHint": true,
       "readOnlyHint": true
     },
     "schema": {
@@ -4593,6 +4616,7 @@
   "microsoft_teams/list_channel_message_replies": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4635,6 +4659,7 @@
   "microsoft_teams/list_channel_messages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4699,6 +4724,7 @@
   "microsoft_teams/list_chat_messages": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": {
@@ -4820,7 +4846,7 @@
   "microsoft_teams/reply_to_channel_message": {
     "annotations": {
       "destructiveHint": false,
-      "openWorldHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -4906,7 +4932,7 @@
   "microsoft_teams/send_channel_message": {
     "annotations": {
       "destructiveHint": false,
-      "openWorldHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": {
@@ -7356,6 +7382,7 @@
   "statuscake/statuscake_create_uptime_check": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -7363,6 +7390,7 @@
   "statuscake/statuscake_delete_uptime_check": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -7370,6 +7398,7 @@
   "statuscake/statuscake_get_uptime_alerts": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -7377,6 +7406,7 @@
   "statuscake/statuscake_get_uptime_check": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -7384,6 +7414,7 @@
   "statuscake/statuscake_get_uptime_history": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -7391,6 +7422,7 @@
   "statuscake/statuscake_get_uptime_periods": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -7398,6 +7430,7 @@
   "statuscake/statuscake_list_pagespeed_checks": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -7405,6 +7438,7 @@
   "statuscake/statuscake_list_ssl_checks": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -7412,6 +7446,7 @@
   "statuscake/statuscake_list_uptime_checks": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -7419,6 +7454,7 @@
   "statuscake/statuscake_update_uptime_check": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -9093,6 +9129,7 @@
   "telegram/telegram_create_poll": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -9100,6 +9137,7 @@
   "telegram/telegram_delete_message": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -9107,6 +9145,7 @@
   "telegram/telegram_edit_message": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -9114,6 +9153,7 @@
   "telegram/telegram_forward_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -9121,6 +9161,7 @@
   "telegram/telegram_get_chat": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -9128,6 +9169,7 @@
   "telegram/telegram_get_chat_member": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -9135,6 +9177,7 @@
   "telegram/telegram_get_chat_members": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -9142,6 +9185,7 @@
   "telegram/telegram_get_me": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -9149,6 +9193,7 @@
   "telegram/telegram_get_updates": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -9156,6 +9201,7 @@
   "telegram/telegram_pin_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -9163,6 +9209,7 @@
   "telegram/telegram_send_file": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
@@ -9170,6 +9217,7 @@
   "telegram/telegram_send_message": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": true,
       "readOnlyHint": false
     },
     "schema": null
