@@ -109,7 +109,7 @@ def _artifact_view(item: dict[str, Any], destination_key: str) -> dict[str, Any]
         "Create a new Google Meet meeting and return its link and meeting code. "
         "Nobody is invited: share the link yourself."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
     required_scopes=[SCOPE_CREATED],
@@ -141,7 +141,7 @@ async def meet_create_meeting(
         "Get a meeting's details: link, meeting code, access settings and the "
         "conference running in it now, if any."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
     required_scopes=[SCOPE_READONLY],
@@ -173,7 +173,7 @@ async def meet_get_meeting(
         "first, optionally for one meeting only. Each has the id the participant, "
         "transcript and recording tools take."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
     required_scopes=[SCOPE_READONLY],
@@ -217,7 +217,7 @@ async def meet_list_conference_records(
     description=(
         "List the people who joined one conference, with when they first joined and last left."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
     required_scopes=[SCOPE_READONLY],
@@ -247,7 +247,7 @@ async def meet_list_participants(
         "Get one participant of a conference and each session they had in it "
         "(a person who rejoined has several)."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
     required_scopes=[SCOPE_READONLY],
@@ -292,7 +292,7 @@ async def meet_get_participant(
         "Get the transcripts of one conference, with the spoken text and who said "
         "it. Empty when transcription was not turned on or the plan does not include it."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
     required_scopes=[SCOPE_READONLY],
@@ -348,7 +348,7 @@ async def meet_get_transcripts(
         "Get the recordings of one conference, each with its Google Drive link. "
         "Empty when nobody recorded or the plan does not include recording."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
     required_scopes=[SCOPE_READONLY],
@@ -374,7 +374,7 @@ async def meet_get_recordings(
         "recordings, transcripts and Gemini smart notes, as links (no transcript "
         "text; use meet_get_transcripts for that)."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
     required_scopes=[SCOPE_READONLY],
@@ -410,7 +410,7 @@ async def meet_get_meeting_artifacts(
         "End the conference running in a meeting now, removing everyone from the "
         "call. The meeting link stays valid for later use."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=END_GROUP,
     required_scopes=[SCOPE_CREATED],
