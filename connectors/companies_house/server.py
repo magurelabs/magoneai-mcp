@@ -38,6 +38,7 @@ from magone_mcp_core import ConnectorServer
 from ._api import (
     MAX_LIST,
     as_dict,
+    as_items,
     as_list,
     categories,
     check_company_number,
@@ -188,9 +189,9 @@ def _filing(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def _charge(item: dict[str, Any]) -> dict[str, Any]:
-    persons = as_list(item.get("persons_entitled"))
-    classification = as_list(item.get("classification"))
-    particulars = as_list(item.get("particulars"))
+    persons = as_items(item.get("persons_entitled"))
+    classification = as_items(item.get("classification"))
+    particulars = as_items(item.get("particulars"))
     return {
         **pick(
             item,

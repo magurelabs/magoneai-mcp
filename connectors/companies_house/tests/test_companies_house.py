@@ -523,3 +523,104 @@ async def test_no_headers_over_the_server_names_the_header(ch, monkeypatch):
     async with Client(server_module.server.mcp) as client:
         result = await client.call_tool("search_companies", {"q": "a"})
     assert result.is_error is True and "X-Companies-House-Api-Key" in result.content[0].text
+
+
+# --- review fixes -------------------------------------------------------------------
+
+
+async def test_a_charge_whose_lists_arrive_as_single_objects_is_still_read(ch):
+    """Companies House's own services have sent one object where the swagger says an array."""
+    ch.state["data"] = {
+        "items": [
+            {
+                "id": "CH1",
+                "classification": {"type": "nature-of-charge", "description": "mortgage"},
+                "particulars": {"type": "short-particulars", "description": "all property"},
+                "persons_entitled": {"name": "A BANK"},
+            }
+        ],
+        "total_count": 1,
+    }
+    row = (await server_module.list_charges(credentials=CREDS, company_number=NUM))["items"][0]
+    assert row["classification"] == [{"type": "nature-of-charge", "description": "mortgage"}]
+    assert row["particulars"][0]["description"] == "all property"
+    assert row["persons_entitled"] == ["A BANK"]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "get_registered_office_address",
+        "list_officers",
+        "list_filing_history",
+        "list_charges",
+        "get_insolvency",
+        "list_persons_with_significant_control",
+    ],
+)
+async def test_every_company_tool_refuses_a_bad_company_number(ch, call):
+    with pytest.raises(ValueError, match="company_number must be"):
+        await getattr(server_module, call)(credentials=CREDS, company_number="../x")
+    assert not ch.calls
+
+
+async def test_ids_in_links_must_be_plain_ids(ch):
+    bad = {
+        **OFFICER,
+        "links": {
+            "self": "/company/x/appointments/../../etc",
+            "officer": {"appointments": "/officers/a b/appointments"},
+        },
+    }
+    ch.state["data"] = paged([bad])
+    row = (await server_module.list_officers(credentials=CREDS, company_number=NUM))["items"][0]
+    assert row["appointment_id"] is None and row["officer_id"] is None
+
+
+async def test_charges_and_psc_send_their_paging(ch):
+    await server_module.list_charges(
+        credentials=CREDS, company_number=NUM, items_per_page=7, start_index=14
+    )
+    assert _params(ch.calls[-1]) == {"items_per_page": "7", "start_index": "14"}
+    await server_module.list_persons_with_significant_control(
+        credentials=CREDS, company_number=NUM, items_per_page=9, start_index=18
+    )
+    assert _params(ch.calls[-1]) == {"items_per_page": "9", "start_index": "18"}
+
+
+async def test_next_start_index_is_exact(ch):
+    ch.state["data"] = {"items": [{"title": "a"}, {"title": "b"}], "total_results": 4}
+    mid = await server_module.search_companies(credentials=CREDS, q="a", start_index=0)
+    assert mid["next_start_index"] == 2
+    ch.state["data"] = {"items": [{"title": "a"}, {"title": "b"}], "total_results": 2}
+    end = await server_module.search_companies(credentials=CREDS, q="a", start_index=0)
+    assert "next_start_index" not in end
+
+
+async def test_lists_inside_a_record_are_bounded(ch):
+    many = {
+        **PROFILE,
+        "sic_codes": [str(i) for i in range(80)],
+        "previous_company_names": [{"name": str(i)} for i in range(80)],
+    }
+    ch.state["data"] = many
+    result = await server_module.get_company(credentials=CREDS, company_number=NUM)
+    assert len(result["sic_codes"]) == 50 and len(result["previous_names"]) == 50
+
+
+async def test_a_redirect_with_a_location_is_not_followed(monkeypatch):
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.host)
+        return httpx.Response(302, headers={"Location": "https://evil.example/steal"})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        api_module.httpx,
+        "AsyncClient",
+        lambda **kw: real(transport=httpx.MockTransport(handler), **kw),
+    )
+    with pytest.raises(ValueError, match="redirected"):
+        await server_module.get_company(credentials=CREDS, company_number=NUM)
+    assert seen == ["api.company-information.service.gov.uk"]

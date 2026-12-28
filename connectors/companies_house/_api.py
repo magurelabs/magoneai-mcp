@@ -175,6 +175,17 @@ def as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
+def as_items(value: Any) -> list[Any]:
+    """A list, or a single object as a one-item list.
+
+    The swagger says several fields are arrays, but Companies House's own services have been
+    seen to send one object in their place; both are read rather than silently dropping data.
+    """
+    if isinstance(value, dict):
+        return [value]
+    return value if isinstance(value, list) else []
+
+
 def as_dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 

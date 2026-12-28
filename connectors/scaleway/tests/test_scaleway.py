@@ -532,3 +532,151 @@ async def test_no_headers_over_the_server_names_the_header(sc, monkeypatch):
     async with Client(server_module.server.mcp) as client:
         result = await client.call_tool("list_servers", {"zone_name": "fr-par-1"})
     assert result.is_error is True and "X-Scaleway-Secret-Key" in result.content[0].text
+
+
+# --- review fixes -------------------------------------------------------------------
+
+ZONED = [
+    ("get_server", {"server_id": ID}),
+    ("list_volumes", {}),
+    ("list_ips", {}),
+    ("list_security_groups", {}),
+    ("list_security_group_rules", {"security_group_id": ID}),
+    ("list_load_balancers", {}),
+    ("list_servers", {}),
+]
+REGIONAL = [("list_kubernetes_clusters", {}), ("list_database_instances", {})]
+
+
+@pytest.mark.parametrize(("call", "extra"), ZONED)
+async def test_every_zoned_tool_refuses_a_zone_outside_the_table(sc, call, extra):
+    with pytest.raises(ValueError, match="zone must be one of"):
+        await getattr(server_module, call)(credentials=CREDS, zone_name="evil.example.com", **extra)
+    assert not sc.calls
+
+
+@pytest.mark.parametrize(("call", "extra"), REGIONAL)
+async def test_every_regional_tool_refuses_a_region_outside_the_table(sc, call, extra):
+    with pytest.raises(ValueError, match="region must be one of"):
+        await getattr(server_module, call)(
+            credentials=CREDS, region_name="evil.example.com", **extra
+        )
+    assert not sc.calls
+
+
+async def test_a_redirect_with_a_location_is_not_followed(monkeypatch):
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.host)
+        return httpx.Response(302, headers={"Location": "https://evil.example/steal"})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        api_module.httpx,
+        "AsyncClient",
+        lambda **kw: real(transport=httpx.MockTransport(handler), **kw),
+    )
+    with pytest.raises(ValueError, match="redirected"):
+        await server_module.list_servers(credentials=CREDS, zone_name="fr-par-1")
+    assert seen == ["api.scaleway.com"]
+
+
+async def test_nested_objects_are_allowlisted(sc):
+    sc.state["data"] = {
+        "servers": [
+            {
+                **SERVER,
+                "ipv6": {
+                    "address": "2001:db8::1",
+                    "gateway": "g",
+                    "netmask": "64",
+                    "extra": SECRET,
+                },
+                "public_ips": [
+                    {"id": ID, "address": "1.2.3.4", "provisioning_mode": SECRET, "tags": [SECRET]}
+                ],
+            }
+        ]
+    }
+    result = await server_module.list_servers(credentials=CREDS, zone_name="fr-par-1")
+    assert SECRET not in repr(result)
+
+    sc.state["data"] = {
+        "instances": [
+            {
+                "id": ID,
+                "name": "db",
+                "endpoints": [{"ip": "10.0.0.1", "port": 5432, "private_network": SECRET}],
+                "volume": {"type": "bssd", "size": 10, "class": "bssd", "extra": SECRET},
+            }
+        ]
+    }
+    db = await server_module.list_database_instances(credentials=CREDS, region_name="fr-par")
+    assert SECRET not in repr(db) and db["instances"][0]["volume"]["size"] == 10
+
+    sc.state["data"] = {
+        "lbs": [
+            {
+                "id": ID,
+                "ip": [{"id": ID, "ip_address": "1.1.1.1", "x": SECRET}],
+                "instances": [SECRET],
+            }
+        ]
+    }
+    lb = await server_module.list_load_balancers(credentials=CREDS, zone_name="fr-par-1")
+    assert SECRET not in repr(lb)
+
+    sc.state["data"] = {
+        "clusters": [
+            {
+                "id": ID,
+                "name": "k",
+                "kubeconfig": SECRET,
+                "apiserver_url": SECRET,
+                "cluster_url": SECRET,
+            }
+        ]
+    }
+    k8s = await server_module.list_kubernetes_clusters(credentials=CREDS, region_name="fr-par")
+    assert SECRET not in repr(k8s)
+
+    sc.state["data"] = {
+        "security_groups": [{"id": ID, "name": "g", "servers": [{"id": SECRET, "name": SECRET}]}]
+    }
+    sg = await server_module.list_security_groups(credentials=CREDS, zone_name="fr-par-1")
+    assert SECRET not in repr(sg) and sg["security_groups"][0]["server_count"] == 1
+
+
+async def test_lists_inside_a_record_are_bounded(sc):
+    many = {
+        **SERVER,
+        "public_ips": [{"id": ID, "address": str(i)} for i in range(80)],
+        "volumes": {str(i): {"id": ID, "size": 1} for i in range(80)},
+        "private_nics": [{"id": ID} for _ in range(80)],
+    }
+    sc.state["data"] = {"servers": [many]}
+    row = (await server_module.list_servers(credentials=CREDS, zone_name="fr-par-1"))["servers"][0]
+    assert len(row["public_ips"]) == 50 and len(row["volumes"]) == 50
+    assert len(row["private_networks"]) == 50
+
+
+async def test_next_page_is_exact_at_the_total(sc):
+    sc.state["headers"] = {"x-total-count": "50"}
+    sc.state["data"] = {"servers": [SERVER]}
+    end = await server_module.list_servers(
+        credentials=CREDS, zone_name="fr-par-1", per_page=25, page=2
+    )
+    assert "next_page" not in end
+    sc.state["headers"] = {"x-total-count": "51"}
+    more = await server_module.list_servers(
+        credentials=CREDS, zone_name="fr-par-1", per_page=25, page=2
+    )
+    assert more["next_page"] == 3
+
+
+async def test_the_ip_name_filter_is_documented_as_matching_the_address():
+    async with Client(server_module.server.mcp) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+    assert "address" in tools["list_ips"].description
+    assert "tag order" not in tools["list_servers"].description
