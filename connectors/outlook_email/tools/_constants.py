@@ -3,7 +3,7 @@
 import base64
 import os
 import re
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 CREDENTIAL_HEADERS = [
     "X-Microsoft-Refresh-Token",
@@ -11,6 +11,7 @@ CREDENTIAL_HEADERS = [
     "X-Microsoft-Client-Secret",
     "X-Microsoft-Tenant-Id",
     "X-Allowed-Mailboxes",
+    "X-Shared-Mailbox-Access",
 ]
 
 EMAIL_RE = re.compile(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
@@ -69,42 +70,6 @@ VALID_FOLDERS_LIST = [
     "outbox",
 ]
 VALID_IMPORTANCE_LIST = ["low", "normal", "high"]
-
-
-def resolve_graph_scope(tool: Any, mailbox: Optional[str]) -> Tuple[Callable, str]:
-    """(request_fn, base_path) for a mailbox-scoped Graph call. A shared mailbox
-    (webhook-triggered flows - no signed-in user) routes app-only against
-    /users/{mailbox}; omitted, it's the delegated /me path. Shared by get_email,
-    list_attachments, download_attachment - all three need identical routing."""
-    if mailbox:
-        return tool._graph_request_app_only, f"/users/{mailbox.strip()}"
-    return tool._graph_request, "/me"
-
-
-def parse_allowed_mailboxes(credentials: Dict[str, str]) -> set:
-    """Parse the connection's comma-separated allowed_mailboxes credential into
-    a lowercased set. Shared by check_mailbox_allowed and
-    list_mailbox_subscriptions's filtering."""
-    return {
-        addr.strip().lower()
-        for addr in (credentials.get("allowed_mailboxes") or "").split(",")
-        if addr.strip()
-    }
-
-
-def check_mailbox_allowed(credentials: Dict[str, str], mailbox: str) -> Optional[str]:
-    """Authoritative allowlist check for app-only mailbox access. The credential
-    (not the caller-supplied `mailbox` argument) is the source of truth - unlike
-    SharePoint's site_id pattern (shared/microsoft_auth.py), where the argument
-    falls back to the credential as a default, this REJECTS any mailbox not
-    present in the connection's configured allowed_mailboxes. No allowlist
-    configured means app-only access is disabled, not "allow everything"."""
-    allowed = parse_allowed_mailboxes(credentials)
-    if not allowed:
-        return "This connection has no allowed_mailboxes configured; app-only mailbox access is disabled"
-    if mailbox.strip().lower() not in allowed:
-        return f"mailbox {mailbox!r} is not permitted for this connection"
-    return None
 
 
 _UNSAFE_STORAGE_KEY_CHARS = re.compile(r"[^A-Za-z0-9._-]+")
