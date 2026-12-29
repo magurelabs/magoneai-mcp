@@ -190,6 +190,55 @@ The connector also declares a 75 MiB request-body cap (the framework default is
 |---|---|---|
 | `MAX_ATTACHMENT_DOWNLOAD_SIZE_MB` | `25` | Largest attachment downloaded, in megabytes. |
 
+**Recipient domain policy.** Two request headers, read by `send_email`,
+`reply_email`, `forward_email` and `send_draft`:
+
+| Header | Meaning |
+|---|---|
+| `X-Recipient-Domain-Allowlist` | Comma-separated. When set, every recipient's domain must be on it. |
+| `X-Recipient-Domain-Blocklist` | Comma-separated. A recipient whose domain is on it is refused, even if allowed. |
+
+An entry is a domain (`example.com`, that domain only) or `*.` and a domain
+(`*.example.com`, its subdomains only). The check runs on what is actually
+sent: To, Cc and Bcc of the message, including a reply-all's thread
+recipients and an existing draft's own recipients. A refused send sends
+nothing, and the error names the refused domain. A malformed header refuses
+every send; an entry with a scheme, port, path or any character other than
+letters, digits, hyphens and dots is malformed. With neither header set,
+nothing changes. Under
+`MCP_CREDENTIALS_PATH`, a list the file sets wins over the header, and a header
+fills a list the file leaves unset (these are not allowlist target keys: an
+empty list means any domain, so a header may only narrow). A recipient with no
+readable domain, such as an Exchange X500 address on a thread or an IP
+literal, is refused under any policy. `send_draft` reads the draft's recipients just before sending it, so an
+edit made to the draft in between is not checked.
+Distribution lists are expanded by Exchange after the send, so their members
+are not checked; use an Exchange mail flow rule for that.
+
+**Shared mailboxes.** A tool given `mailbox` works in that mailbox at
+`/users/{mailbox}` instead of the signed-in user's `/me`. The address must be
+in `X-Allowed-Mailboxes` (comma-separated; unset means shared mailboxes are
+off). `X-Shared-Mailbox-Access` chooses whose access is used:
+
+| Value | Token | What the mailbox needs |
+|---|---|---|
+| `app_only` (default, also when unset) | The app's own (client credentials, `X-Client-Id` and `X-Client-Secret`) | Application permission `Mail.Read` or `Mail.ReadWrite` (and `Mail.Send` to send), admin-consented |
+| `delegated` | The signed-in user's (from the refresh token) | The user's Full Access on the mailbox (Send As or Send on Behalf to send from it), and the delegated permissions `Mail.ReadWrite.Shared` and `Mail.Send.Shared` |
+
+Any other value fails the call. There is no fallback between the two: a call
+refused in one mode is reported, never retried as the other identity. In
+`delegated` mode a refusal carries an `error_code`:
+`shared_permission_not_granted` when the user's token has no shared mail
+permission (consent is missing), `shared_mailbox_access_denied` when Exchange
+refused the user. A `delegated` `send_email` from a user with Send As or Send
+on Behalf but no Full Access sends from the user's own mailbox with `from` set
+to the shared address; it returns no `message_id`, and attachments over 3MB
+cannot take that path. Exchange then saves the sent copy in the user's own
+Sent Items, not the shared mailbox's, unless an admin has turned on
+`MessageCopyForSentAsEnabled` (or `MessageCopyForSendOnBehalfEnabled`) for that
+mailbox. `watch_mailbox` and the subscription tools need
+`app_only`: a change notification has no signed-in user.
+
 ### `playwright`
 
 Relays an operator-run Playwright MCP server (see

@@ -91,7 +91,7 @@ async def _timeline(
         "List the account's uptime checks with each one's status (up or down), "
         "uptime percentage, URL and how often it runs."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -125,7 +125,7 @@ async def statuscake_list_uptime_checks(
         "Get one uptime check in full: its settings, current status, uptime and when "
         "it was last tested."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -145,7 +145,7 @@ async def statuscake_get_uptime_check(credentials: dict, check_id: CheckId) -> d
         "Recent results of an uptime check, newest first: when it ran, from where, "
         "the HTTP status code and the response time in milliseconds."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -162,7 +162,7 @@ async def statuscake_get_uptime_history(
         "The up and down periods of an uptime check, newest first, with when each "
         "started and ended and how long it lasted. Use it to find outages."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -176,7 +176,7 @@ async def statuscake_get_uptime_periods(
 @server.tool(
     name="statuscake_get_uptime_alerts",
     description="The alerts an uptime check has sent, newest first: when, and up or down.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -193,7 +193,7 @@ async def statuscake_get_uptime_alerts(
         "List the account's SSL certificate checks with each certificate's status, "
         "issuer and expiry date."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -225,7 +225,7 @@ async def statuscake_list_ssl_checks(
     description=(
         "List the account's page speed checks with each page's latest load time and size."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -250,7 +250,7 @@ async def statuscake_list_pagespeed_checks(
         "chosen schedule and alerts the given contact groups when it goes down. "
         "Without contact_group_ids it alerts nobody."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -331,7 +331,7 @@ async def statuscake_create_uptime_check(
         "Change an uptime check: rename it, point it at another address, change how "
         "often it runs, set its tags, or pause and resume it. Only the fields given change."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -370,7 +370,7 @@ async def statuscake_update_uptime_check(
 @server.tool(
     name="statuscake_delete_uptime_check",
     description="Delete an uptime check and its history. This cannot be undone.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
