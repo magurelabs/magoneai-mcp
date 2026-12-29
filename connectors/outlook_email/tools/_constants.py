@@ -41,11 +41,13 @@ INLINE_ATTACHMENT_LIMIT = 3 * 1024 * 1024  # 3MB
 MAX_ATTACHMENT_SIZE = int(os.getenv("MAX_ATTACHMENT_DOWNLOAD_SIZE_MB", "25")) * 1024 * 1024  # 25MB
 # Cap on the combined size of all attachment_urls in one create_draft/send_email
 # call. Per-file/count limits alone don't stop the total from exceeding
-# Exchange Online's own message-size ceiling (tenant-configured — commonly
-# 25MB, up to 150MB on some plans); this catches an over-limit total with a
-# clear error instead of letting Graph fail deep in the upload/send flow.
-# 50MB assumes a tenant configured above the 25MB default; lower it to 25MB
-# if unsure of the target tenant's actual ceiling.
+# Exchange Online's own message-size limit; this catches an over-limit total
+# with a clear error instead of letting Graph fail deep in the upload/send flow.
+# By default a mailbox sends messages up to 35MB and receives up to 36MB, and an
+# admin can set 1MB to 150MB (Microsoft's "Exchange Online limits" page). Mail
+# leaving Microsoft's datacenters grows about 33% in encoding, so about 25MB of
+# files fits the default. 50MB assumes a mailbox configured above the default;
+# lower it to 25MB if unsure of the target mailbox's limit.
 MAX_TOTAL_ATTACHMENT_SIZE = 50 * 1024 * 1024  # 50MB
 MAX_ID_LENGTH = 500
 
