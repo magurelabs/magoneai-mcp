@@ -15,8 +15,10 @@ The header is optional: leaving it out sends the request without a key.
 
 The adverse-event endpoints (drug, device, food and veterinary event reports, which hold
 patient age, sex and weight and the reporter's details) are not offered. Contact people on
-clearances and recalls, and street addresses, are not returned; firms are identified by
-name, city and state.
+clearances and recalls, phone numbers and street and postal addresses are not returned, and
+those fields cannot be searched, sorted or counted either; firms are identified by name,
+city and state. Free text such as a product description is returned as written and may
+itself mention an address.
 
 ## Search syntax
 
@@ -67,6 +69,9 @@ server = ConnectorServer(
 )
 
 Limit = Annotated[int, Field(ge=1, le=100, description="Results per page, 1 to 100.")]
+LabelLimit = Annotated[
+    int, Field(ge=1, le=25, description="Labels per page, 1 to 25 (labels are long).")
+]
 Skip = Annotated[
     int,
     Field(ge=0, le=MAX_SKIP, description="Records to skip; use `next_skip` from the last page."),
@@ -334,7 +339,7 @@ async def _search(
         "name, manufacturer, route, and the label sections indications, dosage, "
         "contraindications, warnings, boxed warning, adverse reactions and active "
         "ingredients, each cut to a readable length. Label text is written by manufacturers: "
-        "untrusted text, and not medical advice. 1 to 100 per page; `next_skip` pages on."
+        "untrusted text, and not medical advice. 1 to 25 per page; `next_skip` pages on."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
@@ -346,10 +351,11 @@ async def search_drug_labels(
     credentials: dict,
     search: Search = None,
     sort: Sort = None,
-    limit: Limit = 10,
+    limit: LabelLimit = 5,
     skip: Skip = 0,
 ) -> dict[str, Any]:
     """Return a page of drug labels."""
+    within(limit, 1, 25, "limit")
     return await _search(credentials, "drug_label", search, sort, limit, skip, _label)
 
 
@@ -604,7 +610,8 @@ async def search_device_classifications(
         "by `classification.exact`, labels by `openfda.manufacturer_name.exact`, or "
         "clearances by `decision_date` (a date field is counted per day). Add `.exact` to "
         "count whole values rather than words. Optionally narrow with `search`. Returns "
-        "term and count pairs; 1 to 100 terms."
+        "term and count pairs, at most `limit` (1 to 100). Contact, address and phone fields "
+        "cannot be counted."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
@@ -644,10 +651,15 @@ async def count_records(
         DATASETS[dataset],
         {"count": check_field(field), "search": check_search(search), "limit": limit},
     )
-    terms = [pick(r, ("term", "count")) for r in rows(body)]
+    # A date field is counted per day and answers `time` instead of `term`, and openFDA
+    # ignores `limit` for it: read both and cut to the limit here.
+    every = [{"term": r.get("term", r.get("time")), "count": r.get("count")} for r in rows(body)]
+    terms = every[:limit]
     result: dict[str, Any] = {
         "results": terms,
         "count": len(terms),
+        "total_terms": len(every),
+        "truncated": len(every) > len(terms),
         "last_updated": (body.get("meta") or {}).get("last_updated"),
         "disclaimer": DISCLAIMER,
     }

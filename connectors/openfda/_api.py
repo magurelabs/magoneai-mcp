@@ -27,6 +27,27 @@ MAX_SKIP = 25000
 DISCLAIMER = "openFDA data is not validated. Do not rely on it for medical care or other decisions."
 
 _FIELD = re.compile(r"^[A-Za-z0-9_.]{1,80}$")
+_QUOTED = re.compile(r'"[^"]*"')
+_NAMED = re.compile(r"([A-Za-z0-9_.]+)\s*:")
+
+# Record fields that name a contact person or give a street address, a postal code or a
+# phone number. They are never returned, so they cannot be searched, sorted or counted
+# either: a count by `contact.exact` would otherwise list the people.
+HIDDEN_FIELDS = frozenset(
+    {
+        "contact",
+        "contact_info",
+        "additional_info_contact",
+        "address_1",
+        "address_2",
+        "street_1",
+        "street_2",
+        "zip",
+        "zip_ext",
+        "zip_code",
+        "postal_code",
+    }
+)
 _SORT = re.compile(r"^[A-Za-z0-9_.]{1,80}:(asc|desc)$")
 
 
@@ -47,6 +68,20 @@ def within(value: int, low: int, high: int, name: str) -> int:
     return value
 
 
+def _base(name: str) -> str:
+    """`contact.exact` and `openfda.contact` both end in the field they refer to."""
+    parts = [p for p in name.lower().split(".") if p and p != "exact"]
+    return parts[-1] if parts else ""
+
+
+def check_visible(name: str, what: str) -> str:
+    if _base(name) in HIDDEN_FIELDS:
+        raise ValueError(
+            f"{what} cannot use the field {name!r}: it is not returned by this connector."
+        )
+    return name
+
+
 def check_search(value: str | None) -> str | None:
     text = (value or "").strip()
     if not text:
@@ -55,6 +90,10 @@ def check_search(value: str | None) -> str | None:
         raise ValueError(f"search is {len(text):,} characters; the limit is {MAX_SEARCH_CHARS}.")
     if any(ord(c) < 32 for c in text):
         raise ValueError("search cannot contain control characters.")
+    if "\\" in text:
+        raise ValueError("search cannot contain backslashes.")
+    for name in _NAMED.findall(_QUOTED.sub('""', text)):
+        check_visible(name, "search")
     return text
 
 
@@ -64,6 +103,7 @@ def check_sort(value: str | None) -> str | None:
         return None
     if not _SORT.match(text):
         raise ValueError("sort must look like report_date:desc (a field, a colon, asc or desc).")
+    check_visible(text.split(":")[0], "sort")
     return text
 
 
@@ -74,6 +114,7 @@ def check_field(value: str | None) -> str:
             "field must be a dotted field name such as classification.exact or "
             "openfda.brand_name.exact."
         )
+    check_visible(text, "count")
     return text
 
 
@@ -187,4 +228,7 @@ def listing(body: dict[str, Any], mapped: list[dict[str, Any]], skip: int) -> di
         result["note"] = f"openFDA cannot page past skip {MAX_SKIP:,}: narrow the search."
     if body.get("note"):
         result["note"] = clip(str(body["note"]))
+        if skip > 0:
+            # openFDA answers NOT_FOUND for a skip past the last record as well.
+            result["note"] += " (skip may be past the last record)"
     return result

@@ -11,6 +11,7 @@ followed.
 """
 
 import re
+from datetime import date
 from typing import Any
 
 import httpx
@@ -31,7 +32,7 @@ _DISTRICT = re.compile(r"^[0-9]{2}$")
 _LETTER = re.compile(r"^[A-Z]$")
 _FORM = re.compile(r"^[A-Z0-9]{1,6}$")
 _REPORT = re.compile(r"^[A-Z0-9]{1,6}$")
-_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 
 def api_key(credentials: dict | None) -> str:
@@ -122,8 +123,12 @@ def check_day(value: str | None, name: str) -> str | None:
     text = (value or "").strip()
     if not text:
         return None
-    if not _DATE.match(text):
-        raise ValueError(f"{name} must look like 2026-01-31.")
+    try:
+        if not _DATE.match(text):
+            raise ValueError
+        date.fromisoformat(text)
+    except ValueError:
+        raise ValueError(f"{name} must be a real date like 2026-01-31.") from None
     return text
 
 
@@ -233,12 +238,20 @@ def listing(body: dict[str, Any], mapped: list[dict[str, Any]]) -> dict[str, Any
     paging = body.get("pagination") if isinstance(body.get("pagination"), dict) else {}
     page = paging.get("page")
     pages = paging.get("pages")
+    per_page = paging.get("per_page")
+    exact = paging.get("is_count_exact")
+    if exact is False:
+        # OpenFEC says large result sets have approximate counts: page until a page is short.
+        more = isinstance(per_page, int) and len(mapped) >= per_page
+    else:
+        more = isinstance(page, int) and isinstance(pages, int) and page < pages
     return {
         "results": mapped,
         "count": len(mapped),
         "total": paging.get("count"),
+        "total_is_exact": exact,
         "page": page,
         "pages": pages,
-        "per_page": paging.get("per_page"),
-        "has_more": isinstance(page, int) and isinstance(pages, int) and page < pages,
+        "per_page": per_page,
+        "has_more": more,
     }

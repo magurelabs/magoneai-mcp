@@ -137,7 +137,7 @@ async def test_each_tool_asks_its_own_dataset(fda, name):
 
 
 async def test_the_defaults_are_a_page_of_ten_from_the_start(fda):
-    await server_module.search_drug_labels(credentials=CREDS)
+    await server_module.search_drug_recalls(credentials=CREDS)
     assert _params(fda.calls[-1]) == {"limit": "10", "skip": "0"}
 
 
@@ -152,7 +152,7 @@ async def test_limit_and_skip_are_bounded(fda, kw):
 
 
 async def test_the_bounds_are_accepted(fda):
-    await server_module.search_drug_labels(credentials=CREDS, limit=100, skip=25000)
+    await server_module.search_drug_recalls(credentials=CREDS, limit=100, skip=25000)
     assert _params(fda.calls[-1])["skip"] == "25000"
 
 
@@ -177,7 +177,7 @@ async def test_bad_search_and_sort_are_refused_without_a_request(fda, kw, messag
 async def test_a_search_cannot_smuggle_a_second_parameter(fda):
     await server_module.search_drug_labels(credentials=CREDS, search="a&limit=1000&api_key=zz")
     assert _params(fda.calls[-1])["search"] == "a&limit=1000&api_key=zz"
-    assert _params(fda.calls[-1])["limit"] == "10" and "api_key" not in _params(fda.calls[-1])
+    assert _params(fda.calls[-1])["limit"] == "5" and "api_key" not in _params(fda.calls[-1])
 
 
 async def test_a_search_with_no_matches_is_an_empty_page(fda):
@@ -481,3 +481,116 @@ async def test_no_headers_over_the_server_still_works_without_a_key(fda, monkeyp
         result = await client.call_tool("search_drug_recalls", {})
     assert result.is_error is False, result.content[0].text
     assert "X-Api-Key" not in fda.calls[-1].headers
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "contact",
+        "contact.exact",
+        "address_1.exact",
+        "contact_info.exact",
+        "address_2",
+        "zip_code",
+        "postal_code.exact",
+        "additional_info_contact",
+        "street_1",
+        "zip",
+        "openfda.contact.exact",
+    ],
+)
+async def test_a_contact_or_address_field_cannot_be_counted(fda, field):
+    with pytest.raises(ValueError, match="count cannot use the field"):
+        await server_module.count_records(credentials=CREDS, dataset="device_510k", field=field)
+    assert not fda.calls
+
+
+@pytest.mark.parametrize(
+    "search",
+    [
+        'contact:"KAHAN"',
+        "address_1:main",
+        "contact.exact:x",
+        "state:IL AND zip_code:61614",
+        "state:IL AND ( contact_info : 888 )",
+        "+contact:x",
+        "recalling_firm:x OR address_2:y",
+    ],
+)
+async def test_a_hidden_field_cannot_be_searched_or_sorted(fda, search):
+    with pytest.raises(ValueError, match="search cannot use the field"):
+        await server_module.search_device_510k(credentials=CREDS, search=search)
+    assert not fda.calls
+
+
+async def test_a_hidden_field_cannot_be_sorted_on(fda):
+    with pytest.raises(ValueError, match="sort cannot use the field"):
+        await server_module.search_device_510k(credentials=CREDS, sort="contact:asc")
+    assert not fda.calls
+
+
+async def test_a_quoted_value_that_looks_like_a_hidden_field_is_fine(fda):
+    await server_module.search_drug_recalls(
+        credentials=CREDS, search='reason_for_recall:"see contact: x and address_1: y"'
+    )
+    assert len(fda.calls) == 1
+
+
+async def test_a_backslash_escape_is_refused(fda):
+    with pytest.raises(ValueError, match="backslashes"):
+        await server_module.search_device_510k(credentials=CREDS, search=r"con\tact:x")
+    assert not fda.calls
+
+
+async def test_a_date_count_reads_time_and_obeys_the_limit(fda):
+    fda.state["data"] = {
+        "meta": {"last_updated": "x"},
+        "results": [{"time": f"2020010{i}", "count": i} for i in range(1, 9)],
+    }
+    got = await server_module.count_records(
+        credentials=CREDS, dataset="device_510k", field="decision_date", limit=3
+    )
+    assert got["results"] == [{"term": f"2020010{i}", "count": i} for i in (1, 2, 3)]
+    assert got["count"] == 3 and got["total_terms"] == 8 and got["truncated"] is True
+
+
+async def test_a_normal_count_is_not_marked_truncated(fda):
+    fda.state["data"] = {"meta": {}, "results": [{"term": "Class I", "count": 2}]}
+    got = await server_module.count_records(
+        credentials=CREDS, dataset="drug_recalls", field="classification.exact"
+    )
+    assert got["truncated"] is False and got["total_terms"] == 1
+
+
+@pytest.mark.parametrize("limit", [0, 26, 100, True])
+async def test_labels_have_a_smaller_page_limit(fda, limit):
+    with pytest.raises(ValueError, match="limit must be"):
+        await server_module.search_drug_labels(credentials=CREDS, limit=limit)
+    assert not fda.calls
+
+
+async def test_labels_default_to_five_and_accept_twenty_five(fda):
+    await server_module.search_drug_labels(credentials=CREDS)
+    assert _params(fda.calls[-1])["limit"] == "5"
+    await server_module.search_drug_labels(credentials=CREDS, limit=25)
+    assert _params(fda.calls[-1])["limit"] == "25"
+
+
+async def test_a_skip_past_the_end_says_so(fda):
+    fda.state.update(
+        status=404, body={"error": {"code": "NOT_FOUND", "message": "No matches found!"}}
+    )
+    got = await server_module.search_drug_recalls(credentials=CREDS, skip=500)
+    assert got["results"] == [] and "past the last record" in got["note"]
+    first = await server_module.search_drug_recalls(credentials=CREDS)
+    assert "past the last record" not in first["note"]
+
+
+async def test_the_identifying_fields_survive_in_every_recall_and_ndc_row(fda):
+    fda.state["data"] = body([RECALL])
+    row = (await server_module.search_drug_recalls(credentials=CREDS))["results"][0]
+    assert row["recall_number"] == "D-321-2016" and row["event_id"] == "72241"
+    fda.state["data"] = body([{"product_ndc": "1-2", "brand_name": "B"}])
+    assert (await server_module.search_drug_ndc(credentials=CREDS))["results"][0][
+        "product_ndc"
+    ] == "1-2"

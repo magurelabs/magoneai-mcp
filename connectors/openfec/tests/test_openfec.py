@@ -338,7 +338,7 @@ async def test_committee_search_sends_filters_and_validates(fec):
     ("kw", "message"),
     [
         ({"designation": "Z"}, "designation must"),
-        ({"filing_frequency": "Z"}, "filing_frequency must"),
+        ({"filing_frequency": "ZZ"}, "filing_frequency must"),
         ({"committee_type": "VV"}, "committee_type must"),
         ({"candidate_id": "bad"}, "candidate_id must"),
     ],
@@ -639,3 +639,132 @@ async def test_no_headers_over_the_server_names_the_header(fec, monkeypatch):
         result = await client.call_tool("search_candidates", {})
     assert result.is_error is True and "X-Openfec-Api-Key" in result.content[0].text
     assert not fec.calls
+
+
+TOOL_CALLS = [
+    ("search_candidates", {}, "/v1/candidates/search/"),
+    ("get_candidate", {"candidate_id": "S2MA00170"}, "/v1/candidate/S2MA00170/"),
+    ("get_candidate_totals", {"candidate_id": "S2MA00170"}, "/v1/candidate/S2MA00170/totals/"),
+    (
+        "list_candidate_committees",
+        {"candidate_id": "S2MA00170"},
+        "/v1/candidate/S2MA00170/committees/",
+    ),
+    ("search_committees", {}, "/v1/committees/"),
+    ("get_committee", {"committee_id": "C00401224"}, "/v1/committee/C00401224/"),
+    ("list_committee_reports", {"committee_id": "C00401224"}, "/v1/committee/C00401224/reports/"),
+    ("get_committee_totals", {"committee_id": "C00401224"}, "/v1/committee/C00401224/totals/"),
+    ("list_filings", {}, "/v1/filings/"),
+    ("list_election_candidates", {"cycle": 2024, "office": "senate"}, "/v1/elections/"),
+    ("list_election_dates", {}, "/v1/election-dates/"),
+]
+
+
+@pytest.mark.parametrize(("name", "kw", "path"), TOOL_CALLS)
+async def test_each_tool_asks_its_own_endpoint(fec, name, kw, path):
+    await getattr(server_module, name)(credentials=CREDS, **kw)
+    assert fec.calls[-1].url.path == path
+
+
+async def test_the_office_is_exactly_house_senate_or_president(fec):
+    for office in ("house", "senate", "president"):
+        await server_module.list_election_candidates(credentials=CREDS, cycle=2024, office=office)
+        assert _params(fec.calls[-1])["office"] == office
+    with pytest.raises(ValueError, match="office must be"):
+        await server_module.list_election_candidates(
+            credentials=CREDS, cycle=2024, office="presidential"
+        )
+
+
+async def test_report_and_filing_links_and_identifiers_survive(fec):
+    row = {
+        "committee_id": "C00401224",
+        "html_url": "https://docquery.fec.gov/h",
+        "pdf_url": "https://docquery.fec.gov/p",
+        "csv_url": "https://docquery.fec.gov/c",
+        "file_number": 1,
+        "fec_file_id": "FEC-1",
+    }
+    fec.state["data"] = page([row])
+    got = (await server_module.list_committee_reports(credentials=CREDS, committee_id="C00401224"))[
+        "results"
+    ][0]
+    assert (
+        got["html_url"].endswith("/h")
+        and got["pdf_url"].endswith("/p")
+        and got["fec_file_id"] == "FEC-1"
+    )
+    got = (await server_module.list_filings(credentials=CREDS))["results"][0]
+    assert got["csv_url"].endswith("/c") and got["file_number"] == 1
+
+
+async def test_an_approximate_count_pages_until_a_short_page(fec):
+    rows = [CANDIDATE, CANDIDATE]
+    body_ = page(rows, count=99999, pages=500, number=1, per_page=2)
+    body_["pagination"]["is_count_exact"] = False
+    fec.state["data"] = body_
+    got = await server_module.search_candidates(credentials=CREDS, per_page=2)
+    assert got["total_is_exact"] is False and got["has_more"] is True
+    body_ = page([CANDIDATE], count=99999, pages=500, number=500, per_page=2)
+    body_["pagination"]["is_count_exact"] = False
+    fec.state["data"] = body_
+    assert (await server_module.search_candidates(credentials=CREDS, per_page=2))[
+        "has_more"
+    ] is False
+
+
+async def test_an_exact_count_pages_by_page_number(fec):
+    fec.state["data"] = page([CANDIDATE], count=3, pages=3, number=1, per_page=1)
+    got = await server_module.search_candidates(credentials=CREDS, per_page=1)
+    assert got["total_is_exact"] is True and got["has_more"] is True
+
+
+@pytest.mark.parametrize(
+    "bad", ["2026-02-30", "2026-13-01", "２０２６-01-01", "2026-1-1", "20260101"]
+)
+async def test_an_impossible_or_non_ascii_date_is_refused(fec, bad):
+    with pytest.raises(ValueError, match="min_receipt_date must be a real date"):
+        await server_module.list_filings(credentials=CREDS, min_receipt_date=bad)
+    assert not fec.calls
+
+
+async def test_the_principal_committee_list_is_capped_and_cut_to_four_fields(fec):
+    row = {
+        **CANDIDATE,
+        "principal_committees": [
+            {
+                "committee_id": f"C{i:08d}",
+                "name": "n",
+                "designation_full": "d",
+                "committee_type_full": "t",
+                "treasurer_name": "no",
+                "designated_agent_name": "no",
+            }
+            for i in range(300)
+        ],
+    }
+    fec.state["data"] = page([row])
+    got = (await server_module.search_candidates(credentials=CREDS))["results"][0][
+        "principal_committees"
+    ]
+    assert len(got) == 30 and set(got[0]) == {
+        "committee_id",
+        "name",
+        "designation_full",
+        "committee_type_full",
+    }
+
+
+async def test_a_404_and_a_filing_frequency_the_api_may_know_are_handled(fec):
+    await server_module.search_committees(credentials=CREDS, filing_frequency="n")
+    assert _params(fec.calls[-1])["filing_frequency"] == "N"
+    fec.state.update(status=404, body={"error": {"message": "nope"}})
+    with pytest.raises(ValueError, match="404.*Check the id"):
+        await server_module.get_candidate(credentials=CREDS, candidate_id="S2MA00170")
+
+
+async def test_get_candidate_does_not_promise_committees():
+    async with Client(server_module.server.mcp) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+    assert "principal committees" not in tools["get_candidate"].description
+    assert "list_candidate_committees" in tools["get_candidate"].description

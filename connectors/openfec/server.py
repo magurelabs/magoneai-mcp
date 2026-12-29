@@ -344,8 +344,9 @@ async def search_candidates(
     name="get_candidate",
     description=(
         "Get one federal candidate by FEC candidate id (such as S2MA00170, from "
-        "search_candidates): name, party, office, state, district, status, cycles, election "
-        "years and principal committees. The home address on the FEC record is not returned."
+        "search_candidates): name, party, office, state, district, status, cycles and election "
+        "years. Its committees come from list_candidate_committees. The home address on the "
+        "FEC record is not returned."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
@@ -520,7 +521,7 @@ async def search_committees(
         "party": check_party(party),
         "cycle": check_cycle(cycle),
         "candidate_id": check_candidate_id(candidate_id) if candidate_id else None,
-        "filing_frequency": check_letter(filing_frequency, "filing_frequency", "MQTADW"),
+        "filing_frequency": check_letter(filing_frequency, "filing_frequency"),
         **_paging(page, per_page),
     }
     body = await get(credentials, "/committees/", params)
@@ -555,7 +556,8 @@ async def get_committee(
 @server.tool(
     name="list_committee_reports",
     description=(
-        "List the financial reports a committee has filed, newest first: report type, "
+        "List the financial reports a committee has filed, in OpenFEC's default order: "
+        "report type, "
         "coverage dates, receipt date, receipts, disbursements, individual contributions, "
         "cash on hand, debts and links to the filing on fec.gov. Summary figures only; the "
         "itemized donors and payees inside a report are not returned."
@@ -622,7 +624,8 @@ async def get_committee_totals(
 @server.tool(
     name="list_filings",
     description=(
-        "List filings made to the FEC, newest first: form and report type, filer committee or "
+        "List filings made to the FEC, in OpenFEC's default order: form and report type, "
+        "filer committee or "
         "candidate, coverage dates, receipt date, receipts, disbursements, cash on hand and "
         "links to the document on fec.gov. Filter by committee, candidate, cycle, form, "
         "report type and receipt date. Treasurer and bank details are not returned. "
