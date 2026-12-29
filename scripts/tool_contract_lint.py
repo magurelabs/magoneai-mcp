@@ -5,7 +5,11 @@ Six rules, each of which was a silent gap in v1:
 1. **Annotations are mandatory.** v1 emitted no `annotations` key at all, so no
    client could tell a read from a delete. `MCP_READ_ONLY` trusts
    `readOnlyHint`, which makes a missing annotation a security gap and not a
-   documentation one.
+   documentation one. `readOnlyHint`, `destructiveHint` and `openWorldHint`
+   must each be declared: the specification defaults the last two to true, so
+   an omitted one is a claim nobody made. `idempotentHint` is not required; it
+   means something only for a tool that is not read-only, and its default,
+   false, is the safe side.
 2. **`readOnlyHint` and `destructiveHint` cannot both be true.** A tool that
    claims both is telling a client two incompatible things, and whichever one
    the client believes, the other is a lie.
@@ -35,6 +39,15 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+# The hints rule 1 requires, each with what an omission costs.
+REQUIRED_HINTS = {
+    "readOnlyHint": "MCP_READ_ONLY treats a tool that does not claim it as a write",
+    "destructiveHint": "the specification defaults it to true when annotations exist "
+    "and it is omitted",
+    "openWorldHint": "the specification defaults it to true, so a client that limits "
+    "open-world calls counts the tool as reaching the open world",
+}
 
 
 @dataclass
@@ -103,7 +116,7 @@ def check_file(path: Path, root: Path) -> list[Finding]:
                 )
             )
         else:
-            for hint in ("readOnlyHint", "destructiveHint"):
+            for hint, why in REQUIRED_HINTS.items():
                 if hint not in annotations:
                     findings.append(
                         Finding(
@@ -111,8 +124,7 @@ def check_file(path: Path, root: Path) -> list[Finding]:
                             node.lineno,
                             name,
                             "annotations-incomplete",
-                            f"{hint} is not declared; the specification defaults "
-                            "destructiveHint to true when annotations exist and it is omitted",
+                            f"{hint} is not declared; {why}",
                         )
                     )
             # Rule 2
