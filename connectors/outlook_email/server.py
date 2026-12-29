@@ -2,7 +2,7 @@
 
 Ported from the v1 mixin form by a codemod.
 
-28 tools, 15 of them proposed read-only. Every input schema
+29 tools, 15 of them proposed read-only. Every input schema
 is carried across verbatim via `declare_schema` rather than derived from type
 hints, so the wire contract is byte-identical to v1 and no live agent sees a
 changed parameter schema.
@@ -3663,6 +3663,114 @@ async def set_email_categories(credentials: Dict[str, str],
     except Exception as e:
         logger.exception("set_email_categories_error", error=str(e))
         return graph_failure("Failed to update email categories", e)
+
+
+# Friendly color names for Graph's presetN enum, so a caller never needs
+# Microsoft's numbering.
+_CATEGORY_COLOR_PRESETS = {
+    "red": "preset0", "orange": "preset1", "brown": "preset2", "yellow": "preset3",
+    "green": "preset4", "teal": "preset5", "olive": "preset6", "blue": "preset7",
+    "purple": "preset8", "cranberry": "preset9", "steel": "preset10",
+    "darksteel": "preset11", "gray": "preset12", "darkgray": "preset13",
+    "black": "preset14", "darkred": "preset15", "darkorange": "preset16",
+    "darkbrown": "preset17", "darkyellow": "preset18", "darkgreen": "preset19",
+    "darkteal": "preset20", "darkolive": "preset21", "darkblue": "preset22",
+    "darkpurple": "preset23", "darkcranberry": "preset24", "none": "none",
+}
+
+
+# credential_headers: ['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access']
+# permission_group: 'default'  required_scopes: []
+# REVIEWED: readOnlyHint=False, destructiveHint=True, traced to the handler.
+# Destructive: PATCH .../outlook/masterCategories/{id} overwrites an existing
+# category's color.
+# Evidence: GET then POST or PATCH {base}/outlook/masterCategories
+@server.tool(
+    name='set_category_color',
+    description="Set the color Outlook shows for a category - the tag set_email_categories puts on a message. A category with no color registered in the mailbox renders plain. Pass `category_name` (as given to set_email_categories; an existing entry matches regardless of case) and `color`: a name such as blue, red or green (an unrecognised one returns the full list), or a raw Graph preset like 'preset7'. Colors live in the mailbox's Master Category List: this creates the entry when the category is not there yet and changes its color when it is. Pass `mailbox` for a shared mailbox, same as set_email_categories. The Azure app needs the MailboxSettings.ReadWrite permission.",
+    annotations=ToolAnnotations(
+        readOnlyHint=False,
+        destructiveHint=True,
+        openWorldHint=False,
+    ),
+    credential_headers=['X-Microsoft-Refresh-Token', 'X-Microsoft-Client-Id', 'X-Microsoft-Client-Secret', 'X-Microsoft-Tenant-Id', 'X-Allowed-Mailboxes', 'X-Shared-Mailbox-Access'],
+    permission_group='default',
+)
+@declare_schema({'type': 'object',
+     'properties': {'category_name': {'type': 'string',
+                                      'description': "Category name, as passed to set_email_categories's `add` (case-insensitive match)"},
+                    'color': {'type': 'string',
+                              'description': 'Color name: red, orange, brown, yellow, green, teal, olive, blue, purple, cranberry, steel, darksteel, gray, darkgray, black, darkred, darkorange, darkbrown, darkyellow, darkgreen, darkteal, darkolive, darkblue, darkpurple, darkcranberry, or none. A raw Graph preset (preset0 to preset24) is also accepted.'},
+                    'mailbox': {'type': 'string',
+                                'description': "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes."}},
+     'required': ['category_name', 'color']})
+@declare_output_schema({'properties': {'action': {'description': "'created' when the category was not in the mailbox's Master Category List yet, 'updated' when an existing entry's color changed",
+                                                  'type': 'string'},
+                                       'category_name': {'type': 'string'},
+                                       'color': {'type': 'string'},
+                                       'success': {'type': 'boolean'}},
+                        'type': 'object'})
+async def set_category_color(credentials: Dict[str, str],
+    category_name: str,
+    color: str,
+    mailbox: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Create or update a Master Category List entry's color."""
+    try:
+        if not category_name or not category_name.strip():
+            return {"success": False, "error": "category_name is required"}
+        category_name = category_name.strip()
+
+        preset = _CATEGORY_COLOR_PRESETS.get(color.strip().lower(), color.strip().lower())
+        if not re.fullmatch(r"preset([0-9]|1[0-9]|2[0-4])|none", preset):
+            return {
+                "success": False,
+                "error": (
+                    f"Unrecognized color {color!r}. Use one of: "
+                    f"{', '.join(sorted(_CATEGORY_COLOR_PRESETS))} (or a raw presetN)."
+                ),
+            }
+
+        if mailbox and not EMAIL_RE.match(mailbox.strip()):
+            return {"success": False, "error": "mailbox must be a valid email address"}
+        if mailbox:
+            err = check_mailbox_allowed(credentials, mailbox)
+            if err:
+                return {"success": False, "error": err}
+
+        request, base = resolve_graph_scope(_GRAPH_SCOPE_OWNER, mailbox, credentials)
+
+        existing = await request(credentials, "GET", f"{base}/outlook/masterCategories")
+        entries = existing.get("value", [])
+        # Outlook requires unique names, so one differing only in case is the
+        # same category: recolor it instead of adding a second. An exact match
+        # wins if the list somehow holds both.
+        match = next((c for c in entries if c.get("displayName") == category_name), None) or next(
+            (c for c in entries if (c.get("displayName") or "").lower() == category_name.lower()),
+            None,
+        )
+        if match:
+            category_name = match["displayName"]
+            await request(
+                credentials,
+                "PATCH",
+                f"{base}/outlook/masterCategories/{match['id']}",
+                json_data={"color": preset},
+            )
+            action = "updated"
+        else:
+            await request(
+                credentials,
+                "POST",
+                f"{base}/outlook/masterCategories",
+                json_data={"displayName": category_name, "color": preset},
+            )
+            action = "created"
+
+        return {"success": True, "category_name": category_name, "color": preset, "action": action}
+    except Exception as e:
+        logger.exception("set_category_color_error", error=str(e))
+        return graph_failure("Failed to set category color", e)
 
 
 
