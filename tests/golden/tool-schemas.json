@@ -7099,12 +7099,13 @@
   "outlook_email/set_category_color": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": {
       "properties": {
         "category_name": {
-          "description": "Exact category name, matching what is passed to set_email_categories's `add`",
+          "description": "Category name, as passed to set_email_categories's `add` (case-insensitive match)",
           "type": "string"
         },
         "color": {
@@ -7112,7 +7113,7 @@
           "type": "string"
         },
         "mailbox": {
-          "description": "Shared mailbox address to change via app-only auth, instead of /me. Omit to change the signed-in user's own mailbox.",
+          "description": "Shared mailbox address to use instead of the signed-in user's own mailbox. Must be in this connection's allowed_mailboxes.",
           "type": "string"
         }
       },

@@ -1938,6 +1938,24 @@
     },
     "type": "object"
   },
+  "outlook_email/set_category_color": {
+    "properties": {
+      "action": {
+        "description": "'created' when the category was not in the mailbox's Master Category List yet, 'updated' when an existing entry's color changed",
+        "type": "string"
+      },
+      "category_name": {
+        "type": "string"
+      },
+      "color": {
+        "type": "string"
+      },
+      "success": {
+        "type": "boolean"
+      }
+    },
+    "type": "object"
+  },
   "outlook_email/set_email_categories": {
     "properties": {
       "categories": {
