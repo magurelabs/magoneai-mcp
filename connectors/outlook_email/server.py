@@ -1098,6 +1098,20 @@ async def send_from_own_mailbox(
         unconfirmed=SEND_UNCONFIRMED if save_to_sent else SEND_UNCONFIRMED_UNSAVED,
     )
 
+def split_attachments(message_body: Dict[str, Any]) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """The message to create, and the files to add to its draft one at a time.
+
+    Each file here is under the inline limit, but Graph refuses a single request
+    over 4 MB, and three 2 MB photos make one of 8 MB. When they fit together the
+    message is returned as it is and nothing is added separately."""
+    files = message_body.get("attachments") or []
+    size = sum(len(f.get("contentBytes") or "") for f in files)
+    size += len((message_body.get("body") or {}).get("content") or "")
+    if size <= INLINE_ATTACHMENT_LIMIT:
+        return message_body, []
+    return {k: v for k, v in message_body.items() if k != "attachments"}, files
+
+
 async def send_via_draft(
     graph: Any,
     credentials: Dict[str, str],
@@ -1126,6 +1140,7 @@ async def send_via_draft(
         # Fetch the token once and reuse it across create + upload(s) + send
         # instead of refreshing on each call.
         extra["access_token"] = await graph._get_access_token(credentials)
+    message_body, separate_files = split_attachments(message_body)
     draft_id: Optional[str] = None
     try:
         created = await request(
@@ -1137,6 +1152,14 @@ async def send_via_draft(
             **extra,
         )
         draft_id = created.get("id")
+        for file in separate_files:
+            await request(
+                credentials,
+                "POST",
+                f"{base_path}/messages/{draft_id}/attachments",
+                json_data=file,
+                **extra,
+            )
         for large in large_attachments:
             await graph._upload_large_attachment(
                 credentials,

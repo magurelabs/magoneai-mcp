@@ -336,6 +336,9 @@ ahead of the first release.
 
 ### Fixed
 
+- `outlook_email`: `send_email` adds files to the draft one at a time when they are
+  too big together for one Graph request. Several files, each under 3 MB, used to
+  go in a single request, which Graph limits to 4 MB.
 - `web_search`: a page read through the Crawl4AI fallback is always plain text cut
   to `max_chars`. Newer Crawl4AI versions answer an object, which was returned
   whole.

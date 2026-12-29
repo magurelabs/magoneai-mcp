@@ -320,3 +320,67 @@ async def test_mark_in_a_shared_mailbox_goes_app_only(monkeypatch):
     assert result.is_error is False, result.content[0].text
     assert [r.url.path for r in graph] == [f"{SHARED}/messages/m-1"]
     assert graph[0].headers["authorization"] == "Bearer app-token"
+
+
+def _photos(count: int, size: int) -> list[dict]:
+    return [
+        {
+            "filename": f"photo{i}.jpg",
+            "content_base64": base64.b64encode(bytes([65 + i]) * size).decode(),
+            "content_type": "image/jpeg",
+        }
+        for i in range(count)
+    ]
+
+
+def _limited(request: httpx.Request) -> httpx.Response:
+    """Graph refuses a single request over 4 MB."""
+    if len(request.content) > 4 * 1024 * 1024:
+        return httpx.Response(413, json={"error": {"message": "request too large"}})
+    return router(request)
+
+
+@pytest.mark.parametrize(
+    ("extra", "base"), [({"mailbox": "shared@example.com"}, SHARED), ({}, "/v1.0/me")]
+)
+async def test_files_too_big_for_one_request_are_added_one_at_a_time(monkeypatch, extra, base):
+    graph = install(monkeypatch, _limited)
+    photos = _photos(3, 2 * 1024 * 1024)
+
+    result = await call("send_email", {**SEND, **extra, "attachments": photos})
+
+    assert result.is_error is False, result.content[0].text
+    draft = f"{base}/messages/draft-1"
+    assert [(r.method, r.url.path) for r in graph] == [
+        ("POST", f"{base}/messages"),
+        *[("POST", f"{draft}/attachments")] * 3,
+        ("POST", f"{draft}/send"),
+    ]
+    assert "attachments" not in body_of(graph[0])
+    sent = [(a["name"], a["contentBytes"]) for a in map(body_of, graph[1:4])]
+    assert sent == [(p["filename"], p["content_base64"]) for p in photos]
+
+
+async def test_small_files_still_travel_with_the_message(monkeypatch):
+    graph = install(monkeypatch, _limited)
+
+    result = await call("send_email", {**SEND, "attachments": _photos(3, 100)})
+
+    assert result.is_error is False, result.content[0].text
+    assert len(body_of(graph[0])["attachments"]) == 3
+    assert len(graph) == 2
+
+
+async def test_a_file_that_cannot_be_added_deletes_the_draft_and_sends_nothing(monkeypatch):
+    def failing(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/attachments"):
+            return httpx.Response(400, json={"error": {"message": "refused"}})
+        return router(request)
+
+    graph = install(monkeypatch, failing)
+
+    result = await call("send_email", {**SEND, "attachments": _photos(3, 2 * 1024 * 1024)})
+
+    assert result.is_error is True
+    assert (graph[-1].method, graph[-1].url.path) == ("DELETE", "/v1.0/me/messages/draft-1")
+    assert not any(r.url.path.endswith("/send") for r in graph)
