@@ -259,6 +259,12 @@ routing that keeps an `X-Execution-Id` on one replica).
 | `ARTIFACTS_MAX_BYTES` | `26214400` (25 MB) | Largest file `publish_artifact` returns, and the most image bytes one relayed browser result may carry. |
 | `ARTIFACTS_DELETE_AFTER_PUBLISH` | `true` | Remove a returned file from the volume, and the unfetched files of a run that went idle. |
 
+### `serper_dev`
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SERPER_API_KEY` | empty | Serper key fallback, used when a call sends no `X-Serper-Api-Key`. |
+
 ### `statuscake`
 
 | Variable | Default | Meaning |

@@ -13,6 +13,17 @@ ahead of the first release.
 
 ### Added
 
+- `serper_dev` connector: 12 read-only tools over the Serper API with the caller's own
+  key (`X-Serper-Api-Key`, or `SERPER_API_KEY`), one per Serper endpoint:
+  `serper_search` (copied unchanged from `web_search`), `serper_images`,
+  `serper_videos`, `serper_news`, `serper_places`, `serper_maps`,
+  `serper_shopping`, `serper_scholar`, `serper_patents`, `serper_lens`,
+  `serper_autocomplete` and `serper_scrape`. Each tool returns only its own
+  results and the credits the call used, and each description says what it
+  costs. The image URL for `serper_lens` and the page URL for `serper_scrape`
+  must be public; a private or internal address is refused before anything is
+  sent. Scraped text is cut at 100,000 characters and marked untrusted. Blocked
+  from publication until it has run end to end.
 - `linkedin_ads` connector: 6 read-only tools over the LinkedIn Marketing API with the
   caller's own OAuth access token (`X-Linkedin-Ads-Access-Token`): `list_ad_accounts`,
   `get_ad_account`, `list_campaign_groups`, `list_campaigns`, `get_campaign` and
