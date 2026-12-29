@@ -13,6 +13,21 @@ ahead of the first release.
 
 ### Added
 
+- `linkedin_ads` connector: 6 read-only tools over the LinkedIn Marketing API with the
+  caller's own OAuth access token (`X-Linkedin-Ads-Access-Token`): `list_ad_accounts`,
+  `get_ad_account`, `list_campaign_groups`, `list_campaigns`, `get_campaign` and
+  `get_analytics` (reporting by account, campaign group, campaign or creative). The host
+  is fixed. LinkedIn's query syntax wants `(`, `:` and `,` unescaped, so a query is built
+  as a string from ids of digits, dates and fixed names only. It cannot create, edit or
+  pause anything. Needs an app with the Advertising API product approved. Blocked from
+  publication until it has run end to end.
+- `microsoft_excel` connector: 6 read-only tools over the Excel part of Microsoft Graph
+  with the same four delegated Microsoft headers as the other Microsoft connectors:
+  `find_workbooks`, `list_worksheets`, `get_used_range`, `read_range`, `list_tables` and
+  `get_table_rows`. It reads `.xlsx` workbooks in OneDrive and SharePoint, at most 5,000
+  cells or 200 table rows a call, and cannot change a workbook. Ids, sheet and table
+  names and A1 addresses are checked before they go into a path. Blocked from publication
+  until it has run end to end.
 - `magone-mcp-core`, a thin layer over the official MCP Python SDK (2.x) for
   building connectors:
   - Streamable HTTP transport at `/mcp`, stateless so a connector scales
