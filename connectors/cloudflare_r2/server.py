@@ -441,6 +441,7 @@ async def fetch_remote_file(
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-R2-Account-Id', 'X-R2-Access-Key-Id', 'X-R2-Secret-Access-Key', 'X-R2-Bucket', 'X-R2-Public-Base-Url', 'X-R2-Endpoint-Url'],
     permission_group='default',
@@ -513,6 +514,7 @@ async def upload_file(credentials: dict,
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-R2-Account-Id', 'X-R2-Access-Key-Id', 'X-R2-Secret-Access-Key', 'X-R2-Bucket', 'X-R2-Public-Base-Url', 'X-R2-Endpoint-Url'],
     permission_group='default',

@@ -116,6 +116,20 @@ ahead of the first release.
   arrive per call as the same `X-Google-*` headers the other Google connectors
   take; its only scope is `webmasters.readonly`, so nothing here changes a site.
   Blocked from publication until it has run end to end.
+- `constant_contact` connector: 7 read-only tools over the Constant Contact v3 API
+  with the caller's own OAuth access token (`X-Constant-Contact-Access-Token`):
+  `get_account_summary`, `list_contacts`, `get_contact`, `list_contact_lists`,
+  `list_email_campaigns`, `get_campaign` and `get_campaign_summaries`. Paging
+  carries only the cursor from the response's `next` link, never the link. A
+  contact's phone numbers, addresses and notes come back only when asked for.
+  Blocked from publication until it has run end to end.
+- `fedex` connector: 3 read-only tools over the FedEx REST API with the caller's own
+  Developer Portal keys (`X-Fedex-Client-Id`, `X-Fedex-Client-Secret`,
+  `X-Fedex-Environment`, `X-Fedex-Account-Number`): `track_shipment`,
+  `get_rate_quotes` and `validate_address`. The environment header picks one of
+  two fixed FedEx hosts and is never a URL. It cannot create a shipment or label,
+  so it cannot spend money. Request shapes follow FedEx's published OpenAPI
+  documents. Blocked from publication until it has run against the sandbox.
 - `sendgrid` connector: 5 tools over the SendGrid v3 API with the caller's own
   key (`X-Sendgrid-Api-Key`): `send_mail` (text, HTML or a dynamic template,
   at most 20 recipients, with a `dry_run` that uses SendGrid's sandbox), list
@@ -136,6 +150,21 @@ ahead of the first release.
   Images come back as an MCP image content block with metadata in the
   structured output; input images are sent as base64. Blocked from publication
   until it has run end to end.
+- `google_cloud_vision` connector: 5 read-only tools over the Google Cloud Vision
+  API with the caller's own API key (`X-Google-Vision-Api-Key`): `extract_text`
+  (OCR), `detect_labels`, `detect_objects`, `detect_safe_search` and
+  `detect_faces` (where faces are and how likely each is to show an emotion; it
+  does not identify anyone). An image is sent as base64 or as a `gs://` or
+  `https://` URL that Google fetches. The key goes to Google in a header, never
+  in the URL, and `redact.py` now recognises a Google API key (`AIza...`).
+  Every call is billed to the caller's project by Google. Blocked from
+  publication until it has run end to end.
+- `youtube_data` connector: 5 read-only tools over the YouTube Data API v3 with the
+  caller's own API key (`X-Youtube-Api-Key`): `search_youtube`, `get_videos`,
+  `get_channel`, `list_playlist_items` and `list_comments`. Public data only; a
+  key cannot upload, edit or comment. `search_youtube` costs 100 of the key's
+  10,000 daily quota units a call and every other tool 1, and each description
+  says so. Blocked from publication until it has run end to end.
 - `recruitee` connector: 4 read-only tools over the Recruitee API with the caller's
   own personal API token (`X-Recruitee-Api-Token`): `list_offers`, `get_offer` (with
   its pipeline stages), `list_departments` and `search_candidates`. The company id
@@ -181,6 +210,42 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `fathom` connector: 9 read-only tools over the Fathom Analytics API with the caller's own
+  API token (`X-Fathom-Api-Token`): `list_sites`, `get_site`, `list_events`,
+  `list_milestones`, `get_milestone`, `get_current_visitors`, `get_pageview_report`,
+  `get_event_report` and `get_token_info`. This is Fathom Analytics (usefathom.com), not
+  Fathom.ai. Report fields, groupings, operators and filters are checked against Fathom's
+  documented lists before anything is sent, rows are cut to a bound, and redirects are never
+  followed. The account endpoint is not offered because it returns the owner's email address.
+  It cannot create, change or delete anything. Blocked from publication until it has run end
+  to end.
+- `hetzner_cloud` connector: 10 read-only tools over the Hetzner Cloud API with the caller's
+  own project token (`X-Hetzner-Cloud-Token`): `list_servers`, `get_server`,
+  `get_server_metrics`, `list_volumes`, `list_networks`, `list_firewalls`,
+  `list_load_balancers`, `list_primary_ips`, `list_server_types` and `get_pricing`. Results
+  are allowlisted: root passwords, user data, SSH keys and certificates are never returned,
+  labels and metric series are bounded, and ids and label selectors are checked before they
+  reach a URL. It cannot create, change, power off or delete anything. Blocked from
+  publication until it has run end to end.
+- `openfec` connector: 11 read-only tools over the Federal Election Commission's OpenFEC API
+  with the caller's own api.data.gov key (`X-Openfec-Api-Key`, sent to OpenFEC as a header,
+  never in the URL): `search_candidates`, `get_candidate`, `get_candidate_totals`,
+  `list_candidate_committees`, `search_committees`, `get_committee`,
+  `list_committee_reports`, `get_committee_totals`, `list_filings`,
+  `list_election_candidates` and `list_election_dates`. Results are allowlisted: candidates'
+  home addresses and committees' treasurer, custodian, agent and contact details are never
+  returned, and the itemized receipts and disbursements that name individual donors and
+  payees are not offered at all, only totals. It cannot create, change or delete anything.
+  Blocked from publication until it has run end to end.
+- `openfda` connector: 11 read-only tools over the FDA's openFDA API (`X-Openfda-Api-Key`,
+  optional; sent as a header, never in the URL): `search_drug_labels`, `search_drug_ndc`,
+  `search_drug_approvals`, `search_drug_shortages`, `search_drug_recalls`,
+  `search_food_recalls`, `search_device_recalls`, `search_device_510k`, `search_device_pma`,
+  `search_device_classifications` and `count_records`. The adverse-event endpoints (patient
+  demographics and reporter details) are not offered, contact people and street addresses are
+  not returned, label text is cut to a bound, and a search with no matches is an empty page.
+  It cannot create, change or delete anything. Blocked from publication until it has run end
+  to end.
 - `statuscake` connector: 10 tools over the StatusCake API (v1) with the
   caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
   one's settings, recent results, up and down periods and alerts; list SSL
@@ -226,6 +291,23 @@ ahead of the first release.
 - `outlook_email`: `set_email_categories` adds and removes Outlook categories
   on a message, in the signed-in user's mailbox or an allowed shared mailbox,
   and `get_email` returns a message's `categories`.
+- `outlook_email`: a recipient domain policy. `send_email`, `reply_email`,
+  `forward_email` and `send_draft` take `X-Recipient-Domain-Allowlist` and
+  `X-Recipient-Domain-Blocklist` (comma-separated, `example.com` or
+  `*.example.com`) and refuse a send to any recipient the policy does not
+  allow, checked on the message's final To, Cc and Bcc (a reply-all's thread,
+  a draft's own recipients). A malformed header refuses every send. Without
+  either header nothing changes.
+- `outlook_email`: shared mailboxes with the signed-in user's own access. The
+  header `X-Shared-Mailbox-Access: delegated` sends every `mailbox` call to
+  `/users/{mailbox}` with the user's token, so Exchange applies that user's
+  rights (needs the delegated `Mail.ReadWrite.Shared` and `Mail.Send.Shared`);
+  `app_only`, or no header, keeps the app's own token as before. Delegated
+  refusals return `error_code` `shared_permission_not_granted` or
+  `shared_mailbox_access_denied`, and are never retried as the app. A
+  delegated `send_email` from a user with Send As but no Full Access sends from
+  the user's own mailbox with `from` set. `watch_mailbox` and the subscription
+  tools refuse a delegated connection.
 - One Dockerfile that builds any connector as a non-root image, labelled with
   its MCP server name.
 - CI gates, each runnable locally: golden tool schemas, boundary, tool
@@ -250,6 +332,13 @@ ahead of the first release.
 
 ### Changed
 
+- `outlook_email`: `create_draft`, `delete_email`, `get_email_bodies`,
+  `get_email_thread`, `get_unread_count`, `list_drafts`, `list_email_headers`,
+  `list_emails`, `list_folders`, `match_emails`, `move_email`, `search_emails`
+  and `send_draft` take an optional `mailbox`, in either access mode, checked
+  against `X-Allowed-Mailboxes`. In `search_emails`, `me` in the query then
+  means that mailbox. A call without `mailbox` is unchanged. A Graph 403 is
+  now its own error type (`GraphAccessDenied`) with the same message.
 - `cloudflare_r2`, `outlook_email` and `surveymonkey` send the User-Agent
   `Mozilla/5.0 (compatible; magoneai-<server name>/<version>; +<repository URL>)`
   on their outbound
@@ -310,6 +399,9 @@ ahead of the first release.
 
 ### Fixed
 
+- `web_search`: a page read through the Crawl4AI fallback is always plain text cut
+  to `max_chars`. Newer Crawl4AI versions answer an object, which was returned
+  whole.
 - `outlook_email`: a file attached from a URL keeps its original name when the
   server names it with the extended `Content-Disposition: filename*=UTF-8''...`
   form (what a presigned S3 URL returns); it used to arrive named after the
