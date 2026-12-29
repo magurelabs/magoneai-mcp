@@ -69,6 +69,14 @@
       "status": "blocked",
       "reason": "Ported from v1 and not yet verified against a live deployment. Publishing a connector that has never run in any of our own environments is a claim we cannot support. Same rule as google_drive: run it end to end first. The live checks to run are listed under \"Before unblocking\" in connectors/onedrive/README.md."
     },
+    "openfda": {
+      "status": "blocked",
+      "reason": "New. All 11 tools were run against the live openFDA API without a key; none has been run with a personal api.data.gov key yet. Run each tool with a real key too, and record the result in the pull request that unblocks it."
+    },
+    "openfec": {
+      "status": "blocked",
+      "reason": "New. Every endpoint was called once with the shared DEMO_KEY and the returned fields were checked against the allowlists, but the tools themselves have not been run against OpenFEC (DEMO_KEY allows 40 calls an hour). Run each tool with a personal api.data.gov key first, and record the result in the pull request that unblocks it."
+    },
     "otp_verification": { "status": "ready" },
     "outlook_calendar": { "status": "ready" },
     "outlook_email": { "status": "ready" },

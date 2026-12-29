@@ -166,6 +166,25 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `openfec` connector: 11 read-only tools over the Federal Election Commission's OpenFEC API
+  with the caller's own api.data.gov key (`X-Openfec-Api-Key`, sent to OpenFEC as a header,
+  never in the URL): `search_candidates`, `get_candidate`, `get_candidate_totals`,
+  `list_candidate_committees`, `search_committees`, `get_committee`,
+  `list_committee_reports`, `get_committee_totals`, `list_filings`,
+  `list_election_candidates` and `list_election_dates`. Results are allowlisted: candidates'
+  home addresses and committees' treasurer, custodian, agent and contact details are never
+  returned, and the itemized receipts and disbursements that name individual donors and
+  payees are not offered at all, only totals. It cannot create, change or delete anything.
+  Blocked from publication until it has run end to end.
+- `openfda` connector: 11 read-only tools over the FDA's openFDA API (`X-Openfda-Api-Key`,
+  optional; sent as a header, never in the URL): `search_drug_labels`, `search_drug_ndc`,
+  `search_drug_approvals`, `search_drug_shortages`, `search_drug_recalls`,
+  `search_food_recalls`, `search_device_recalls`, `search_device_510k`, `search_device_pma`,
+  `search_device_classifications` and `count_records`. The adverse-event endpoints (patient
+  demographics and reporter details) are not offered, contact people and street addresses are
+  not returned, label text is cut to a bound, and a search with no matches is an empty page.
+  It cannot create, change or delete anything. Blocked from publication until it has run end
+  to end.
 - `statuscake` connector: 10 tools over the StatusCake API (v1) with the
   caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
   one's settings, recent results, up and down periods and alerts; list SSL
