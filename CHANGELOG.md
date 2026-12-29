@@ -345,6 +345,11 @@ ahead of the first release.
   storage key.
   The charset the header names is used to decode it (ISO-8859-1 included), and
   an empty value no longer returns the charset as the file name.
+- `outlook_email`: `send_email` with several attachments, each up to 3 MB but
+  together too big for one Microsoft Graph request (4 MB), adds them to the draft
+  one request each. They went inside the request that creates the draft, which
+  Graph refuses at that size. Applies with and without `mailbox`; smaller sends
+  are unchanged.
 - `outlook_email`: a failed attachment download no longer puts the URL, with its
   signature, in the error text; every URL in it is replaced by `<url>`.
 - `outlook_email`: the plain-text form of an HTML email keeps paragraph gaps (a

@@ -1098,6 +1098,23 @@ async def send_from_own_mailbox(
         unconfirmed=SEND_UNCONFIRMED if save_to_sent else SEND_UNCONFIRMED_UNSAVED,
     )
 
+def split_attachments(
+    message_body: Dict[str, Any],
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """The message to create a draft from, and the files to add to it one at a time.
+
+    Each file here is under the inline limit, but Graph refuses a single request
+    over 4 MB, and three 2 MB photos make one of about 8 MB. When everything fits
+    together the message is returned as it is, with nothing to add separately.
+    """
+    files = message_body.get("attachments") or []
+    size = sum(len(f.get("contentBytes") or "") for f in files)
+    size += len(((message_body.get("body") or {}).get("content") or "").encode("utf-8"))
+    if size <= INLINE_ATTACHMENT_LIMIT:
+        return message_body, []
+    return {k: v for k, v in message_body.items() if k != "attachments"}, files
+
+
 async def send_via_draft(
     graph: Any,
     credentials: Dict[str, str],
@@ -1108,6 +1125,8 @@ async def send_via_draft(
 ) -> Optional[str]:
     """Create a draft (requesting an immutable id), stream any large
     attachments into it, then send it. Returns the immutable message id.
+    Smaller files that are too big together are added one request each
+    (`split_attachments`).
 
     On any failure the partially-built draft is deleted before re-raising, so
     no orphan draft is left behind, except when the send itself failed in
@@ -1126,6 +1145,7 @@ async def send_via_draft(
         # Fetch the token once and reuse it across create + upload(s) + send
         # instead of refreshing on each call.
         extra["access_token"] = await graph._get_access_token(credentials)
+    message_body, separate_files = split_attachments(message_body)
     draft_id: Optional[str] = None
     try:
         created = await request(
@@ -1137,6 +1157,14 @@ async def send_via_draft(
             **extra,
         )
         draft_id = created.get("id")
+        for file in separate_files:
+            await request(
+                credentials,
+                "POST",
+                f"{base_path}/messages/{draft_id}/attachments",
+                json_data=file,
+                **extra,
+            )
         for large in large_attachments:
             await graph._upload_large_attachment(
                 credentials,
