@@ -2375,5 +2375,197 @@
       }
     },
     "type": "object"
+  },
+  "serper_dev/serper_search": {
+    "properties": {
+      "credits_used": {
+        "type": "integer"
+      },
+      "knowledge_graph": {
+        "type": "object"
+      },
+      "organic": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "people_also_ask": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "query": {
+        "type": "string"
+      },
+      "related_searches": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
+  "serper_dev/serper_images": {
+    "type": "object",
+    "properties": {
+      "images": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_videos": {
+    "type": "object",
+    "properties": {
+      "videos": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_news": {
+    "type": "object",
+    "properties": {
+      "news": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_places": {
+    "type": "object",
+    "properties": {
+      "places": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_maps": {
+    "type": "object",
+    "properties": {
+      "places": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_shopping": {
+    "type": "object",
+    "properties": {
+      "shopping": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_scholar": {
+    "type": "object",
+    "properties": {
+      "organic": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_patents": {
+    "type": "object",
+    "properties": {
+      "organic": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_lens": {
+    "type": "object",
+    "properties": {
+      "organic": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_autocomplete": {
+    "type": "object",
+    "properties": {
+      "suggestions": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
+      "credits_used": {
+        "type": "integer"
+      }
+    }
+  },
+  "serper_dev/serper_scrape": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string"
+      },
+      "markdown": {
+        "type": "string"
+      },
+      "metadata": {
+        "type": "object"
+      },
+      "jsonld": {
+        "type": "object"
+      },
+      "credits": {
+        "type": "integer"
+      }
+    }
   }
 }
