@@ -2854,6 +2854,87 @@
       "type": "object"
     }
   },
+  "fathom/get_current_visitors": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "fathom/get_event_report": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "fathom/get_milestone": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "fathom/get_pageview_report": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "fathom/get_site": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "fathom/get_token_info": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "fathom/list_events": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "fathom/list_milestones": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "fathom/list_sites": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "filesystem/list_directory": {
     "annotations": {
       "destructiveHint": false,
@@ -3422,6 +3503,96 @@
     "schema": null
   },
   "google_search_console/query_search_analytics": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/get_pricing": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/get_server": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/get_server_metrics": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/list_firewalls": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/list_load_balancers": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/list_networks": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/list_primary_ips": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/list_server_types": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/list_servers": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "hetzner_cloud/list_volumes": {
     "annotations": {
       "destructiveHint": false,
       "idempotentHint": true,

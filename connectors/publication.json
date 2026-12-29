@@ -30,6 +30,10 @@
       "reason": "New. Not yet verified end to end against a live account and a live MagOne deployment. Run it end to end first."
     },
     "docusign": { "status": "ready" },
+    "fathom": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Fathom Analytics account. Run each tool with a real API token first, and record the result in the pull request that unblocks it."
+    },
     "filesystem": {
       "status": "blocked",
       "reason": "Not yet verified against a live deployment, and it exposes the serving host's own disk rather than an API the caller holds an account with, so whether it meets the README rule depends on where it is deployed. Decide that before presenting it."
@@ -51,6 +55,10 @@
     "google_search_console": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Search Console property. Run each tool with a real account first, and record the result in the pull request that unblocks it."
+    },
+    "hetzner_cloud": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Hetzner Cloud project. Run each tool with a real read-only project token first, and record the result in the pull request that unblocks it."
     },
     "image_generation": { "status": "ready" },
     "kapso_whatsapp": { "status": "ready" },

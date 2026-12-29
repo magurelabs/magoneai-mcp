@@ -166,6 +166,23 @@ ahead of the first release.
   and metadata addresses. Needs a single replica. Blocked from publication
   until the live checks in its README have been run against the browser
   container.
+- `fathom` connector: 9 read-only tools over the Fathom Analytics API with the caller's own
+  API token (`X-Fathom-Api-Token`): `list_sites`, `get_site`, `list_events`,
+  `list_milestones`, `get_milestone`, `get_current_visitors`, `get_pageview_report`,
+  `get_event_report` and `get_token_info`. This is Fathom Analytics (usefathom.com), not
+  Fathom.ai. Report fields, groupings, operators and filters are checked against Fathom's
+  documented lists before anything is sent, rows are cut to a bound, and redirects are never
+  followed. The account endpoint is not offered because it returns the owner's email address.
+  It cannot create, change or delete anything. Blocked from publication until it has run end
+  to end.
+- `hetzner_cloud` connector: 10 read-only tools over the Hetzner Cloud API with the caller's
+  own project token (`X-Hetzner-Cloud-Token`): `list_servers`, `get_server`,
+  `get_server_metrics`, `list_volumes`, `list_networks`, `list_firewalls`,
+  `list_load_balancers`, `list_primary_ips`, `list_server_types` and `get_pricing`. Results
+  are allowlisted: root passwords, user data, SSH keys and certificates are never returned,
+  labels and metric series are bounded, and ids and label selectors are checked before they
+  reach a URL. It cannot create, change, power off or delete anything. Blocked from
+  publication until it has run end to end.
 - `openfec` connector: 11 read-only tools over the Federal Election Commission's OpenFEC API
   with the caller's own api.data.gov key (`X-Openfec-Api-Key`, sent to OpenFEC as a header,
   never in the URL): `search_candidates`, `get_candidate`, `get_candidate_totals`,
