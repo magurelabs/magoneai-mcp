@@ -67,6 +67,7 @@ GOOGLE_NATIVE_EXPORT_MAP: Dict[str, str] = {
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
     permission_group='default',
@@ -183,6 +184,7 @@ async def google_drive_get_file_content(credentials: Dict[str, Any],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
     permission_group='default',
@@ -229,6 +231,7 @@ async def google_drive_get_file_metadata(credentials: Dict[str, Any],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Google-Refresh-Token', 'X-Google-Client-Id', 'X-Google-Client-Secret'],
     permission_group='default',

@@ -569,6 +569,20 @@ async def _robots_allows(url: str) -> bool:
     return parser.can_fetch(_ROBOTS_AGENT, url)
 
 
+def _markdown_text(result: dict[str, Any]) -> str:
+    """The page text of one Crawl4AI result, always a string.
+
+    Crawl4AI answers `markdown` as a string or, in newer versions, as an object
+    holding `fit_markdown` and `raw_markdown`. The object used to be returned
+    as it came: `len()` of it counts keys, so it was never cut to `max_chars`
+    and a whole page, over a megabyte for some sites, reached the caller.
+    """
+    markdown = result.get("markdown")
+    if isinstance(markdown, dict):
+        markdown = markdown.get("fit_markdown") or markdown.get("raw_markdown")
+    return markdown or result.get("fit_markdown") or ""
+
+
 async def _fetch_via_crawl4ai(url: str, max_chars: int) -> str:
     """Fallback: fetch with Crawl4AI (renders JS via headless browser).
 
@@ -605,7 +619,7 @@ async def _fetch_via_crawl4ai(url: str, max_chars: int) -> str:
             return ""
 
         _refuse_blocked_final_url(results[0], url)
-        content = results[0].get("markdown") or results[0].get("fit_markdown") or ""
+        content = _markdown_text(results[0])
         return _truncate_content(content, max_chars) if content else ""
     except RedirectBlocked:
         raise
@@ -765,6 +779,7 @@ async def _fetch_via_crawl4ai_rich(
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Perplexity-Api-Key'],
     permission_group='default',
@@ -921,6 +936,7 @@ async def perplexity_search(credentials: dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     permission_group='default',
 )
@@ -1164,6 +1180,7 @@ async def run_web_search(
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Serper-Api-Key'],
     permission_group='default',
@@ -1254,6 +1271,7 @@ async def search_web(credentials: dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Serper-Api-Key'],
     permission_group='default',
@@ -1362,6 +1380,7 @@ def _log_research_outcome(result: dict[str, Any]) -> None:
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=True,
     ),
     credential_headers=['X-Serper-Api-Key'],
     permission_group='default',

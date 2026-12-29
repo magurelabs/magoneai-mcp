@@ -65,6 +65,9 @@ _VALUE_PATTERNS = (
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
     re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}\b"),
+    # Google API keys (`AIza` + 35 characters), which Google APIs also accept as
+    # a `?key=` query parameter, so they can turn up in a logged URL.
+    re.compile(r"\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])"),
     # Telegram bot tokens (`<bot id>:<secret>`). The Bot API puts the token in
     # the URL path (`/bot<token>/`), where no word boundary precedes the id.
     re.compile(r"(?<![0-9])[0-9]{5,}:[A-Za-z0-9_-]{30,}"),

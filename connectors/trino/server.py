@@ -390,6 +390,7 @@ def select_only_error(
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
     permission_group='read_trino_metadata',
@@ -428,6 +429,7 @@ async def trino_list_catalogs(credentials: Dict[str, str]) -> Dict[str, Any]:
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
     permission_group='read_trino_metadata',
@@ -470,6 +472,7 @@ async def trino_list_schemas(credentials: Dict[str, str], catalog: str) -> Dict[
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
     permission_group='read_trino_metadata',
@@ -521,6 +524,7 @@ async def trino_list_tables(credentials: Dict[str, str], catalog: str, schema: s
     annotations=ToolAnnotations(
         readOnlyHint=False,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
     permission_group='read_trino_data',
@@ -612,6 +616,7 @@ async def trino_query(credentials: Dict[str, str],
     annotations=ToolAnnotations(
         readOnlyHint=True,
         destructiveHint=False,
+        openWorldHint=False,
     ),
     credential_headers=['X-Trino-Host', 'X-Trino-Port', 'X-Trino-User', 'X-Trino-Password', 'X-Trino-Catalog', 'X-Trino-Schema', 'X-Trino-Http-Scheme', 'X-Trino-Allowed-Catalogs', 'X-Trino-Query-Timeout'],
     permission_group='read_trino_metadata',

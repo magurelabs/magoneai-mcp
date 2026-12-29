@@ -75,7 +75,7 @@ def _message_result(response: dict[str, Any]) -> dict[str, Any]:
 @server.tool(
     name="telegram_get_me",
     description="Check the bot token and return the bot's own id, name and username.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -93,7 +93,7 @@ async def telegram_get_me(credentials: dict) -> dict[str, Any]:
         "Send a text message to a chat. The bot can message a person only after "
         "that person has pressed Start on the bot."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -126,7 +126,7 @@ async def telegram_send_message(
 @server.tool(
     name="telegram_edit_message",
     description="Replace the text of a message the bot sent earlier.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -155,7 +155,7 @@ async def telegram_edit_message(
         "Delete a message. A bot can delete its own messages, and other people's "
         "in a group where it is an admin allowed to delete messages."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -174,7 +174,7 @@ async def telegram_delete_message(
 @server.tool(
     name="telegram_forward_message",
     description="Forward a message from one chat to another.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -215,7 +215,7 @@ async def telegram_forward_message(
         "Pin a message in a chat. In a group or channel the bot must be an admin "
         "allowed to pin messages."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -246,7 +246,7 @@ async def telegram_pin_message(
         "http(s) link that Telegram downloads itself, or the file's bytes in base64 "
         "with a file name."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -318,7 +318,7 @@ async def telegram_send_file(
 @server.tool(
     name="telegram_create_poll",
     description="Send a poll to a chat: a group, a channel or a private chat.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -355,7 +355,7 @@ async def telegram_create_poll(
 @server.tool(
     name="telegram_get_chat",
     description="Get a chat's details: type, title, username, description and member count.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -386,7 +386,7 @@ async def telegram_get_chat(credentials: dict, chat_id: ChatId) -> dict[str, Any
         "Telegram does not let a bot list every member; use "
         "telegram_get_chat_member to look up one person by user id."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -418,7 +418,7 @@ async def telegram_get_chat_members(credentials: dict, chat_id: ChatId) -> dict[
         "Get one person's membership in a chat: their status (creator, administrator, "
         "member, left, kicked) and profile."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -451,7 +451,7 @@ async def telegram_get_chat_member(
         "poll another program has open on this bot, which can interrupt a live bot, so "
         "use it only on a bot that nothing else polls."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
