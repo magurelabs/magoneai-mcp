@@ -118,7 +118,7 @@ async def test_serper_search_returns_the_web_sections(serper):
 # --- every vertical returns only its own data --------------------------------
 
 VERTICALS = [
-    ("serper_images", {"query": "cat"}, "images", "images"),
+    ("serper_images", {"query": "cat"}, "images", "image_results"),
     ("serper_videos", {"query": "cat"}, "videos", "videos"),
     ("serper_news", {"query": "cat"}, "news", "news"),
     ("serper_places", {"query": "cafe"}, "places", "places"),
@@ -215,7 +215,7 @@ async def test_images_sends_q_gl_hl_num_and_cuts_to_num(serper):
         CREDS, query=" cat ", country="GB", language="EN", num_results=5
     )
     assert sent(serper.calls[0]) == {"q": "cat", "gl": "gb", "hl": "en", "num": 5}
-    assert len(out["images"]) == 5
+    assert len(out["image_results"]) == 5
 
 
 async def test_num_results_is_capped_at_100(serper):

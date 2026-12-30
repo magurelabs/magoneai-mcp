@@ -2411,7 +2411,7 @@
   "serper_dev/serper_images": {
     "type": "object",
     "properties": {
-      "images": {
+      "image_results": {
         "type": "array",
         "items": {
           "type": "object"

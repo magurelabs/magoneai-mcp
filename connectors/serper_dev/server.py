@@ -277,7 +277,7 @@ async def serper_search(credentials: dict[str, str],
     {
         "type": "object",
         "properties": {
-            "images": {"type": "array", "items": {"type": "object"}},
+            "image_results": {"type": "array", "items": {"type": "object"}},
             "credits_used": {"type": "integer"},
         },
     }
@@ -296,7 +296,14 @@ async def serper_images(
         "hl": language_code(language),
         "num": num,
     }
-    return await _vertical(credentials, "images", payload, "images", "images", num)
+    # Output key is `image_results`, not `images`, on purpose: the host's
+    # MCP-vision offload routes any top-level `images` key to the model's vision
+    # channel, expecting base64 image *bytes*. Serper returns image *URLs*, so a
+    # key literally named `images` is stripped out and the URLs are lost before
+    # the model ever sees them. Naming it `image_results` keeps the URLs in the
+    # normal text result the model can read and cite. (serper_search is left
+    # untouched; it returns `organic`, not `images`.)
+    return await _vertical(credentials, "images", payload, "images", "image_results", num)
 
 
 @server.tool(
