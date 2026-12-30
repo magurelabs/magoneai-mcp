@@ -126,7 +126,7 @@ def _company_hit(item: dict[str, Any]) -> dict[str, Any]:
 def _officer_hit(item: dict[str, Any]) -> dict[str, Any]:
     links = as_dict(item.get("links"))
     return {
-        **pick(item, ("title", "appointment_count", "description")),
+        **pick(item, ("title", "appointment_count")),
         "officer_id": id_from_link(links.get("self"), "/officers/"),
     }
 
@@ -310,10 +310,11 @@ async def search_companies(
     name="search_officers",
     description=(
         "Search the register for company officers (directors, secretaries, LLP members) by "
-        "name: the name as registered, how many appointments they have, a short description "
-        "and the officer id for get_officer_appointments. Addresses and dates of birth are "
-        "never returned. Several different people can share a name: do not assume two "
-        "matches are the same person."
+        "name: the name as registered, how many appointments they have and the officer id "
+        "for get_officer_appointments. Addresses, dates of birth and the register's free-text "
+        "description (which can state a birth month and year) are never returned. "
+        "Several different people can share a name: do not assume two matches are the "
+        "same person."
     ),
     annotations=ToolAnnotations(
         readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True

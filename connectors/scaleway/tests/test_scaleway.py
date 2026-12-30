@@ -510,7 +510,7 @@ async def test_every_tool_is_read_only_and_there_are_ten():
     for tool in tools.values():
         a = tool.annotations
         assert a.read_only_hint is True and a.destructive_hint is False
-        assert a.idempotent_hint is True and a.open_world_hint is True
+        assert a.idempotent_hint is True and a.open_world_hint is False
 
 
 @pytest.fixture

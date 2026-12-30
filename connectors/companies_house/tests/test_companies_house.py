@@ -97,6 +97,8 @@ def ch(monkeypatch):
                     {
                         "title": "SMITH, Ada",
                         "appointment_count": 3,
+                        "description": "Total number of appointments 3 - Born October 1952",
+                        "description_identifiers": ["appointment-count", "born-on"],
                         "date_of_birth": {"year": 1980},
                         "address": ADDRESS,
                         "links": {"self": "/officers/OFFICER_ID-1/appointments"},
@@ -318,6 +320,13 @@ async def test_search_officers_gives_an_id_and_no_personal_details(ch):
     result = await server_module.search_officers(credentials=CREDS, q="smith")
     assert result["items"][0]["officer_id"] == "OFFICER_ID-1"
     assert "1980" not in repr(result) and "Secret" not in repr(result)
+
+
+async def test_search_officers_drops_the_description_that_states_a_birth_date(ch):
+    result = await server_module.search_officers(credentials=CREDS, q="smith")
+    row = result["items"][0]
+    assert set(row) == {"title", "appointment_count", "officer_id"}
+    assert "Born" not in repr(result) and "1952" not in repr(result)
 
 
 # --- company profile -------------------------------------------------------------
