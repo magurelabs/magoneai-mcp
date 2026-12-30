@@ -90,6 +90,19 @@ def rfc2822(seconds: int) -> str:
     return formatdate(seconds, usegmt=False)
 
 
+def duration_text(seconds: int) -> str:
+    """A span as the Logs API's duration text: whole days or hours when exact, else minutes.
+
+    Minutes round up, so the window never starts later than asked.
+    """
+    seconds = max(int(seconds), 60)
+    if seconds % 86400 == 0:
+        return f"{seconds // 86400}d"
+    if seconds % 3600 == 0:
+        return f"{seconds // 3600}h"
+    return f"{-(-seconds // 60)}m"
+
+
 def check_token(value: str | None) -> str | None:
     """An opaque paging token from an earlier answer: passed back, never interpreted."""
     text = (value or "").strip()

@@ -99,7 +99,7 @@
     "microsoft_teams": { "status": "ready" },
     "mailgun": {
       "status": "blocked",
-      "reason": "New. Not yet verified end to end against a live Mailgun account. Run each tool with a real private API key, in both the US and EU regions, first, and record the result in the pull request that unblocks it. list_events calls the Logs API (POST /v1/analytics/logs), whose request and response shape were taken from Mailgun's published OpenAPI spec and never run against a live account."
+      "reason": "New. Not yet verified end to end against a live Mailgun account. Run each tool with a real private API key, in both the US and EU regions, first, and record the result in the pull request that unblocks it. list_events calls the Logs API (POST /v1/analytics/logs), whose request and response shape were taken from Mailgun's published OpenAPI spec and never run against a live account. A time window is sent as an end time plus a duration, because the spec marks duration required."
     },
     "microsoft_todo": {
       "status": "blocked",

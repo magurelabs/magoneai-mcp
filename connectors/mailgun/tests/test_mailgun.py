@@ -309,7 +309,7 @@ async def test_list_events_posts_a_logs_query_and_shapes_the_answer(mg):
                 }
             ]
         },
-        "start": "Fri, 13 Feb 2026 16:26:40 -0000",
+        "duration": "16667m",
         "end": "Wed, 25 Feb 2026 06:13:20 -0000",
         "pagination": {"sort": "timestamp:asc", "limit": 20},
     }
@@ -364,10 +364,35 @@ async def test_list_events_with_no_window_asks_for_the_last_day(mg):
     assert body["pagination"] == {"sort": "timestamp:desc", "limit": 50}
 
 
-async def test_a_window_sends_start_and_no_duration(mg):
-    await server_module.list_events(credentials=CREDS, domain=DOM, begin=100)
+async def test_a_window_is_an_end_and_a_duration_never_a_bare_start(mg):
+    await server_module.list_events(credentials=CREDS, domain=DOM, begin=1000, end=1000 + 7200)
     body = _sent(mg.calls[-1])
-    assert body["start"].endswith("-0000") and "end" not in body and "duration" not in body
+    assert body["duration"] == "2h" and body["end"].endswith("-0000") and "start" not in body
+    await server_module.list_events(credentials=CREDS, domain=DOM, begin=0, end=3 * 86400)
+    assert _sent(mg.calls[-1])["duration"] == "3d"
+
+
+async def test_a_begin_with_no_end_runs_to_now(mg, monkeypatch):
+    monkeypatch.setattr(server_module.time, "time", lambda: 10_000.0)
+    await server_module.list_events(credentials=CREDS, domain=DOM, begin=10_000 - 5400)
+    body = _sent(mg.calls[-1])
+    assert body["duration"] == "90m" and "end" not in body and "start" not in body
+
+
+async def test_a_begin_in_the_future_is_refused(mg, monkeypatch):
+    monkeypatch.setattr(server_module.time, "time", lambda: 10_000.0)
+    with pytest.raises(ValueError, match="begin must not be in the future"):
+        await server_module.list_events(credentials=CREDS, domain=DOM, begin=20_000)
+    assert not mg.calls
+
+
+@pytest.mark.parametrize(
+    ("seconds", "text"),
+    [(0, "1m"), (59, "1m"), (60, "1m"), (61, "2m"), (3599, "60m"), (3600, "1h"), (5400, "90m")]
+    + [(86400, "1d"), (90000, "25h"), (90060, "1501m"), (172800, "2d")],
+)
+def test_a_span_is_sent_in_whole_units_rounded_up(seconds, text):
+    assert api_module.duration_text(seconds) == text
 
 
 async def test_the_domain_filter_is_the_checked_domain(mg):
