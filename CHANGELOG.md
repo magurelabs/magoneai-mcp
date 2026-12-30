@@ -325,7 +325,8 @@ ahead of the first release.
 - `mailgun` connector: 6 read-only tools over the Mailgun API with the caller's own
   private API key (`X-Mailgun-Api-Key`, sent as basic auth): `list_domains`,
   `get_domain` (with its DNS records; the SMTP login and password are left out),
-  `list_events`, `list_bounces`, `list_complaints` and `list_unsubscribes`. The host
+  `list_events` (from the Logs API, not the deprecated v3 Events API), `list_bounces`,
+  `list_complaints` and `list_unsubscribes`. The host
   comes from a fixed table for the `us` and `eu` regions; a domain name reaches the
   URL path only after a format check. Mailgun's paging links are never followed.
   It cannot send, import or delete anything. Blocked from publication until it has

@@ -41,15 +41,30 @@ EVENT = {
     "id": "evt1",
     "event": "failed",
     "severity": "permanent",
-    "timestamp": 1772000000.5,
+    "@timestamp": "2026-02-25T06:13:20.530Z",
+    "domain": {"name": DOM},
     "recipient": "ada@example.com",
     "recipient-domain": "example.com",
+    "recipient-provider": "Gmail",
+    "reason": "hard bounce",
     "ip": "203.0.113.9",
+    "originating-ip": "203.0.113.10",
     "geolocation": {"country": "US", "city": "Austin"},
-    "client-info": {"user-agent": "Mozilla"},
+    "client-info": {"user-agent": "Mozilla", "ip": "203.0.113.11"},
+    "envelope": {"sender": "hi@mg.example.com", "sending-ip": "198.51.100.7"},
+    "user-variables": '{"internal":"do-not-return"}',
+    "url": "https://track.example.com/secret-link",
+    "account": {"id": "12345"},
     "tags": ["welcome"],
     "message": {
-        "headers": {"message-id": "m1@x", "from": "hi@mg.example.com", "subject": "Welcome"},
+        "headers": {
+            "to": "ada@example.com",
+            "message-id": "m1@x",
+            "from": "hi@mg.example.com",
+            "subject": "Welcome",
+        },
+        "recipients": ["ada@example.com"],
+        "attachments": [{"filename": "do-not-return.pdf", "size": 3}],
         "size": 1234,
     },
     "delivery-status": {
@@ -57,10 +72,10 @@ EVENT = {
         "message": "mailbox unavailable",
         "description": "",
         "enhanced-code": "5.1.1",
+        "bounce-type": "hard",
         "attempt-no": 1,
-        "mxhost": "mx.example.com",
+        "mx-host": "mx.example.com",
     },
-    "reject": {"reason": "hard bounce", "description": "x"},
 }
 
 
@@ -86,7 +101,10 @@ def mg(monkeypatch):
             raise state["raise_"]
         calls.append(request)
         assert request.url.host in ("api.mailgun.net", "api.eu.mailgun.net")
-        assert request.url.scheme == "https" and request.method == "GET"
+        assert request.url.scheme == "https"
+        # Reading only: the Logs API takes its query as a POST body, everything else is a GET.
+        logs = request.url.path == "/v1/analytics/logs"
+        assert request.method == ("POST" if logs else "GET")
         assert request.headers["Authorization"] == BASIC
         if state["status"]:
             return httpx.Response(state["status"], json=state["body"])
@@ -116,7 +134,12 @@ def mg(monkeypatch):
                     }
                 ],
             },
-            f"/v3/{DOM}/events": {"items": [EVENT], "paging": {"next": "https://evil.test/x"}},
+            "/v1/analytics/logs": {
+                "start": "x",
+                "end": "y",
+                "items": [EVENT],
+                "pagination": {"next": "TOKEN-NEXT", "total": 9},
+            },
             f"/v3/{DOM}/bounces": {
                 "items": [
                     {
@@ -151,6 +174,11 @@ def mg(monkeypatch):
 
 def _params(call: httpx.Request) -> dict:
     return dict(call.url.params)
+
+
+def _sent(call: httpx.Request) -> dict:
+    """The JSON body of a Logs API call."""
+    return json.loads(call.content)
 
 
 # --- the key is basic auth, and the host comes from a fixed table --------------
@@ -257,55 +285,127 @@ async def test_get_domain_returns_dns_records(mg):
     assert result["sending_dns_records"][0]["type"] == "TXT"
 
 
-async def test_list_events_filters_and_shapes(mg):
+async def test_list_events_posts_a_logs_query_and_shapes_the_answer(mg):
     result = await server_module.list_events(
         credentials=CREDS,
         domain=DOM,
         event="failed",
-        recipient="ada@example.com",
-        from_address="hi@mg.example.com",
-        message_id="m1@x",
-        severity="permanent",
         begin=1771000000,
         end=1772000000,
         ascending=True,
         limit=20,
     )
-    assert _params(mg.calls[-1]) == {
-        "event": "failed",
-        "recipient": "ada@example.com",
-        "from": "hi@mg.example.com",
-        "message-id": "m1@x",
-        "severity": "permanent",
-        "begin": "1771000000",
-        "end": "1772000000",
-        "ascending": "yes",
-        "limit": "20",
+    call = mg.calls[-1]
+    assert call.method == "POST" and call.url.path == "/v1/analytics/logs"
+    assert call.url.query == b""
+    assert _sent(call) == {
+        "events": ["failed"],
+        "filter": {
+            "AND": [
+                {
+                    "attribute": "domain",
+                    "comparator": "=",
+                    "values": [{"label": DOM, "value": DOM}],
+                }
+            ]
+        },
+        "start": "Fri, 13 Feb 2026 16:26:40 -0000",
+        "end": "Wed, 25 Feb 2026 06:13:20 -0000",
+        "pagination": {"sort": "timestamp:asc", "limit": 20},
     }
     event = result["events"][0]
     assert event["recipient"] == "ada@example.com" and event["subject"] == "Welcome"
-    assert event["delivery_status"]["code"] == 550 and event["reject_reason"] == "hard bounce"
+    assert event["timestamp"] == "2026-02-25T06:13:20.530Z" and event["domain"] == DOM
+    assert event["recipient_provider"] == "Gmail" and event["reason"] == "hard bounce"
+    assert event["message_id"] == "m1@x" and event["from"] == "hi@mg.example.com"
+    assert event["delivery_status"]["code"] == 550
+    assert event["delivery_status"]["bounce_type"] == "hard"
+    assert event["delivery_status"]["enhanced_code"] == "5.1.1"
+    assert event["tags"] == ["welcome"]
+
+
+async def test_list_events_leaves_out_ips_locations_links_and_user_variables(mg):
+    result = await server_module.list_events(credentials=CREDS, domain=DOM)
     text = json.dumps(result)
-    assert "203.0.113.9" not in text and "Austin" not in text and "evil.test" not in text
-    assert result["truncated"] is False
+    for hidden in (
+        "203.0.113",
+        "198.51.100",
+        "Austin",
+        "Mozilla",
+        "secret-link",
+        "do-not-return",
+        "12345",
+    ):
+        assert hidden not in text
+    assert set(result["events"][0]) == {
+        "id",
+        "event",
+        "timestamp",
+        "severity",
+        "reason",
+        "recipient",
+        "recipient_domain",
+        "recipient_provider",
+        "domain",
+        "message_id",
+        "from",
+        "subject",
+        "size",
+        "tags",
+        "delivery_status",
+    }
 
 
-async def test_list_events_always_sends_a_direction(mg):
+async def test_list_events_with_no_window_asks_for_the_last_day(mg):
     await server_module.list_events(credentials=CREDS, domain=DOM)
-    assert _params(mg.calls[-1]) == {"ascending": "no", "limit": "50"}
+    body = _sent(mg.calls[-1])
+    assert body["duration"] == "1d" and "start" not in body and "end" not in body
+    assert "events" not in body
+    assert body["pagination"] == {"sort": "timestamp:desc", "limit": 50}
 
 
-async def test_truncated_is_true_when_the_limit_is_filled(mg):
-    mg.state["data"] = {"items": [EVENT, EVENT]}
-    result = await server_module.list_events(credentials=CREDS, domain=DOM, limit=2)
-    assert result["truncated"] is True and result["count"] == 2
+async def test_a_window_sends_start_and_no_duration(mg):
+    await server_module.list_events(credentials=CREDS, domain=DOM, begin=100)
+    body = _sent(mg.calls[-1])
+    assert body["start"].endswith("-0000") and "end" not in body and "duration" not in body
+
+
+async def test_the_domain_filter_is_the_checked_domain(mg):
+    await server_module.list_events(credentials=CREDS, domain=f"  {DOM}  ")
+    values = _sent(mg.calls[-1])["filter"]["AND"][0]["values"]
+    assert values == [{"label": DOM, "value": DOM}]
+
+
+async def test_paging_hands_back_the_token_and_sends_it_on(mg):
+    first = await server_module.list_events(credentials=CREDS, domain=DOM, limit=1)
+    assert first["has_more"] is True and first["next_page_token"] == "TOKEN-NEXT"
+    await server_module.list_events(
+        credentials=CREDS, domain=DOM, limit=1, page_token=first["next_page_token"]
+    )
+    assert _sent(mg.calls[-1])["pagination"]["token"] == "TOKEN-NEXT"
+
+
+async def test_the_last_page_has_no_token(mg):
+    mg.state["data"] = {"items": [EVENT], "pagination": {"total": 1}}
+    result = await server_module.list_events(credentials=CREDS, domain=DOM)
+    assert result["has_more"] is False and "next_page_token" not in result
+    mg.state["data"] = {"items": [], "pagination": {"next": "TOKEN-NEXT"}}
+    result = await server_module.list_events(credentials=CREDS, domain=DOM)
+    assert result["has_more"] is False and "next_page_token" not in result
+
+
+@pytest.mark.parametrize("bad", ["a b", "a\nb", "x" * 2001, "tøken", "a\x00b"])
+async def test_a_bad_page_token_is_refused_without_a_request(mg, bad):
+    with pytest.raises(ValueError, match="page_token must be"):
+        await server_module.list_events(credentials=CREDS, domain=DOM, page_token=bad)
+    assert not mg.calls
 
 
 async def test_an_event_without_a_status_has_none(mg):
     mg.state["data"] = {"items": [{"id": "x", "event": "delivered"}]}
     result = await server_module.list_events(credentials=CREDS, domain=DOM)
     assert result["events"][0]["delivery_status"] is None
-    assert result["events"][0]["reject_reason"] is None
+    assert result["events"][0]["tags"] is None
 
 
 async def test_failure_text_from_remote_servers_is_clipped(mg):
@@ -316,9 +416,9 @@ async def test_failure_text_from_remote_servers_is_clipped(mg):
     assert len(shown) < 600 and shown.endswith("...")
 
 
-@pytest.mark.parametrize("limit", [0, 301, -1, True])
+@pytest.mark.parametrize("limit", [0, 101, -1, True])
 async def test_event_limits_out_of_range_are_refused(mg, limit):
-    with pytest.raises(ValueError, match="limit must be 1 to 300"):
+    with pytest.raises(ValueError, match="limit must be 1 to 100"):
         await server_module.list_events(credentials=CREDS, domain=DOM, limit=limit)
     assert not mg.calls
 
@@ -356,8 +456,6 @@ async def test_event_times_must_be_unix_seconds(mg, value):
 async def test_events_outside_the_lists_are_refused(mg):
     with pytest.raises(ValueError, match="event must be one of"):
         await server_module.list_events(credentials=CREDS, domain=DOM, event="deleted")
-    with pytest.raises(ValueError, match="severity must be"):
-        await server_module.list_events(credentials=CREDS, domain=DOM, severity="bad")
     with pytest.raises(ValueError, match="state must be"):
         await server_module.list_domains(credentials=CREDS, state="gone")
     assert not mg.calls
@@ -398,12 +496,7 @@ async def test_bounce_error_text_is_clipped(mg):
     assert result["items"][0]["error"].endswith("...") and len(result["items"][0]["error"]) < 600
 
 
-@pytest.mark.parametrize("field", ["recipient", "from_address", "message_id"])
-async def test_free_text_filters_are_limited(mg, field):
-    with pytest.raises(ValueError, match="characters; the limit is 200"):
-        await server_module.list_events(credentials=CREDS, domain=DOM, **{field: "x" * 201})
-    with pytest.raises(ValueError, match="control characters"):
-        await server_module.list_events(credentials=CREDS, domain=DOM, **{field: "a\nb"})
+async def test_free_text_filters_are_limited(mg):
     with pytest.raises(ValueError, match="term is 201 characters"):
         await server_module.list_bounces(credentials=CREDS, domain=DOM, term="x" * 201)
     assert not mg.calls
@@ -480,7 +573,7 @@ async def test_every_tool_is_read_only_and_in_one_group():
         assert tool.annotations.read_only_hint is True
         assert tool.annotations.destructive_hint is False
         assert tool.annotations.idempotent_hint is True
-        assert tool.annotations.open_world_hint is True
+        assert tool.annotations.open_world_hint is False
 
 
 @pytest.fixture
@@ -512,45 +605,27 @@ async def test_no_headers_over_the_server_names_the_header(mg, monkeypatch):
     assert "X-Mailgun-Api-Key" in result.content[0].text
 
 
-async def test_newest_first_needs_begin_to_be_the_later_time(mg):
-    with pytest.raises(ValueError, match="Newest first, begin must be the later time"):
-        await server_module.list_events(credentials=CREDS, domain=DOM, begin=100, end=200)
-    with pytest.raises(ValueError, match="Newest first, begin must be the later time"):
-        await server_module.list_events(credentials=CREDS, domain=DOM, begin=99, end=100)
+async def test_begin_must_not_be_after_end(mg):
+    with pytest.raises(ValueError, match="begin must be the earlier time"):
+        await server_module.list_events(credentials=CREDS, domain=DOM, begin=200, end=100)
     assert not mg.calls
-    await server_module.list_events(credentials=CREDS, domain=DOM, begin=200, end=100)
-    assert _params(mg.calls[-1])["ascending"] == "no"
-    assert _params(mg.calls[-1])["begin"] == "200" and _params(mg.calls[-1])["end"] == "100"
-
-
-async def test_ascending_needs_begin_to_be_the_earlier_time(mg):
-    with pytest.raises(ValueError, match="With ascending, begin must be the earlier time"):
-        await server_module.list_events(
-            credentials=CREDS, domain=DOM, begin=200, end=100, ascending=True
-        )
-    with pytest.raises(ValueError, match="With ascending, begin must be the earlier time"):
-        await server_module.list_events(
-            credentials=CREDS, domain=DOM, begin=101, end=100, ascending=True
-        )
-    assert not mg.calls
-    await server_module.list_events(
-        credentials=CREDS, domain=DOM, begin=100, end=200, ascending=True
-    )
-    assert _params(mg.calls[-1])["ascending"] == "yes"
-
-
-async def test_equal_begin_and_end_is_allowed_either_way(mg):
+    await server_module.list_events(credentials=CREDS, domain=DOM, begin=100, end=200)
     await server_module.list_events(credentials=CREDS, domain=DOM, begin=100, end=100)
-    await server_module.list_events(
-        credentials=CREDS, domain=DOM, begin=100, end=100, ascending=True
-    )
     assert len(mg.calls) == 2
 
 
-async def test_a_single_edge_needs_no_ordering(mg):
-    await server_module.list_events(credentials=CREDS, domain=DOM, begin=100)
-    await server_module.list_events(credentials=CREDS, domain=DOM, end=100, ascending=True)
-    assert len(mg.calls) == 2
+async def test_end_without_begin_is_refused(mg):
+    with pytest.raises(ValueError, match="end needs begin"):
+        await server_module.list_events(credentials=CREDS, domain=DOM, end=100)
+    assert not mg.calls
+
+
+async def test_a_logs_error_carries_its_status_and_scrubs_the_key(mg):
+    mg.state["status"] = 400
+    mg.state["body"] = {"message": f"bad duration {KEY}"}
+    with pytest.raises(ValueError, match="Mailgun answered 400") as caught:
+        await server_module.list_events(credentials=CREDS, domain=DOM)
+    assert KEY not in str(caught.value)
 
 
 async def test_tags_are_bounded_as_well_as_clipped(mg):

@@ -540,7 +540,7 @@ async def test_every_tool_is_read_only_and_in_one_group():
         assert tool.annotations.read_only_hint is True
         assert tool.annotations.destructive_hint is False
         assert tool.annotations.idempotent_hint is True
-        assert tool.annotations.open_world_hint is True
+        assert tool.annotations.open_world_hint is False
 
 
 @pytest.fixture

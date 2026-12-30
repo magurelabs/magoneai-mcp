@@ -12,6 +12,7 @@ percent-encoded.
 """
 
 import re
+from email.utils import formatdate
 from typing import Any
 from urllib.parse import quote
 
@@ -23,6 +24,7 @@ HOSTS = {"us": "https://api.mailgun.net", "eu": "https://api.eu.mailgun.net"}
 TIMEOUT = 30.0
 MAX_TEXT_CHARS = 200
 MAX_FREE_TEXT = 500
+MAX_TOKEN = 2000
 
 _DOMAIN = re.compile(
     r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$"
@@ -83,6 +85,21 @@ def epoch(value: int | None, name: str) -> int | None:
     return value
 
 
+def rfc2822(seconds: int) -> str:
+    """Unix seconds as the RFC 2822 text the Logs API takes, always in UTC."""
+    return formatdate(seconds, usegmt=False)
+
+
+def check_token(value: str | None) -> str | None:
+    """An opaque paging token from an earlier answer: passed back, never interpreted."""
+    text = (value or "").strip()
+    if not text:
+        return None
+    if len(text) > MAX_TOKEN or not text.isascii() or not text.isprintable() or " " in text:
+        raise ValueError("page_token must be the next_page_token from the previous answer.")
+    return text
+
+
 def clip(value: Any) -> Any:
     """Free text from a remote mail server or a sender, cut to a length a model can read."""
     if isinstance(value, str) and len(value) > MAX_FREE_TEXT:
@@ -100,19 +117,22 @@ def _message(response: httpx.Response) -> str:
     return response.text
 
 
-async def get(
+async def _call(
     credentials: dict | None,
     region: str,
+    method: str,
     path: str,
     params: dict[str, Any] | None = None,
+    payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """One authenticated GET; returns the decoded JSON object."""
     key = api_key(credentials)
     base = host(region)
     clean = {k: v for k, v in (params or {}).items() if v is not None and v != ""}
     try:
         async with httpx.AsyncClient(base_url=base, timeout=TIMEOUT) as client:
-            response = await client.get(path, params=clean, auth=("api", key))
+            response = await client.request(
+                method, path, params=clean, json=payload, auth=("api", key)
+            )
     except httpx.TimeoutException as exc:
         raise ValueError("Mailgun timed out. Try again.") from exc
     except httpx.RequestError as exc:
@@ -139,3 +159,23 @@ async def get(
     if not isinstance(body, dict):
         raise ValueError("Mailgun returned an unexpected response.")
     return body
+
+
+async def get(
+    credentials: dict | None,
+    region: str,
+    path: str,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """One authenticated GET; returns the decoded JSON object."""
+    return await _call(credentials, region, "GET", path, params=params)
+
+
+async def query(
+    credentials: dict | None,
+    region: str,
+    path: str,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """One authenticated POST that only reads: the Logs API takes its query as a body."""
+    return await _call(credentials, region, "POST", path, payload=payload)
