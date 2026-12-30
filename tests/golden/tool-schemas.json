@@ -8295,6 +8295,390 @@
     },
     "schema": null
   },
+  "serper_dev/serper_autocomplete": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "country": {
+          "default": "us",
+          "description": "Country code for results, e.g. 'us', 'in', 'gb' (default 'us')",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "description": "Language code, e.g. 'en', 'hi', 'de' (default 'en')",
+          "type": "string"
+        },
+        "query": {
+          "description": "The start of a search query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_images": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "country": {
+          "default": "us",
+          "description": "Country code for results, e.g. 'us', 'in', 'gb' (default 'us')",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "description": "Language code, e.g. 'en', 'hi', 'de' (default 'en')",
+          "type": "string"
+        },
+        "num_results": {
+          "default": 10,
+          "description": "Number of results to return (default 10, max 100)",
+          "type": "integer"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_lens": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "url": {
+          "description": "Public http(s) URL of the image to search for",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_maps": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "latitude": {
+          "description": "Latitude of the point to search around (optional; give longitude too)",
+          "type": "number"
+        },
+        "longitude": {
+          "description": "Longitude of the point to search around (optional; give latitude too)",
+          "type": "number"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        },
+        "zoom": {
+          "default": 14,
+          "description": "Map zoom around the point, 3 (wide) to 21 (close) (default 14)",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_news": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "country": {
+          "default": "us",
+          "description": "Country code for results, e.g. 'us', 'in', 'gb' (default 'us')",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "description": "Language code, e.g. 'en', 'hi', 'de' (default 'en')",
+          "type": "string"
+        },
+        "num_results": {
+          "default": 10,
+          "description": "Number of results to return (default 10, max 100)",
+          "type": "integer"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        },
+        "time_range": {
+          "default": "",
+          "description": "Only news from the past hour, day, week, month or year. Omit for any date.",
+          "enum": [
+            "",
+            "hour",
+            "day",
+            "week",
+            "month",
+            "year"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_patents": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "num_results": {
+          "default": 10,
+          "description": "Number of results to return (default 10, max 10)",
+          "type": "integer"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_places": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "country": {
+          "default": "us",
+          "description": "Country code for results, e.g. 'us', 'in', 'gb' (default 'us')",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "description": "Language code, e.g. 'en', 'hi', 'de' (default 'en')",
+          "type": "string"
+        },
+        "location": {
+          "description": "Place to search near, e.g. 'Dubai, United Arab Emirates' (optional)",
+          "type": "string"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_scholar": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "num_results": {
+          "default": 10,
+          "description": "Number of results to return (default 10, max 10)",
+          "type": "integer"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_scrape": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "include_markdown": {
+          "default": false,
+          "description": "Also return the page as Markdown (default false)",
+          "type": "boolean"
+        },
+        "url": {
+          "description": "Public http(s) URL of the page",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_search": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "country": {
+          "default": "us",
+          "description": "Country code for results, e.g. 'us', 'in', 'gb' (default 'us')",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "description": "Language code, e.g. 'en', 'hi', 'de' (default 'en')",
+          "type": "string"
+        },
+        "location": {
+          "description": "Specific location for results, e.g. 'New York' (optional)",
+          "type": "string"
+        },
+        "num_results": {
+          "default": 10,
+          "description": "Number of results to return (default 10, max 100)",
+          "type": "integer"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        },
+        "search_type": {
+          "default": "search",
+          "description": "Type of search (default: search)",
+          "enum": [
+            "search",
+            "news",
+            "images",
+            "videos",
+            "scholar"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_shopping": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "country": {
+          "default": "us",
+          "description": "Country code for results, e.g. 'us', 'in', 'gb' (default 'us')",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "description": "Language code, e.g. 'en', 'hi', 'de' (default 'en')",
+          "type": "string"
+        },
+        "num_results": {
+          "default": 10,
+          "description": "Number of results to return (default 10, max 100)",
+          "type": "integer"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  "serper_dev/serper_videos": {
+    "annotations": {
+      "destructiveHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true
+    },
+    "schema": {
+      "properties": {
+        "country": {
+          "default": "us",
+          "description": "Country code for results, e.g. 'us', 'in', 'gb' (default 'us')",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "description": "Language code, e.g. 'en', 'hi', 'de' (default 'en')",
+          "type": "string"
+        },
+        "num_results": {
+          "default": 10,
+          "description": "Number of results to return (default 10, max 100)",
+          "type": "integer"
+        },
+        "query": {
+          "description": "Search query",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
   "stability_ai/generate_image": {
     "annotations": {
       "destructiveHint": false,

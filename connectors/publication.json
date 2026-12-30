@@ -132,6 +132,10 @@
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live SendGrid account, and send_mail emails real recipients. Run each tool with a real API key first (send_mail with dry_run before a real send), and record the result in the pull request that unblocks it."
     },
+    "serper_dev": {
+      "status": "blocked",
+      "reason": "New. Each tool has run against the live Serper API, but not yet on a live MagOne deployment. Run it end to end there first, and record the result in the pull request that unblocks it."
+    },
     "stability_ai": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Stability account. Run each tool with a real API key first, and record the result in the pull request that unblocks it."
