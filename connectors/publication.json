@@ -20,6 +20,10 @@
       "reason": "New. Not yet verified end to end against a live Clockify workspace. Run each tool with a real API key first (and, for a regional workspace, the matching region), and record the result in the pull request that unblocks it."
     },
     "cloudflare_r2": { "status": "ready" },
+    "companies_house": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against the live Companies House API. Run each tool with a real API key first, and record the result in the pull request that unblocks it."
+    },
     "csv_to_sql": {
       "status": "blocked",
       "reason": "Recovered from a v1 build and reworked for per-call connections. Not yet verified against a live deployment. Same rule as google_drive: run it end to end first."
@@ -119,6 +123,10 @@
     "reddit_ads": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Reddit Ads account. Run each tool with a real OAuth access token (adsread scope) first, and record the result in the pull request that unblocks it."
+    },
+    "scaleway": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Scaleway account. Run each tool with a real read-only secret key first, in at least two zones, and record the result in the pull request that unblocks it."
     },
     "sendgrid": {
       "status": "blocked",
