@@ -2558,10 +2558,10 @@
         "type": "string"
       },
       "metadata": {
-        "type": "object"
+        "type": "string"
       },
       "jsonld": {
-        "type": "object"
+        "type": "string"
       },
       "credits": {
         "type": "integer"

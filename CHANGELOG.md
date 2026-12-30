@@ -22,7 +22,8 @@ ahead of the first release.
   results and the credits the call used, and each description says what it
   costs. The image URL for `serper_lens` and the page URL for `serper_scrape`
   must be public; a private or internal address is refused before anything is
-  sent. Scraped text is cut at 100,000 characters and marked untrusted. Blocked
+  sent. A scraped page's text, Markdown, metadata and JSON-LD (the last two as
+  JSON text) are each cut at 100,000 characters and marked untrusted. Blocked
   from publication until it has run end to end.
 - `linkedin_ads` connector: 6 read-only tools over the LinkedIn Marketing API with the
   caller's own OAuth access token (`X-Linkedin-Ads-Access-Token`): `list_ad_accounts`,
