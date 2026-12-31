@@ -309,7 +309,7 @@ async def test_list_events_posts_a_logs_query_and_shapes_the_answer(mg):
                 }
             ]
         },
-        "duration": "16667m",
+        "duration": "278h",
         "end": "Wed, 25 Feb 2026 06:13:20 -0000",
         "pagination": {"sort": "timestamp:asc", "limit": 20},
     }
@@ -376,7 +376,7 @@ async def test_a_begin_with_no_end_runs_to_now(mg, monkeypatch):
     monkeypatch.setattr(server_module.time, "time", lambda: 10_000.0)
     await server_module.list_events(credentials=CREDS, domain=DOM, begin=10_000 - 5400)
     body = _sent(mg.calls[-1])
-    assert body["duration"] == "90m" and "end" not in body and "start" not in body
+    assert body["duration"] == "2h" and "end" not in body and "start" not in body
 
 
 async def test_a_begin_in_the_future_is_refused(mg, monkeypatch):
@@ -388,11 +388,16 @@ async def test_a_begin_in_the_future_is_refused(mg, monkeypatch):
 
 @pytest.mark.parametrize(
     ("seconds", "text"),
-    [(0, "1m"), (59, "1m"), (60, "1m"), (61, "2m"), (3599, "60m"), (3600, "1h"), (5400, "90m")]
-    + [(86400, "1d"), (90000, "25h"), (90060, "1501m"), (172800, "2d")],
+    [(0, "1h"), (59, "1h"), (60, "1h"), (3599, "1h"), (3600, "1h"), (3601, "2h"), (5400, "2h")]
+    + [(86400, "1d"), (90000, "25h"), (90060, "26h"), (172800, "2d"), (172801, "49h")],
 )
-def test_a_span_is_sent_in_whole_units_rounded_up(seconds, text):
+def test_a_span_is_sent_in_whole_hours_or_days_rounded_up(seconds, text):
     assert api_module.duration_text(seconds) == text
+
+
+@pytest.mark.parametrize("seconds", [0, 1, 59, 60, 61, 3599, 5400, 90060, 1_000_000])
+def test_a_span_is_never_sent_in_the_m_unit(seconds):
+    assert not api_module.duration_text(seconds).endswith("m")
 
 
 async def test_the_domain_filter_is_the_checked_domain(mg):

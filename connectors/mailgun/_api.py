@@ -91,16 +91,16 @@ def rfc2822(seconds: int) -> str:
 
 
 def duration_text(seconds: int) -> str:
-    """A span as the Logs API's duration text: whole days or hours when exact, else minutes.
+    """A span as the Logs API's duration text: whole days when exact, else whole hours.
 
-    Minutes round up, so the window never starts later than asked.
+    Mailgun's duration units are h, d and m, and m means month, not minutes, so nothing
+    finer than an hour is ever sent. Hours round up, so the window never starts later
+    than asked.
     """
-    seconds = max(int(seconds), 60)
+    seconds = max(int(seconds), 3600)
     if seconds % 86400 == 0:
         return f"{seconds // 86400}d"
-    if seconds % 3600 == 0:
-        return f"{seconds // 3600}h"
-    return f"{-(-seconds // 60)}m"
+    return f"{-(-seconds // 3600)}h"
 
 
 def check_token(value: str | None) -> str | None:
