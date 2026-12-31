@@ -599,3 +599,8 @@ async def test_reads_writes_and_deletes_are_annotated_and_grouped():
             assert group == "delete_keycloak_users"
         else:
             assert group == "manage_keycloak_users"
+
+
+async def test_every_tool_declares_it_only_reaches_the_callers_own_realm():
+    tools = {t.name: t for t in await server_module.server.mcp.list_tools()}
+    assert tools and all(t.annotations.open_world_hint is False for t in tools.values())

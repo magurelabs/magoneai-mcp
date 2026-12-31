@@ -139,7 +139,7 @@ async def _membership(
         "List or search the users of the realm. The search matches usernames, "
         "emails and names that start with the text; wrap it in * to match anywhere."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -172,7 +172,7 @@ async def keycloak_list_users(
         "Get one user: name, email, whether the account is enabled and verified, "
         "the actions it must complete at next sign-in, and whether it has a password."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -195,7 +195,7 @@ async def keycloak_get_user(credentials: dict, user_id: UserId) -> dict[str, Any
 @server.tool(
     name="keycloak_get_user_access",
     description="List the groups a user belongs to and the realm roles assigned to them directly.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -222,7 +222,7 @@ async def keycloak_get_user_access(credentials: dict, user_id: UserId) -> dict[s
         "List or search the realm's groups. Top-level groups are listed; a search "
         "also finds matching subgroups."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -240,7 +240,7 @@ async def keycloak_list_groups(
 @server.tool(
     name="keycloak_list_group_members",
     description="List the users who are direct members of a group.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -260,7 +260,7 @@ async def keycloak_list_group_members(
 @server.tool(
     name="keycloak_list_realm_roles",
     description="List or search the realm's roles, the ones keycloak_assign_realm_roles assigns.",
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -280,7 +280,7 @@ async def keycloak_list_realm_roles(
     description=(
         "List a user's active sign-in sessions: when they started, from where, and into which apps."
     ),
-    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=READ_GROUP,
 )
@@ -300,7 +300,7 @@ async def keycloak_list_user_sessions(credentials: dict, user_id: UserId) -> dic
         "Create a user in the realm, enabled by default. No password is set: send "
         "keycloak_send_account_email with UPDATE_PASSWORD so the person sets their own."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -348,7 +348,7 @@ async def keycloak_create_user(
         "Change a user's name, email, or whether the account is enabled. Setting "
         "enabled to false stops the person signing in. Only the fields given change."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -386,7 +386,7 @@ async def keycloak_update_user(
 @server.tool(
     name="keycloak_add_user_to_group",
     description="Add a user to a group, so they get the group's roles.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=ACCESS_GROUP,
 )
@@ -401,7 +401,7 @@ async def keycloak_add_user_to_group(
 @server.tool(
     name="keycloak_remove_user_from_group",
     description="Remove a user from a group, taking away the group's roles.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=ACCESS_GROUP,
 )
@@ -416,7 +416,7 @@ async def keycloak_remove_user_from_group(
 @server.tool(
     name="keycloak_assign_realm_roles",
     description="Assign realm roles to a user directly.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=ACCESS_GROUP,
 )
@@ -434,7 +434,7 @@ async def keycloak_assign_realm_roles(
         "Remove realm roles assigned to a user directly. Roles the user gets "
         "through a group stay until they leave the group."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=ACCESS_GROUP,
 )
@@ -453,7 +453,7 @@ async def keycloak_remove_realm_roles(
         "password or verifying their email. This sends a real email, so the realm "
         "needs working email settings and the user an email address."
     ),
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -488,7 +488,7 @@ async def keycloak_send_account_email(
 @server.tool(
     name="keycloak_logout_user",
     description="Sign a user out of every session, in every app. They can sign in again.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=WRITE_GROUP,
 )
@@ -504,7 +504,7 @@ async def keycloak_logout_user(credentials: dict, user_id: UserId) -> dict[str, 
 @server.tool(
     name="keycloak_delete_user",
     description="Delete a user's account permanently. This cannot be undone.",
-    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
+    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=False),
     credential_headers=CREDENTIAL_HEADERS,
     permission_group=DELETE_GROUP,
 )
