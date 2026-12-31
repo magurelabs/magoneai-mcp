@@ -787,3 +787,17 @@ async def test_no_headers_over_the_server_names_the_header(uc, monkeypatch):
         result = await client.call_tool("list_servers", {})
     assert result.is_error is True
     assert "X-Upcloud-Api-Token" in result.content[0].text
+
+
+async def test_load_balancers_are_paged_and_say_when_more_follow(uc):
+    result = await server_module.list_load_balancers(credentials=CREDS, limit=1, offset=3)
+    assert _params(uc.calls[-1]) == {"limit": "1", "offset": "3"}
+    assert result["has_more"] is True
+    with pytest.raises(ValueError, match="limit must be"):
+        await server_module.list_load_balancers(credentials=CREDS, limit=0)
+
+
+async def test_a_long_reverse_dns_name_is_cut(uc):
+    uc.state["data"] = {"ip_addresses": {"ip_address": [{**IPS[0], "ptr_record": "p" * 5000}]}}
+    row = (await server_module.list_ip_addresses(credentials=CREDS))["ip_addresses"][0]
+    assert len(row["ptr_record"]) == 303

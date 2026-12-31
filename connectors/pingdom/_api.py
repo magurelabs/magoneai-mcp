@@ -45,6 +45,8 @@ def check_id(value: str | int | None) -> str:
     text = str(value if value is not None else "").strip()
     if isinstance(value, bool) or not _NUMBER.match(text):
         raise ValueError("check_id must be a number, from list_checks.")
+    if int(text) < 1:
+        raise ValueError("check_id must be a number, from list_checks.")
     return text
 
 

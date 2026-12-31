@@ -225,7 +225,21 @@ async def test_a_non_ascii_token_is_a_plain_error(pd):
 
 # --- ids and filters are checked before they reach a path or a query ------------
 
-BAD_IDS = ["", "abc", "../x", "1/results", "1?x=1", "-1", "1.5", "1" * 19, "4 2", None, True]
+BAD_IDS = [
+    "",
+    "0",
+    "000",
+    "abc",
+    "../x",
+    "1/results",
+    "1?x=1",
+    "-1",
+    "1.5",
+    "1" * 19,
+    "4 2",
+    None,
+    True,
+]
 
 
 @pytest.mark.parametrize("bad", BAD_IDS)
@@ -721,3 +735,19 @@ async def test_no_headers_over_the_server_names_the_header(pd, monkeypatch):
         result = await client.call_tool("list_checks", {})
     assert result.is_error is True
     assert "X-Pingdom-Api-Token" in result.content[0].text
+
+
+async def test_a_null_order_by_is_accepted(pd):
+    await server_module.list_maintenance_windows(credentials=CREDS, order_by=None)
+    assert "orderby" not in dict(pd.calls[-1].url.params)
+
+
+async def test_a_long_tag_name_is_cut_and_a_dict_of_covered_checks_does_not_crash(pd):
+    pd.state["data"] = {
+        "maintenance": [{"id": 1, "checks": {"uptime": {"a": 1}, "tms": [True, 5]}}]
+    }
+    row = (await server_module.list_maintenance_windows(credentials=CREDS))["windows"][0]
+    assert row["uptime_check_ids"] == [] and row["transaction_check_ids"] == [5]
+    pd.state["data"] = {"checks": [{"id": 1, "name": "n", "tags": [{"name": "t" * 5000}]}]}
+    tag = (await server_module.list_checks(credentials=CREDS))["checks"][0]["tags"][0]
+    assert len(tag["name"]) == 303
