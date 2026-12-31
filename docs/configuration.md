@@ -74,8 +74,8 @@ robots.txt. `scrape_url` with `return_full=true`, the crawl path, checks the
 site's robots.txt first and refuses a page it disallows; a single-page fetch
 is one request on a user's behalf and does not. Whoever runs the connector is
 responsible for complying with each target site's terms and with the terms of
-the search provider in use (Serper, Perplexity, or the engines a SearXNG
-instance queries).
+the search provider in use (Serper, Keenable, Perplexity, or the engines a
+SearXNG instance queries).
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -85,7 +85,8 @@ instance queries).
 | `SEARXNG_ENGINE_FAIL_THRESHOLD` | `2` | Consecutive failures before a SearXNG engine is rested. |
 | `SEARXNG_ENGINE_COOLDOWN_SEC` | `600` | How long a failing SearXNG engine is rested, in seconds. |
 | `SERPER_API_KEY` | empty | Serper key fallback. When a Serper key is available (per call or here), Serper is used instead of SearXNG. |
-| `WEB_SEARCH_PROVIDER` | auto | Overrides the automatic choice. `serper` uses Serper (a key is still required); any other value, such as `searxng`, uses SearXNG even when a Serper key is present. |
+| `WEB_SEARCH_PROVIDER` | auto | Overrides the automatic choice. `serper` uses Serper (a key is still required); `keenable` uses Keenable (a key is still required); any other value, such as `searxng`, uses SearXNG even when a Serper key is present. |
+| `KEENABLE_API_KEY` | empty | Keenable key fallback, used only when `WEB_SEARCH_PROVIDER=keenable`. A per-call `X-Keenable-Api-Key` wins over it. Keenable takes no region or language, so `region` and `language` are not sent; `time_range` and `safe_search` are. |
 | `PERPLEXITY_API_KEY` | empty | Perplexity key fallback, for the tool that uses it. |
 | `CRAWL4AI_URL` | empty | Crawl4AI service used as the fallback for pages the direct fetch cannot read (JavaScript-rendered pages) and for `scrape_url` with `return_full`. Unset, the fallback is skipped. |
 | `WEB_SEARCH_EXTRACT_THREADS` | `4` | Threads that turn fetched pages into text (HTML, PDF). Kept apart from the threads DNS lookups use, so slow parses cannot hold up fetches. |
