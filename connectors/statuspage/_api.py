@@ -157,12 +157,21 @@ async def get(
 
 
 def rows(body: Any) -> list[dict[str, Any]]:
-    """A list answer's rows, whatever else came back."""
+    """A list answer's rows. A lone object (Statuspage's spec types some lists so) is one row."""
+    if isinstance(body, dict) and body.get("id"):
+        return [body]
     return [r for r in body if isinstance(r, dict)] if isinstance(body, list) else []
 
 
-def obj(body: Any) -> dict[str, Any]:
-    return body if isinstance(body, dict) else {}
+def one(body: Any, what: str) -> dict[str, Any]:
+    """A single record, refused when Statuspage sent something else.
+
+    A list means the id named a collection (`unresolved`, `scheduled`, ...) and an object
+    with no id is an error body, so neither is passed on as an empty record.
+    """
+    if isinstance(body, dict) and body.get("id") and not body.get("error"):
+        return body
+    raise ValueError(f"Statuspage returned no {what} for that id. Check it with the list tools.")
 
 
 def pick(row: Any, fields: tuple[str, ...]) -> dict[str, Any]:

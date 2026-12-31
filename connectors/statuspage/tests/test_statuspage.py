@@ -504,7 +504,6 @@ async def test_odd_shapes_do_not_crash(sp):
         "components"
     ] == []
     assert (await server_module.list_incidents(credentials=CREDS, page_id=PAGE))["incidents"] == []
-    assert (await server_module.get_page(credentials=CREDS, page_id=PAGE))["id"] is None
     sp.state["data"] = [1, None, {"id": "i", "components": "x", "incident_updates": "y"}]
     row = (await server_module.list_incidents(credentials=CREDS, page_id=PAGE))["incidents"][0]
     assert row["components"] == [] and row["latest_update"] is None
@@ -561,3 +560,67 @@ async def test_no_headers_over_the_server_names_the_header(sp, monkeypatch):
         result = await client.call_tool("list_pages", {})
     assert result.is_error is True
     assert "X-Statuspage-Api-Key" in result.content[0].text
+
+
+@pytest.mark.parametrize("name", ["unresolved", "scheduled", "upcoming", "active_maintenance"])
+async def test_an_id_that_names_a_collection_is_an_error_not_an_empty_record(sp, name):
+    # These pass the id check and hit the list endpoint, which answers with a list.
+    sp.state["data"] = [INCIDENT]
+    with pytest.raises(ValueError, match="no incident for that id"):
+        await server_module.get_incident(credentials=CREDS, page_id=PAGE, incident_id=name)
+
+
+@pytest.mark.parametrize("data", [{}, {"error": "nope"}, {"id": "x", "error": "nope"}, [], 5])
+async def test_a_single_record_call_never_returns_an_all_null_record(sp, data):
+    sp.state["data"] = data
+    if data == 5:
+        with pytest.raises(ValueError, match="unexpected response"):
+            await server_module.get_page(credentials=CREDS, page_id=PAGE)
+        return
+    for call, kwargs in (
+        (server_module.get_page, {}),
+        (server_module.get_component, {"component_id": COMP}),
+        (server_module.get_component_uptime, {"component_id": COMP}),
+        (server_module.get_incident, {"incident_id": INC}),
+    ):
+        with pytest.raises(ValueError, match="Statuspage returned no"):
+            await call(credentials=CREDS, page_id=PAGE, **kwargs)
+
+
+async def test_list_metrics_accepts_a_lone_object_as_well_as_a_list(sp):
+    sp.state["data"] = METRIC
+    result = await server_module.list_metrics(credentials=CREDS, page_id=PAGE)
+    assert result["count"] == 1 and result["metrics"][0]["name"] == "Latency"
+
+
+async def test_the_newest_update_is_chosen_by_time_not_by_position(sp):
+    older_first = {**INCIDENT, "incident_updates": list(reversed(INCIDENT["incident_updates"]))}
+    sp.state["data"] = [older_first]
+    row = (await server_module.list_incidents(credentials=CREDS, page_id=PAGE))["incidents"][0]
+    assert row["latest_update"]["id"] == "u2"
+
+
+async def test_get_incident_says_when_updates_were_cut(sp):
+    many = {**INCIDENT, "incident_updates": [{"id": f"u{i}", "body": "b"} for i in range(80)]}
+    sp.state["data"] = many
+    result = await server_module.get_incident(credentials=CREDS, page_id=PAGE, incident_id=INC)
+    assert len(result["updates"]) == 50 and result["updates_truncated"] is True
+    sp.state["data"] = INCIDENT
+    result = await server_module.get_incident(credentials=CREDS, page_id=PAGE, incident_id=INC)
+    assert result["updates_truncated"] is False
+
+
+async def test_user_typed_fields_are_cut(sp):
+    sp.state["data"] = [
+        {**PAGE_ROW, "subdomain": "s" * 5000, "domain": "d" * 5000, "url": "u" * 5000}
+    ]
+    page = (await server_module.list_pages(credentials=CREDS))["pages"][0]
+    assert all(len(page[k]) == 303 for k in ("subdomain", "domain", "url"))
+    sp.state["data"] = [{**METRIC, "suffix": "x" * 5000}]
+    metric = (await server_module.list_metrics(credentials=CREDS, page_id=PAGE))["metrics"][0]
+    assert len(metric["suffix"]) == 303
+    sp.state["data"] = {"id": COMP, "name": "API", "warnings": "w" * 5000}
+    uptime = await server_module.get_component_uptime(
+        credentials=CREDS, page_id=PAGE, component_id=COMP
+    )
+    assert len(uptime["warnings"]) == 303

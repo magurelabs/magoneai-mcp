@@ -162,6 +162,7 @@ async def test_any_one_write_only_field_is_enough_to_refuse(hc, field):
 # --- identifiers and filters are checked before they reach a path or a query ------
 
 BAD_KEYS = [
+    "803f680de89b492b82ef2be7b774a92d",
     "",
     "abc",
     "../x",
@@ -293,7 +294,7 @@ async def test_flips_are_bounded(hc):
 async def test_list_tags_returns_names_only(hc):
     result = await server_module.list_tags(credentials=CREDS)
     assert hc.calls[-1].url.path == "/api/v3/badges/"
-    assert result["tags"] == ["*", "backup", "db"] and result["truncated"] is False
+    assert result["tags"] == ["backup", "db"] and result["truncated"] is False
     assert "healthchecks.io/badge" not in repr(result)
 
 
@@ -407,3 +408,23 @@ async def test_no_headers_over_the_server_names_the_header(hc, monkeypatch):
         result = await client.call_tool("list_checks", {})
     assert result.is_error is True
     assert "X-Healthchecks-Api-Key" in result.content[0].text
+
+
+async def test_user_typed_fields_are_cut(hc):
+    long = "x" * 5000
+    hc.state["data"] = {
+        **CHECK,
+        "schedule": long,
+        "tz": long,
+        "methods": long,
+        "start_kw": long,
+        "success_kw": long,
+        "failure_kw": long,
+    }
+    row = await server_module.get_check(credentials=CREDS, check=UKEY)
+    for field in ("schedule", "tz", "methods", "start_kw", "success_kw", "failure_kw"):
+        assert len(row[field]) == 303, field
+
+
+async def test_the_star_pseudo_tag_is_not_offered_as_a_filter(hc):
+    assert "*" not in (await server_module.list_tags(credentials=CREDS))["tags"]

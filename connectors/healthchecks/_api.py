@@ -30,6 +30,7 @@ MAX_LIST = 50
 MAX_UNIX = 4_102_444_800
 
 _KEY = re.compile(r"^[A-Za-z0-9]{8,64}$")
+_UUID_NO_DASHES = re.compile(r"^[0-9a-fA-F]{32}$")
 _TAG = re.compile(r"^[^\s,&#?/\\\x00-\x1f]{1,100}$")
 # Fields that only a read-write key returns, and that give write access to a check.
 _WRITE_ONLY = ("uuid", "ping_url", "update_url", "pause_url", "resume_url")
@@ -50,7 +51,7 @@ def api_key(credentials: dict | None) -> str:
 
 def check_key(value: str | None) -> str:
     text = (value or "").strip() if isinstance(value, str) else ""
-    if not _KEY.match(text):
+    if not _KEY.match(text) or _UUID_NO_DASHES.match(text):
         raise ValueError("check must be the unique_key that list_checks shows for a check.")
     return text
 
