@@ -97,6 +97,10 @@
     },
     "microsoft_sharepoint": { "status": "ready" },
     "microsoft_teams": { "status": "ready" },
+    "mailgun": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Mailgun account. Run each tool with a real private API key, in both the US and EU regions, first, and record the result in the pull request that unblocks it."
+    },
     "microsoft_todo": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Microsoft account. Run each tool against a real To Do list first, and record the result in the pull request that unblocks it."
@@ -135,6 +139,10 @@
     "scaleway": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Scaleway account. Run each tool with a real read-only secret key first, in at least two zones, and record the result in the pull request that unblocks it."
+    },
+    "postmark": {
+      "status": "blocked",
+      "reason": "New. Not yet verified end to end against a live Postmark server. Run each tool with a real server token first, and record the result in the pull request that unblocks it."
     },
     "sendgrid": {
       "status": "blocked",
