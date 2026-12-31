@@ -4082,6 +4082,7 @@
   "keycloak/keycloak_add_user_to_group": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -4089,6 +4090,7 @@
   "keycloak/keycloak_assign_realm_roles": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -4096,6 +4098,7 @@
   "keycloak/keycloak_create_user": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -4103,6 +4106,7 @@
   "keycloak/keycloak_delete_user": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -4110,6 +4114,7 @@
   "keycloak/keycloak_get_user": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -4117,6 +4122,7 @@
   "keycloak/keycloak_get_user_access": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -4124,6 +4130,7 @@
   "keycloak/keycloak_list_group_members": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -4131,6 +4138,7 @@
   "keycloak/keycloak_list_groups": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -4138,6 +4146,7 @@
   "keycloak/keycloak_list_realm_roles": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -4145,6 +4154,7 @@
   "keycloak/keycloak_list_user_sessions": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -4152,6 +4162,7 @@
   "keycloak/keycloak_list_users": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": true
     },
     "schema": null
@@ -4159,6 +4170,7 @@
   "keycloak/keycloak_logout_user": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -4166,6 +4178,7 @@
   "keycloak/keycloak_remove_realm_roles": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -4173,6 +4186,7 @@
   "keycloak/keycloak_remove_user_from_group": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -4180,6 +4194,7 @@
   "keycloak/keycloak_send_account_email": {
     "annotations": {
       "destructiveHint": false,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
@@ -4187,6 +4202,7 @@
   "keycloak/keycloak_update_user": {
     "annotations": {
       "destructiveHint": true,
+      "openWorldHint": false,
       "readOnlyHint": false
     },
     "schema": null
