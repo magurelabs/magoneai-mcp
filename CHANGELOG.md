@@ -331,6 +331,20 @@ ahead of the first release.
   URL path only after a format check. Mailgun's paging links are never followed.
   It cannot send, import or delete anything. Blocked from publication until it has
   run end to end.
+- `healthchecks` connector: 4 read-only tools over the Healthchecks.io API (v3) with the
+  caller's own project API key (`X-Healthchecks-Api-Key`): list checks and read one's
+  settings, list its status changes, and list the project's tags. Only a read-only key is
+  accepted: a read-write key is refused because Healthchecks.io returns each check's ping URL
+  to it, and a check's UUID, ping, update, pause and resume URLs and integrations are never
+  returned. It cannot create, change, pause or delete anything, or send a ping. Blocked
+  from publication until it has run end to end.
+- `statuspage` connector: 11 read-only tools over the Atlassian Statuspage API (v1) with the
+  caller's own API key (`X-Statuspage-Api-Key`): list pages, components, component groups,
+  metrics, incidents, unresolved incidents and maintenances, and read one component, its
+  uptime, or one incident with every update. Subscribers, page access users, organization
+  users, a component's automation email and an incident's tenant ids are never returned. It
+  cannot create, update or delete anything, or post an incident. Blocked from publication
+  until it has run end to end.
 - `statuscake` connector: 10 tools over the StatusCake API (v1) with the
   caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
   one's settings, recent results, up and down periods and alerts; list SSL

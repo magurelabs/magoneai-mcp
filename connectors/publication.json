@@ -72,6 +72,10 @@
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Search Console property. Run each tool with a real account first, and record the result in the pull request that unblocks it."
     },
+    "healthchecks": {
+      "status": "blocked",
+      "reason": "New. Built from Healthchecks.io's published API documentation, with no Healthchecks.io account, so no tool has been run against the live API and the response shapes are unconfirmed. Only a read-only project key is accepted (a read-write key is refused, because it returns ping URLs). Run each tool with a read-only API key first, and record the result in the pull request that unblocks it. Hosted-MCP check: no Healthchecks.io MCP endpoint found on healthchecks.io, hc-ping.com, in certificate-transparency names, on the vendor's GitHub organisation or in the MCP registry (third-party servers only)."
+    },
     "hetzner_cloud": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Hetzner Cloud project. Run each tool with a real read-only project token first, and record the result in the pull request that unblocks it."
@@ -155,6 +159,10 @@
     "stability_ai": {
       "status": "blocked",
       "reason": "New. Not yet verified end to end against a live Stability account. Run each tool with a real API key first, and record the result in the pull request that unblocks it."
+    },
+    "statuspage": {
+      "status": "blocked",
+      "reason": "New. Built from Statuspage's published OpenAPI description, with no Statuspage account, so no tool has been run against the live API and the response shapes are unconfirmed. Run each tool with a real API key first, and record the result in the pull request that unblocks it. Hosted-MCP check: no Statuspage MCP found in the MCP registry, in Atlassian's MCP server documentation or in web searches (third-party servers only); the probes of api.statuspage.io are inconclusive because it answers 401 on every path."
     },
     "statuscake": {
       "status": "blocked",

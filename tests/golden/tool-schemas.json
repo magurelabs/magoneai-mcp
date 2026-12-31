@@ -3736,6 +3736,42 @@
     },
     "schema": null
   },
+  "healthchecks/get_check": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "healthchecks/list_check_flips": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "healthchecks/list_checks": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "healthchecks/list_tags": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
   "hetzner_cloud/get_pricing": {
     "annotations": {
       "destructiveHint": false,
@@ -9136,6 +9172,105 @@
       "destructiveHint": true,
       "openWorldHint": true,
       "readOnlyHint": false
+    },
+    "schema": null
+  },
+  "statuspage/get_component": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/get_component_uptime": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/get_incident": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/get_page": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/list_component_groups": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/list_components": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/list_incidents": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/list_maintenances": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/list_metrics": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/list_pages": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "schema": null
+  },
+  "statuspage/list_unresolved_incidents": {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
     },
     "schema": null
   },
