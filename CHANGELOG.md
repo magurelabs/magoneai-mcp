@@ -290,6 +290,20 @@ ahead of the first release.
   passwords and user data are never returned, and kubeconfigs, database settings and credentials
   are not offered. It cannot create, change, reboot or delete anything. Blocked from publication
   until it has run end to end.
+- `pingdom` connector: 11 read-only tools over the Pingdom API (3.1) with the caller's own
+  API token (`X-Pingdom-Api-Token`): list checks and read one's settings, recent results,
+  summary averages, performance, outages and hours-of-day figures; list analyses, probes,
+  maintenance windows and the account's check credits. A check's URL, username, password and
+  request headers are never returned, and alert contacts, the alert log and transaction checks
+  are not offered. It cannot create, change, pause or delete anything. Blocked from publication
+  until it has run end to end.
+- `upcloud` connector: 11 read-only tools over the UpCloud API (1.3) with the caller's own
+  API token (`X-Upcloud-Api-Token`): the account summary, servers and one server's detail and
+  firewall rules, storage, networks, IP addresses, load balancers, managed databases, zones and
+  plans. A server's root password and remote-access credentials, a database's connection URI
+  and users, kubeconfigs, registry credentials and API tokens are never returned, and those
+  endpoints are not offered. It cannot create, start, stop or delete anything. Blocked from
+  publication until it has run end to end.
 - `statuscake` connector: 10 tools over the StatusCake API (v1) with the
   caller's own API key (`X-StatusCake-Api-Key`): list uptime checks and read
   one's settings, recent results, up and down periods and alerts; list SSL

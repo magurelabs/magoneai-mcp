@@ -112,6 +112,10 @@
     "otp_verification": { "status": "ready" },
     "outlook_calendar": { "status": "ready" },
     "outlook_email": { "status": "ready" },
+    "pingdom": {
+      "status": "blocked",
+      "reason": "New. Built from Pingdom's published OpenAPI description (API 3.1) and documentation, with no Pingdom account, so no tool has been run against the live API and the response shapes are unconfirmed. Run each tool with a read-only Pingdom API token first, and record the result in the pull request that unblocks it. Hosted-MCP check: no Pingdom or SolarWinds MCP endpoint found on the documentation and API hosts, in certificate-transparency names or in the MCP registry; SolarWinds has an MCP for its separate Observability product."
+    },
     "playwright": {
       "status": "blocked",
       "reason": "Relays a browser container the operator runs (Microsoft's Playwright MCP server) over a shared artifacts volume, and has not run end to end in any of our own environments. It also keeps per-run browser sessions and artifact scoping in-process, so it needs a single replica or sticky routing. Run the live checks in its README's 'Before unblocking' list against that container, record the results in the pull request that unblocks it, and settle the deployment shape before presenting it."
@@ -156,6 +160,10 @@
     "twitter_intel": {
       "status": "blocked",
       "reason": "Uses twitterapi.io, an unofficial third-party X/Twitter data provider that is not affiliated with X Corp, rather than the official X API. Not published until it is ported to the X API or the provider's terms are reviewed."
+    },
+    "upcloud": {
+      "status": "blocked",
+      "reason": "New. Built from UpCloud's published OpenAPI description and the response shapes recorded in UpCloud's own Go SDK test fixtures, with no UpCloud account, so no tool has been run against the live API. Run each tool with a read-only UpCloud API token first, and record the result in the pull request that unblocks it. Hosted-MCP check: no UpCloud MCP endpoint found on the API, documentation or mcp. hosts, in certificate-transparency names or in UpCloud's GitHub organisation."
     },
     "vanna": {
       "status": "blocked",
